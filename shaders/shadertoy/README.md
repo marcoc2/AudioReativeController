@@ -157,6 +157,7 @@ um está em `examples/me_diz_*.yaml`.
 | `bolhas_arc.glsl` | Espuma apoloniana |
 | `hibrido_arc.glsl` | Fórmula por semicolcheia, pela levada |
 | `cenario_arc.glsl` | As figuras em pé num salão fractal |
+| `marbles_arc.glsl` | Bolas de gude de vidro, uma por classe de nota, acesas pelas vozes, que pousam no kick |
 
 Um shader só responde a um `uniforms:` se o usar: para ligar um botão num shader
 baixado, salve a cópia `_arc` e troque uma constante pelo uniform.

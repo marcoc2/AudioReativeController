@@ -1,0 +1,45 @@
+# Me diz, the optical pinball (shaders/shadertoy/marbles_arc.glsl) alone, full frame: twelve
+# glass marbles in a ring, one per pitch class, round a chrome hub. Each sounding organ note
+# (voice: 0..3) lights its marble from inside, swells it and lifts it, so a chord is a
+# constellation of lit marbles (a major and a minor triad are mirror-image triangles); the
+# marbles hop and land on the kick (before:), the landing flashes and ripples the floor
+# (hits:); the chord's root turns the ring so its marble faces the camera, the mode turns the
+# glass from smoky (minor) to clear (major), the tension splits it into rainbow edges.
+# u_video above 0 puts the clip behind the marbles and in their reflections. The strip at
+# the bottom (source: meters) shows the drivers. Commands: see me_diz_acorde.yaml.
+video:
+  clip_per_bar: true
+  bars_per_clip: 2
+  clip_order: shuffle
+  clip_end: loop
+  layers:
+    - source: clips
+    - source: shadertoy
+      file: shaders/shadertoy/marbles_arc.glsl
+      channel0: frame
+      uniforms:
+        u_p0: {voice: {track: organ}, k: 0, part: pitch}
+        u_l0: &l0 {voice: {track: organ}, k: 0, part: level, release: 0.4}
+        u_p1: {voice: {track: organ}, k: 1, part: pitch}
+        u_l1: {voice: {track: organ}, k: 1, part: level, release: 0.4}
+        u_p2: {voice: {track: organ}, k: 2, part: pitch}
+        u_l2: {voice: {track: organ}, k: 2, part: level, release: 0.4}
+        u_p3: {voice: {track: organ}, k: 3, part: pitch}
+        u_l3: {voice: {track: organ}, k: 3, part: level, release: 0.4}
+        u_hop: &hop {before: {track: drums (midi), notes: [36]}, window: 0.4}
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.35}
+        u_root: &root {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: root, glide: 0.5}
+        u_mode: &mode {chord: *score, part: mode, glide: 0.4}
+        u_tension: &tension {chord: *score, part: tension, glide: 0.3}
+        u_video: 0.0
+    - source: meters
+      title: optical pinball
+      subtitle: organ notes = lit marbles · kick = hop & landing · chord = ring turn, glass & dispersion
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: organ, roll: {track: organ}}
+        - {label: lowest organ note -> its marble lit, knob: *l0, range: [0, 1]}
+        - {label: before the kick -> hop, knob: *hop, range: [0, 1]}
+        - {label: kick -> landing flash & ripple, knob: *kick, range: [0, 1]}
+        - {label: chord mode -> smoky / clear glass, knob: *mode, range: [0, 1]}
+        - {label: chord tension -> dispersion, knob: *tension, range: [0, 1]}

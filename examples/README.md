@@ -89,6 +89,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `me_diz_mergulho` | `deep_zoom`: um mergulho de onze décadas no Mandelbrot (perturbação) |
 | `me_diz_voo` | `flythrough`: um voo pelos corredores do pseudo-kleiniano, um passo por compasso |
 | `me_diz_cenario` | As figuras em pé num salão fractal, com a sombra dele sobre elas |
+| `me_diz_marbles` | Pinball óptico: cada nota do órgão acende a sua bola de gude no anel, e as bolas pousam no kick |
 
 Opções de clipe usadas nessas cenas:
 - `bars_per_clip: N`: troca de clipe a cada N compassos;

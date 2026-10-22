@@ -400,3 +400,19 @@ def test_subframes_blur_what_moves():
         raise
     lit = lambda img: (img[H // 2, :, 0] > 10).sum()
     assert lit(b) > 2 * lit(a)                                   # the moving bar smeared along its path
+
+
+def test_marbles_light_hop_and_glass_follow_the_music():
+    knobs = ("u_p0", "u_p1", "u_p2", "u_p3", "u_l0", "u_l1", "u_l2", "u_l3",
+             "u_hop", "u_kick", "u_root", "u_mode", "u_tension", "u_orbit", "u_video")
+    toy = _toy(load("shaders/shadertoy/marbles_arc.glsl")["image"], extra=knobs)
+    calm = toy.render(2.0)
+    lit = toy.render(2.0, u_p0=60.0, u_l0=1.0, u_p1=64.0, u_l1=1.0, u_p2=67.0, u_l2=1.0)
+    hop = toy.render(2.0, u_hop=0.5)
+    minor = toy.render(2.0, u_mode=0.0)
+    tense = toy.render(2.0, u_tension=1.0)
+    assert calm.std() > 4                                         # marbles and highlights, not a flat frame
+    assert lit.mean() > calm.mean() + 2                           # sounding notes light their marbles
+    assert np.abs(hop.astype(int) - calm).mean() > 1              # mid-hop the marbles are off the floor
+    assert np.abs(minor.astype(int) - calm).mean() > 0.5          # smoky glass in minor
+    assert np.abs(tense.astype(int) - calm).mean() > 0.2          # dispersion splits the glass's edges
