@@ -38,13 +38,15 @@ vec4 ball[N];               // centre, radius
 vec3 glow[N];               // the light inside: the note's colour times its level
 vec2 gScreen;               // this pixel, 0..1, for the backdrop
 
-vec3 hsv(float h, float s, float v) {
-    vec3 k = fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0;
-    return v * mix(vec3(1.0), clamp(abs(k - 3.0) - 1.0, 0.0, 1.0), s);
-}
+// jewel colours round the circle of fifths (C, G, D, A, E, B, F#, C#, G#, D#, A#, F):
+// neighbours in fifths are neighbours in colour, with no mustard or olive in between
+const vec3 FIFTHS[12] = vec3[12](
+    vec3(1.00, 0.10, 0.16), vec3(1.00, 0.36, 0.04), vec3(1.00, 0.66, 0.06), vec3(0.62, 1.00, 0.10),
+    vec3(0.08, 1.00, 0.42), vec3(0.02, 0.92, 0.92), vec3(0.06, 0.56, 1.00), vec3(0.16, 0.26, 1.00),
+    vec3(0.46, 0.14, 1.00), vec3(0.78, 0.10, 1.00), vec3(1.00, 0.08, 0.78), vec3(1.00, 0.10, 0.44));
 
-// a note's colour on the circle of fifths
-vec3 note(float pc) { return hsv(mod(pc * 7.0, 12.0) / 12.0, 0.82, 1.0); }
+// a pitch class's colour
+vec3 note(int pc) { return FIFTHS[(pc * 7) % 12]; }
 
 float hash(float n) { return fract(sin(n * 127.1 + 11.3) * 43758.5453); }
 
@@ -67,7 +69,7 @@ void build() {
         float y = r + 0.32 * lit + 0.65 * (0.55 + 0.45 * hash(float(i))) * hop
                 + 0.025 * sin(1.3 * iTime + 2.1 * float(i));
         ball[i] = vec4(RING * cos(an), y, RING * sin(an), r);
-        glow[i] = hsv(mod(float(i) * 7.0, 12.0) / 12.0, 0.95, 1.0) * bright * (1.0 + 1.2 * clamp(u_kick, 0.0, 1.0));
+        glow[i] = note(i) * bright * (1.0 + 1.2 * clamp(u_kick, 0.0, 1.0));
     }
     ball[12] = vec4(0.0, HUB + 0.35 * hop, 0.0, HUB);
     glow[12] = vec3(0.0);
@@ -92,15 +94,14 @@ int trace(vec3 ro, vec3 rd, out float tHit) {
     return id;
 }
 
-// the studio round the scene: an overhead softbox and a low ring of strips in the chord's colours
+// the studio round the scene, neutral so that the only colour is the notes': a blue-black
+// room, an overhead softbox and a low ring of white strips for the glass to catch
 vec3 sky(vec3 d) {
-    vec3 a = note(u_root);
-    vec3 b = note(u_root + mix(3.0, 4.0, clamp(u_mode, 0.0, 1.0)));
-    vec3 col = mix(vec3(0.003, 0.004, 0.010), vec3(0.015, 0.012, 0.030), smoothstep(-0.1, 0.8, d.y));
-    col += 3.0 * mix(vec3(1.0), a, 0.25) * smoothstep(0.90, 0.96, d.y);
+    vec3 col = mix(vec3(0.002, 0.003, 0.008), vec3(0.008, 0.010, 0.022), smoothstep(-0.1, 0.8, d.y));
+    col += 3.0 * vec3(0.95, 0.97, 1.0) * smoothstep(0.90, 0.96, d.y);
     float az = atan(d.z, d.x);
-    float strip = smoothstep(0.06, 0.0, abs(d.y - 0.18));
-    col += 1.4 * strip * mix(a, b, 0.5 + 0.5 * sin(3.0 * az)) * (0.55 + 0.45 * sin(6.0 * az + 0.3 * iTime));
+    float strip = smoothstep(0.05, 0.0, abs(d.y - 0.18));
+    col += 1.2 * strip * vec3(0.85, 0.9, 1.0) * smoothstep(0.2, 0.8, 0.5 + 0.5 * sin(6.0 * az + 0.3 * iTime));
     if (u_video > 0.0) {
         vec2 q = vec2(az / TAU + 0.5, clamp(0.5 + 0.5 * d.y, 0.0, 1.0));
         col = mix(col, 1.2 * texture(iChannel0, q).rgb, clamp(u_video, 0.0, 1.0) * smoothstep(-0.1, 0.1, d.y));
@@ -146,8 +147,8 @@ vec3 floorLight(vec3 p, out vec3 n) {
             col += 0.8 * glow[i] * exp(-e * e / (0.004 + 0.02 * h)) / (1.0 + 3.0 * h);
         }
     }
-    col += vec3(0.012);
-    col += 0.25 * u_kick * crest * note(u_root);
+    col += vec3(0.008, 0.009, 0.014);
+    col += 0.2 * u_kick * crest * vec3(0.8, 0.88, 1.0);
     return col * ao;
 }
 
@@ -181,7 +182,7 @@ vec3 radiance(vec3 ro, vec3 rd, float ior) {
         float cosi = max(-dot(rd, n), 0.0);
         vec3 r = reflect(rd, n);
         if (id == N - 1) {                                      // the chrome hub
-            vec3 tint = mix(vec3(0.92), note(u_root), 0.25);
+            vec3 tint = vec3(0.9, 0.92, 0.95);
             vec3 F = tint + (1.0 - tint) * pow(1.0 - cosi, 5.0);
             col += thr * F * glints(p, r);
             thr *= F;
@@ -197,8 +198,8 @@ vec3 radiance(vec3 ro, vec3 rd, float ior) {
         vec3 q = p + rd1 * chord;
         float core = length(cross(s.xyz - p, rd1)) / s.w;      // 0 through the centre .. 1 at the rim
         thr *= 1.0 - F;
-        col += thr * glow[id] * (0.3 * chord / s.w + 1.4 * exp(-14.0 * core * core));
-        thr *= mix(vec3(1.0), note(float(id)), 0.18) * exp(-chord * mix(1.6, 0.12, mode));
+        col += thr * glow[id] * (0.15 * chord / s.w + 2.0 * exp(-22.0 * core * core));
+        thr *= exp(-chord * mix(1.6, 0.08, mode) * vec3(1.0, 0.96, 0.88));   // smoky (blue-grey) in minor, clear in major
         vec3 n2 = (q - s.xyz) / s.w;
         vec3 rd2 = refract(rd1, -n2, ior);
         if (dot(rd2, rd2) < 1e-6) rd2 = reflect(rd1, -n2);
@@ -231,6 +232,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     }
 
     col *= 1.0 - 0.25 * dot(uv, uv);
-    col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);     // ACES
+    // tone map the luminance only, so a lit marble keeps its hue instead of going pastel;
+    // what still overflows turns white-hot, as a filament does
+    float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    float mapped = (lum * (2.51 * lum + 0.03)) / (lum * (2.43 * lum + 0.59) + 0.14);
+    col *= mapped / max(lum, 1e-5);
+    float peak = max(col.r, max(col.g, col.b));
+    col = mix(col / max(peak, 1.0), vec3(1.0), clamp(0.15 * (peak - 1.6), 0.0, 0.5));
     fragColor = vec4(pow(clamp(col, 0.0, 1.0), vec3(1.0 / 2.2)), 1.0);
 }

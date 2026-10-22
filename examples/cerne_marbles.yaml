@@ -1,0 +1,59 @@
+# Cerne, the optical pinball (shaders/shadertoy/marbles_arc.glsl): what the generator is for.
+#
+# The idea: twelve glass marbles in a ring are the twelve notes, so the harmony becomes
+# something you can see standing on the floor. Cerne has no drums, and its harmony is the
+# whole story (D - C - A in D mixolydian, the A turning minor and back, a D7, a G, an E), so
+# here the score drives everything:
+#
+#   piano (voices 0..2)   each note lights its marble from inside, swells it and lifts it: a
+#                         chord is a lit triangle in the ring (major and minor are mirror images)
+#   bass (voice 3)        lights the root's marble too, so the chord stands on its bass
+#   bass notes            the marbles hop and land on each new bass note (before:), where the
+#                         harmony changes; the landing flashes and ripples the floor (hits:)
+#   chord root            turns the ring so the chord's marble faces the camera (D -> C -> A:
+#                         the ring steps round with the progression)
+#   chord mode            the glass goes smoky on the minor A (C natural) and clear on the
+#                         major one (C sharp): the colour of the third, made of glass
+#   chord tension         D7, sus chords: the glass splits into rainbow edges
+#   strings stem          the camera drifts round the ring while the strings play
+#
+# The chords come from the MIDI (piano + bass), not from SheetSage: the song has no
+# transcription. input/cerne/chords_from_midi/chord.lab was estimated half a bar at a time
+# (duration-weighted pitch classes, the bass counted double, matched to chord templates).
+# The MIDI is aligned with the master (offset 0); 90 BPM, 4/4, the piano starts at bar 6.
+#
+#   python clip_generator.py --file input/cerne/cerne_21_10_2026.mp3 \
+#       --midi input/cerne/cerne.mid --scene examples/cerne_marbles.yaml \
+#       --start-time 13.333 --bars 16 --resolution 1280x720 --fps 30 \
+#       --output render_output/cerne_marbles.mp4
+video:
+  layers:
+    - source: shadertoy
+      file: shaders/shadertoy/marbles_arc.glsl
+      uniforms:
+        u_p0: {voice: {track: piano}, k: 0, part: pitch}
+        u_l0: &l0 {voice: {track: piano}, k: 0, part: level, release: 0.6}
+        u_p1: {voice: {track: piano}, k: 1, part: pitch}
+        u_l1: {voice: {track: piano}, k: 1, part: level, release: 0.6}
+        u_p2: {voice: {track: piano}, k: 2, part: pitch}
+        u_l2: {voice: {track: piano}, k: 2, part: level, release: 0.6}
+        u_p3: {voice: {track: 2}, k: 0, part: pitch}
+        u_l3: &bass {voice: {track: 2}, k: 0, part: level, release: 0.8}
+        u_hop: &hop {before: {track: 2}, window: 0.6}
+        u_kick: &land {hits: {track: 2}, envelope: 0.5}
+        u_root: &root {chord: &score {score: input/cerne/chords_from_midi, snap: beat}, part: root, glide: 0.8}
+        u_mode: &mode {chord: *score, part: mode, glide: 0.5}
+        u_tension: &tension {chord: *score, part: tension, glide: 0.4}
+        u_orbit: &orbit {rate: 0.12, base: 0.0, from: &strings {feature: level, audio: input/cerne/cerne_21_10_2026-003.mp3, attack: 0.5, release: 1.5}}
+    - source: meters
+      title: optical pinball
+      subtitle: piano + bass = lit marbles · new bass note = hop & landing · chord = ring turn, glass & dispersion · strings = camera
+      lanes:
+        - {label: chord (from the MIDI), chords: *score}
+        - {label: piano, roll: {track: piano}}
+        - {label: bass, roll: {track: 2}}
+        - {label: lowest piano note -> its marble lit, knob: *l0, range: [0, 1]}
+        - {label: before the bass note -> hop, knob: *hop, range: [0, 1]}
+        - {label: chord mode -> smoky / clear glass, knob: *mode, range: [0, 1]}
+        - {label: chord tension -> dispersion, knob: *tension, range: [0, 1]}
+        - {label: strings -> camera drift, knob: *strings, range: [0, 0.3]}
