@@ -372,6 +372,24 @@ def test_lyapunov_changes_with_the_groove():
     assert four.std() > 20 and np.abs(four.astype(int) - clave).mean() > 5
 
 
+@pytest.mark.parametrize("name, still, moved", [
+    ("mandelbox_arc", {"u_scale": 2.3}, {"u_scale": 2.8}),             # a new chord, a new city
+    ("mandelbulb_arc", {"u_power": 6.0}, {"u_power": 9.5}),            # more lobes
+    ("mandelbulb_arc", {"u_julia": 0.0}, {"u_julia": 0.6}),            # towards a Julia bulb
+    ("menger_arc", {"u_level": 0.0}, {"u_level": 2.0}),                # the kicks bore deeper
+    ("menger_arc", {"u_kick": 0.0}, {"u_kick": 1.0})])
+def test_the_raymarched_fractals_take_their_knobs(name, still, moved):
+    from core.shadertoy import uniforms_of
+    path = f"shaders/shadertoy/{name}.glsl"
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                # every knob says what it does
+    toy = _toy(load(path)["image"], extra=tuple(knobs))
+    a = toy.render(2.0, **{**knobs, **still})
+    b = toy.render(2.0, **{**knobs, **moved})
+    assert a.std() > 8                                                # a shape on the background
+    assert np.abs(a.astype(int) - b).mean() > 2
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})

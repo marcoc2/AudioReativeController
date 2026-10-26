@@ -1,0 +1,28 @@
+# Me diz, the Mandelbulb (shaders/shadertoy/mandelbulb_arc.glsl) alone, full frame. The
+# chord's root sets the power, so how many lobes it grows (E 6, G 7.5, B 9.5, sliding there);
+# while the organ sounds the bulb swells towards a Julia bulb, a ball of berries (its
+# envelope, adsr:), and the organ's latest note picks which one; the kick makes the lobes
+# flinch and the skin flash, the chord colours it, the camera turns each bar. The strip at
+# the bottom (source: meters) shows the drivers. Commands: see me_diz_acorde.yaml
+# (no --clips: this scene has no clip layer).
+video:
+  layers:                           # no clips: the fractal makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/mandelbulb_arc.glsl
+      uniforms:
+        u_power: &power {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: root, glide: 1.0, gain: 0.5, bias: 4.0}
+        u_julia: &julia {adsr: &organ {track: organ}, attack: 0.3, decay: 0.5, sustain: 0.6, release: 1.0, gain: 0.6}
+        u_seed: &seed {pitch: *organ, low: 62, high: 80, glide: 0.4, gain: 0.35}   # the berry side of the ring
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.3}
+        u_hue: {harmony: *score, glide: 0.8}
+        u_orbit: {bar: {step: 0.08, morph: 1.0}}
+    - source: meters
+      title: Mandelbulb
+      subtitle: chord root -> power · organ -> Julia bulb · kick flinches
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: chord root -> power (lobes), knob: *power, range: [4, 10]}
+        - {label: organ, roll: *organ}
+        - {label: organ envelope -> Julia bulb, knob: *julia, range: [0, 0.6]}
+        - {label: organ's latest note -> which Julia, knob: *seed, range: [0, 0.35]}
+        - {label: kick -> flinch, knob: *kick, range: [0, 1]}

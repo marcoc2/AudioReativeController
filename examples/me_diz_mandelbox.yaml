@@ -1,0 +1,26 @@
+# Me diz, the Mandelbox (shaders/shadertoy/mandelbox_arc.glsl) alone, full frame: a city of
+# cubes seen from one corner. The chord's root sets the box's scale (a new city on each
+# chord, sliding there: the higher the scale, the finer the blocks), the organ's latest note
+# swells or shrinks the spherical pods inside it, the kick opens the box's walls (the whole
+# city shudders and its edges flash), the chord colours it, the camera turns each bar. The
+# strip at the bottom (source: meters) shows the drivers. Commands: see me_diz_acorde.yaml
+# (no --clips: this scene has no clip layer).
+video:
+  layers:                           # no clips: the fractal makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/mandelbox_arc.glsl
+      uniforms:
+        u_scale: &scale {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: root, glide: 1.0, gain: 0.06, bias: 2.1}
+        u_minr: &minr {pitch: &organ {track: organ}, low: 62, high: 80, glide: 0.3, gain: 0.5, bias: 0.25}
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.3}
+        u_hue: {harmony: *score, glide: 0.8}
+        u_orbit: {bar: {step: 0.06, morph: 1.0}}
+    - source: meters
+      title: Mandelbox
+      subtitle: chord root -> scale · organ note -> pods · kick opens the walls
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: chord root -> box scale, knob: *scale, range: [2.1, 2.8]}
+        - {label: organ, roll: *organ}
+        - {label: organ's latest note -> pod radius, knob: *minr, range: [0.25, 0.75]}
+        - {label: kick -> walls open, knob: *kick, range: [0, 1]}

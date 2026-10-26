@@ -1,0 +1,29 @@
+# Me diz, the Menger sponge (shaders/shadertoy/menger_arc.glsl) alone, full frame: each bar
+# starts from a sponge two levels deep, and every kick in the bar bores a level deeper
+# (count:), so the groove is how far the sponge gets carved before the next bar
+# fills it in again. The chord's root twists each level against the one above (a warped
+# sponge on B7, a straight one on E), the tunnels widen while the organ sounds (adsr:), the
+# kick flashes the rims, the chord colours it, the camera turns each bar. The strip at the
+# bottom (source: meters) shows the drivers. Commands: see me_diz_acorde.yaml
+# (no --clips: this scene has no clip layer).
+video:
+  layers:                           # no clips: the fractal makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/menger_arc.glsl
+      uniforms:
+        u_level: &level {count: &kicks {track: drums (midi), notes: [36]}, per: bar, bias: 2.0}
+        u_twist: &twist {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: root, glide: 0.8, gain: 0.008, bias: -0.04}
+        u_hole: &hole {adsr: &organ {track: organ}, attack: 0.1, decay: 0.4, sustain: 0.6, release: 0.6, gain: 0.3, bias: 0.9}
+        u_kick: &kick {hits: *kicks, envelope: 0.3}
+        u_hue: {harmony: *score, glide: 0.8}
+        u_orbit: {bar: {step: 0.06, morph: 1.0}}
+    - source: meters
+      title: Menger sponge
+      subtitle: kicks in the bar -> levels carved · chord root -> twist · organ widens the tunnels
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: kicks so far in the bar -> levels, knob: *level, range: [2, 5]}
+        - {label: chord root -> twist, knob: *twist, range: [-0.04, 0.05]}
+        - {label: organ, roll: *organ}
+        - {label: organ envelope -> tunnel width, knob: *hole, range: [0.9, 1.2]}
+        - {label: kick -> rims flash, knob: *kick, range: [0, 1]}
