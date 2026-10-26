@@ -1,0 +1,37 @@
+# Me diz, the escape-time fractals (shaders/shadertoy/escape_arc.glsl) alone, full frame: a
+# new formula each bar (Mandelbrot, Phoenix, Burning Ship, Multibrot z^4, round again),
+# melting into the next over half a second. While the organ holds a chord the plane weaves
+# into one of its Julia sets (its envelope, adsr:), and the chord's root picks which one
+# (the constant goes round a ring, a twelfth of a turn a semitone); between chords it
+# falls back to the plane. The view breathes in and out 1.2 octaves every four bars (lfo:),
+# the snare lights the orbit-trap threads, a major chord turns the colour to lit metal and
+# a minor one to flat paint, the kick punches the view in, the chord colours it. The strip
+# at the bottom (source: meters) shows the drivers. Commands: see me_diz_acorde.yaml
+# (no --clips: this scene has no clip layer).
+video:
+  layers:                           # no clips: the fractal makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/escape_arc.glsl
+      uniforms:
+        u_formula: &formula {bar: {step: 1, morph: 0.5}}
+        u_weave: &weave {adsr: &organ {track: organ}, attack: 0.4, decay: 0.3, sustain: 1.0, release: 1.2, velocity: false}
+        u_k: &k {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: root, glide: 1.0, gain: 0.0833}
+        u_zoom: &zoom {lfo: tri, period: 4/1, gain: 1.2}
+        u_spin: {bar: {step: 0.03, morph: 1.0}}
+        u_trap: &trap {hits: {track: drums (midi), notes: [38]}, envelope: 0.4, gain: 0.8, bias: 0.15}
+        u_metal: &metal {chord: *score, part: mode, glide: 0.5, gain: 0.7, bias: 0.2}
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.3}
+        u_hue: {harmony: *score, glide: 0.8}
+    - source: meters
+      title: escape-time fractals
+      subtitle: a formula per bar · organ -> Julia · root -> which Julia · snare threads · kick punch
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: bar number -> formula (mod 4; Mandelbrot, Phoenix, Ship, z^4), knob: *formula, range: [17, 29]}
+        - {label: organ, roll: *organ}
+        - {label: organ envelope -> Julia, knob: *weave, range: [0, 1]}
+        - {label: chord root -> the Julia constant, knob: *k, range: [0, 1]}
+        - {label: lfo (4 bars) -> zoom, knob: *zoom, range: [0, 1.2]}
+        - {label: snare -> threads, knob: *trap, range: [0, 1]}
+        - {label: chord mode -> metal, knob: *metal, range: [0, 1]}
+        - {label: kick -> punch in, knob: *kick, range: [0, 1]}

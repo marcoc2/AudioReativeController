@@ -390,6 +390,25 @@ def test_the_raymarched_fractals_take_their_knobs(name, still, moved):
     assert np.abs(a.astype(int) - b).mean() > 2
 
 
+def test_escape_has_four_formulas_each_weaving_into_a_julia_set():
+    from core.shadertoy import uniforms_of
+    path = "shaders/shadertoy/escape_arc.glsl"
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))
+    toy = _toy(load(path)["image"], extra=tuple(knobs))
+    shot = lambda **kw: toy.render(1.0, **{**knobs, **kw}).astype(int)    # noqa: E731
+    planes = [shot(u_formula=float(f)) for f in range(4)]
+    for i, img in enumerate(planes):
+        assert img.std() > 8                                              # a set on the dark plane
+        for other in planes[i + 1:]:
+            assert np.abs(img - other).mean() > 2                        # four different fractals
+    assert np.abs(shot(u_formula=4.0) - planes[0]).mean() < 1             # round again after the fourth
+    julia = shot(u_weave=1.0, u_k=0.33)
+    assert np.abs(julia - planes[0]).mean() > 5
+    halfway = shot(u_formula=0.5)                                         # the crossfade lies between
+    assert np.abs(halfway - planes[0]).mean() > 1 and np.abs(halfway - planes[1]).mean() > 1
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})

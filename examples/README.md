@@ -93,6 +93,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `me_diz_mandelbox` | Mandelbox: a tônica muda a escala da caixa, a nota do órgão infla as esferas, o kick abre as dobras |
 | `me_diz_mandelbulb` | Mandelbulb: a tônica dá a potência (os lobos), o órgão soando o leva a um Julia bulb |
 | `me_diz_menger` | Esponja de Menger: cada kick do compasso escava um nível novo, a tônica torce os níveis |
+| `me_diz_escape` | Um fractal 2D por compasso; o órgão segurando o acorde vira Julia, a tônica escolhe qual, a caixa acende os fios |
 
 Opções de clipe usadas nessas cenas:
 - `bars_per_clip: N`: troca de clipe a cada N compassos;

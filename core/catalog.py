@@ -97,6 +97,7 @@ SHADER_CATEGORIES = {
     "bolhas_arc": "Fractals", "fases_arc": "Fractals", "hibrido_arc": "Fractals",
     "julia4d_arc": "Fractals", "kifs_acorde_arc": "Fractals", "newton_acorde_arc": "Fractals",
     "mandelbox_arc": "Fractals", "mandelbulb_arc": "Fractals", "menger_arc": "Fractals",
+    "escape_arc": "Fractals",
     "lyapunov_bateria_arc": "Fractals", "nebulosa_arc": "Fractals",
     "kaleidoscope": "Patterns & tunnels", "kaleidoscope_arc": "Patterns & tunnels",
     "octagrams": "Patterns & tunnels", "octagrams_arc": "Patterns & tunnels",
