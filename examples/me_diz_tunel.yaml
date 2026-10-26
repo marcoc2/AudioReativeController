@@ -1,0 +1,30 @@
+# Me diz, the Mandelbulb tunnel (shaders/shadertoy/tunel_arc.glsl) alone, full frame: a flight
+# down a tunnel lined with ring after ring of Mandelbulbs. The camera glides on and every kick
+# throws it forward (rate:), with a light running down the tunnel; the chord sets how many
+# bulbs stand round each ring (a triad 4, a seventh chord 5) and its root their power (E 6,
+# G 7.5, B 9.5, sliding there); the organ's latest note twists the tunnel into a spiral, the
+# snare rolls the camera, the chord colours it. The strip at the bottom (source: meters) shows
+# the drivers. Commands: see me_diz_acorde.yaml (no --clips: this scene has no clip layer).
+video:
+  layers:                           # no clips: the tunnel makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/tunel_arc.glsl
+      uniforms:
+        u_fly: &fly {rate: 3.0, base: 0.5, from: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.3}}
+        u_sectors: &sectors {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: size, bias: 1.0}
+        u_power: &power {chord: *score, part: root, glide: 1.0, gain: 0.5, bias: 4.0}
+        u_twist: &twist {pitch: &organ {track: organ}, low: 62, high: 80, glide: 0.6, gain: 0.16, bias: -0.08}
+        u_spin: &spin {rate: 0.25, base: 0.01, from: {hits: {track: drums (midi), notes: [38]}, envelope: 0.4}}
+        u_kick: *kick
+        u_hue: {harmony: *score, glide: 0.8}
+    - source: meters
+      title: Mandelbulb tunnel
+      subtitle: kick throws the flight · chord -> bulbs per ring & power · organ twists · snare rolls
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: kick -> forward & light, knob: *kick, range: [0, 1]}
+        - {label: chord size -> bulbs per ring, knob: *sectors, range: [3, 6]}
+        - {label: chord root -> power, knob: *power, range: [4, 10]}
+        - {label: organ, roll: *organ}
+        - {label: organ's latest note -> twist, knob: *twist, range: [-0.08, 0.08]}
+        - {label: snare -> camera roll, knob: *spin}

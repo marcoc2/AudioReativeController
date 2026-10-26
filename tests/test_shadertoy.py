@@ -377,7 +377,10 @@ def test_lyapunov_changes_with_the_groove():
     ("mandelbulb_arc", {"u_power": 6.0}, {"u_power": 9.5}),            # more lobes
     ("mandelbulb_arc", {"u_julia": 0.0}, {"u_julia": 0.6}),            # towards a Julia bulb
     ("menger_arc", {"u_level": 0.0}, {"u_level": 2.0}),                # the kicks bore deeper
-    ("menger_arc", {"u_kick": 0.0}, {"u_kick": 1.0})])
+    ("menger_arc", {"u_kick": 0.0}, {"u_kick": 1.0}),
+    ("tunel_arc", {"u_sectors": 4.0}, {"u_sectors": 6.0}),             # more bulbs round each ring
+    ("tunel_arc", {"u_fly": 0.0}, {"u_fly": 0.5}),                     # half a ring further down
+    ("tunel_arc", {"u_twist": 0.0}, {"u_twist": 0.15})])               # a spiral
 def test_the_raymarched_fractals_take_their_knobs(name, still, moved):
     from core.shadertoy import uniforms_of
     path = f"shaders/shadertoy/{name}.glsl"

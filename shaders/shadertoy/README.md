@@ -162,6 +162,7 @@ um está em `examples/me_diz_*.yaml`.
 | `mandelbulb_arc.glsl` | Mandelbulb: a potência dá o número de lobos; `u_julia` o leva a um Julia bulb |
 | `menger_arc.glsl` | Esponja de Menger com níveis fracionários (o túnel novo vai se abrindo) e torção entre os níveis |
 | `escape_arc.glsl` | Mandelbrot, Phoenix, Burning Ship e Multibrot z⁴; a trama leva cada um a um Julia; contagem suave, fios de orbit trap e relevo metálico |
+| `tunel_arc.glsl` | Voo por um túnel forrado de Mandelbulbs, anel após anel; setores, potência e torção pela música |
 
 Um shader só responde a um `uniforms:` se o usar: para ligar um botão num shader
 baixado, salve a cópia `_arc` e troque uma constante pelo uniform.
