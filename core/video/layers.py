@@ -37,7 +37,7 @@ LAYER_SOURCES = (
     "orbiters", "particles", "feedback", "rgb_noise", "drops", "cast", "shadertoy", "sandlines",
     "shockwave", "slitscan", "grain", "echoes", "rgb_split", "mandelbox", "mandelbulb",
     "julia", "cubes", "chord_color", "transition", "flame_lens", "datamosh",
-    "time_map", "pixel_sort", "nebulabrot", "deep_zoom", "flythrough", "meters", "footage",
+    "time_map", "kaleido_canon", "pixel_sort", "nebulabrot", "deep_zoom", "flythrough", "meters", "footage",
     "group",
 )
 
@@ -3082,6 +3082,11 @@ def build_compositor(base, video_cfg: dict, notes: Sequence,
             from core.video.nebulabrot import NebulabrotLayer
             comp.add(NebulabrotLayer(spec, notes, width, height, fps, features_at=features_at,
                                      onset_loader=onset_loader, grid=grid), blend if len(comp) else "normal", op_fn)
+            continue
+        if src_name == "kaleido_canon":
+            from core.video.kaleido_canon import KaleidoCanon
+            comp.add(KaleidoCanon(spec, notes, width, height, fps, features_at=features_at,
+                                  onset_loader=onset_loader, grid=grid), "normal", None)
             continue
         if src_name == "time_map":
             from core.video.time_map import TimeMap

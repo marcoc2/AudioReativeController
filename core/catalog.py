@@ -77,6 +77,7 @@ NATIVE = {
     "echoes":      ("core.video.layers", "EchoesLayer", "Time & trails", ()),
     "slitscan":    ("core.video.layers", "SlitScanLayer", "Time & trails", ()),
     "time_map":    ("core.video.time_map", "TimeMap", "Time & trails", ()),
+    "kaleido_canon": ("core.video.kaleido_canon", "KaleidoCanon", "Time & trails", ()),
     "flame_lens":  ("core.video.flame_lens", "FlameLens", "Lens & distortion", ()),
     "shockwave":   ("core.video.layers", "ShockwaveLayer", "Lens & distortion", ()),
     "pixel_sort":  ("core.video.pixel_sort", "PixelSort", "Matter", ()),

@@ -25,7 +25,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` feito
 | 11 | `[x]` | `shadertoy:marbles_arc` | `Organic & particles` | `.glsl` raytrace de esferas (`takes_input=True`) | `voice:`, `before:`, `hits:`, `chord:` |
 | 12 | `[ ]` | `squiggles` | `Faces` | Layer GPU (splines + `sin()`) | `voice:`, `groove:`, `before:`, `mask` |
 | 13 | `[ ]` | `shadertoy:die_shot_arc` | `Stage` | `.glsl` camadas de trilhas | `groove:`, `bar:`, `voice:`, `chord:` |
-| 14 | `[ ]` | `kaleido_canon` | `Patterns & tunnels` | Layer GPU + ring buffer (`core/slitscan.py`) | `grid`, `bar:`, `chord: size` |
+| 14 | `[x]` | `kaleido_canon` | `Time & trails` (FX) | Post-op numpy + GPU, anel de quadros | `grid`, `bar:`, `chord: size`, `hits:` |
 | 15 | `[ ]` | `shadertoy:doyle_spiral_arc` | `Fractals` | `.glsl` empacotamento de círculos | `grid` (fórmula de compasso), `chord:` |
 | 16 | `[ ]` | `shadertoy:moire_led_arc` | `Patterns & tunnels` | `.glsl` duas grades de pontos | `voice:` (intervalo), `chord: tension` |
 | 17 | `[ ]` | `shadertoy:fractal_ribbons_arc` | `Fractals` | `.glsl` tubos em dobras KIFS | stems (loudness), `pitch:`, `bar:` |
@@ -210,8 +210,9 @@ Motivos recorrentes do perfil: esferas de vidro e cromo com luz dentro, criatura
 
 ---
 
-## 14. [ ] `kaleido_canon`: Caleidoscópio em Cânone
-* **Categoria:** `Patterns & tunnels` (Layer GPU com `takes_input`, ring buffer de [`core/slitscan.py`](core/slitscan.py))
+## 14. [x] `kaleido_canon`: Caleidoscópio em Cânone
+→ [`core/video/kaleido_canon.py`](core/video/kaleido_canon.py), [`examples/me_diz_canon.yaml`](examples/me_diz_canon.yaml)
+* **Categoria:** `Time & trails` (FX: post-op numpy + GPU com um anel de quadros). Saiu como FX, não como Generator: ele não existe sem a imagem de baixo, que é o que ele transforma.
 * **Referência:** [caleidoscópio fractal que replica qualquer objeto, com atraso por transformação](https://www.instagram.com/uon.visuals/reel/DdFugYnsf9a/).
 * **Conceito:** Cada nível da recursão mostra a imagem de baixo atrasada por uma subdivisão do tempo: os ramos de dentro ecoam o que aconteceu antes, como as entradas de um cânone.
 
