@@ -160,6 +160,8 @@ um está em `examples/me_diz_*.yaml`.
 | `marbles_arc.glsl` | Bolas de gude de vidro, uma por classe de nota, acesas pelas vozes, que pousam no kick |
 | `moire_led_arc.glsl` | Voo por um túnel de duas grades de LEDs, uma por voz: o intervalo entre elas dá a razão das grades; consonância = moiré parado, dissonância = franjas que batem; a tensão acelera o batimento, o kick manda um anel de luz
 | `metaballs_arc.glsl` | Lava de notas: uma gota de líquido por classe de nota soando, num anel na roda das quintas; notas aparentadas se fundem, distantes ficam separadas; óleo no menor, vidro no maior; o kick incha e ondula, a caixa solta gotinhas |
+| `pop_wall_arc.glsl` | Parede pop (serigrafia): o mesmo desenho em quatro cores (canais 0–3) em ladrilhos; a cada passo (compasso) as cores novas varrem cada ladrilho, a parede desliza, respira e dá um soco no kick, a caixa pisca todos numa cor. O desenho nunca é deformado. Cena: `scenes/uni_capivara.yaml` |
+| `metaball_lens_arc.glsl` | Lente de metaball: uma gota de vidro feita de metaballs passeia sobre o quadro de baixo, sempre mudando de forma; a luz que a atravessa refrata na superfície e sai invertida (negativo). No kick ela incha, as bolas se espalham e uma onda corre na superfície. Cena: `scenes/uni_capivara.yaml` |
 | `mandelbox_arc.glsl` | Mandelbox: cidade de cubos (escala positiva) ou cápsulas e arcos (negativa); o kick abre as dobras |
 | `mandelbulb_arc.glsl` | Mandelbulb: a potência dá o número de lobos; `u_julia` o leva a um Julia bulb |
 | `menger_arc.glsl` | Esponja de Menger com níveis fracionários (o túnel novo vai se abrindo) e torção entre os níveis |

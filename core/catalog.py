@@ -110,7 +110,7 @@ SHADER_CATEGORIES = {
     "fluxo_cromatico_arc": "Time & trails", "milkdrop_arc": "Time & trails",
     "arc_lente_kick": "Lens & distortion", "droste_arc": "Lens & distortion",
     "hiperbolico_arc": "Lens & distortion", "domain_warp_arc": "Lens & distortion",
-    "perolas_arc": "Lens & distortion", "prism_liquid": "Patterns & tunnels",
+    "perolas_arc": "Lens & distortion", "pop_wall_arc": "Patterns & tunnels", "metaball_lens_arc": "Lens & distortion", "prism_liquid": "Patterns & tunnels",
     "prism_liquid_arc": "Patterns & tunnels", "moire_led_arc": "Patterns & tunnels",
     "copiadora_arc": "Matter", "reacao_arc": "Matter",
     "cenario_arc": "Figures", "julia_figuras_arc": "Figures",
