@@ -30,7 +30,7 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` feito
 | 16 | `[x]` | `shadertoy:moire_led_arc` | `Patterns & tunnels` | `.glsl` duas grades de pontos | `voice:` (intervalo), `chord: tension` |
 | 17 | `[ ]` | `shadertoy:fractal_ribbons_arc` | `Fractals` | `.glsl` tubos em dobras KIFS | stems (loudness), `pitch:`, `bar:` |
 | 18 | `[ ]` | `shadertoy:sphere_stage_arc` | `Stage` | `.glsl` cúpula de LED (`takes_input=True`) | `bar:`, `hits:`, `chord:` |
-| 19 | `[ ]` | `shadertoy:metaballs_arc` | `Organic & particles` | `.glsl` raymarch de campo implícito (`takes_input=True`) | `voice:`, `chord:`, `before:`, `hits:` |
+| 19 | `[x]` | `shadertoy:metaballs_arc` | `Organic & particles` | `.glsl` raymarch de campo implícito (`takes_input=True`) | `adsr:` (por classe de nota), `chord:`, `before:`, `hits:` |
 
 Os itens 11–18 vieram do perfil [@uon.visuals](https://www.instagram.com/uon.visuals/) (Mike V, arte matemática psicodélica em HDR), amostrado em 21/10/2026: o que se tirou de lá é o motivo visual; o que a música faz com ele é nosso.
 
@@ -279,18 +279,19 @@ Motivos recorrentes do perfil: esferas de vidro e cromo com luz dentro, criatura
 
 ---
 
-## 19. [ ] `metaballs_arc`: Lava de Notas (metaballs)
+## 19. [x] `metaballs_arc`: Lava de Notas (metaballs)
+→ [`shaders/shadertoy/metaballs_arc.glsl`](shaders/shadertoy/metaballs_arc.glsl), [`examples/me_diz_metaballs.yaml`](examples/me_diz_metaballs.yaml)
 * **Categoria:** `Organic & particles` (`.glsl`, raymarch de um campo implícito, `takes_input=True`)
 * **Origem:** pedido do Marco (07/12/2026), não do perfil.
-* **Conceito:** Cada nota que soa é uma gota de um líquido brilhante e espesso. As gotas ficam numa espiral 3D: o ângulo é a classe da nota na roda das quintas e a altura é a oitava. Por isso as notas aparentadas (quinta, quarta) ficam vizinhas e se fundem numa massa só, enquanto as distantes (trítono, segunda) ficam separadas ou ligadas por um pescoço fino. Um acorde é uma escultura de gotas fundidas, e a condução de vozes é ver as gotas escorrendo de um lugar para o outro.
+* **Conceito:** Cada classe de nota que soa é uma gota de um líquido brilhante e espesso. As gotas ficam num anel na ordem da roda das quintas. Por isso as notas aparentadas (quinta, quarta) ficam vizinhas e se fundem numa massa só, enquanto as distantes (trítono, segunda) ficam separadas ou ligadas por um pescoço fino. Um acorde é uma escultura de gotas fundidas, e a condução de vozes é ver as gotas escorrendo de um lugar para o outro.
 * **Movimento (da regra da referência):** a câmera orbita devagar e flutua em volta da massa, sem parar, e não há vista 2D parada. Quando a tônica muda, a câmera gira para encará-la.
 
 | Papel musical | Gesto |
 |---|---|
-| `voice:` (k = 0..5, `pitch` + `level`) | Cada voz é uma gota: a nota escolhe o lugar na espiral, o `level` dá o tamanho (o ataque incha a gota, o *release* a faz murchar e pingar para longe). |
+| `adsr:` (uma por classe de nota, `notes:` com todas as oitavas) | O tamanho da gota: o ataque a faz subir e inchar, o *release* a faz murchar e pingar para longe. Foi escolhido no lugar de `voice:` (uma gota por voz) porque a voz k troca de nota a cada acorde e a gota pularia de lugar; com uma gota fixa por classe, a troca de acorde é líquido escorrendo. |
 | `chord: tension` | A tensão superficial: um acorde tenso deixa o líquido mais ralo e as gotas quase não se juntam; uma tríade limpa funde tudo numa massa redonda. |
 | `chord: mode` | O material: maior é um vidro de cor clara; menor é óleo escuro com reflexo iridescente. |
-| `chord: root` (`glide`) | Para onde a câmera olha. |
+| `chord: fifths` (`glide`) + `u_key` | Para onde a câmera olha: a gota da tônica do acorde. |
 | `before:` + `hits:` (kick) | As gotas se encolhem um pouco antes do kick e se fundem de uma vez nele, com uma onda que percorre a superfície. |
 | `hits:` (caixa) | Solta gotinhas da massa, que caem e voltam. |
 | `u_video` | O clipe aparece no reflexo do líquido (e no fundo). |

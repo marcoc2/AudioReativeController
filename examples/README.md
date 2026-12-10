@@ -92,6 +92,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `me_diz_marbles` | Pinball óptico: cada nota do órgão acende a sua bola de gude no anel, e as bolas pousam no kick |
 | `me_diz_canon` | Caleidoscópio em cânone: cada geração de ramos é o clipe uma colcheia depois; o acorde dá o número de ramos |
 | `me_diz_moire` | Túnel de LEDs em moiré: as duas vozes graves do órgão são duas grades; o intervalo entre elas faz o moiré parar ou bater |
+| `me_diz_metaballs` | Lava de notas: a harmonia (órgão, pads, e-piano, baixo) vira gotas que se fundem quando as notas são aparentadas; a câmera encara a tônica do acorde |
 | `me_diz_mandelbox` | Mandelbox: a tônica muda a escala da caixa, a nota do órgão infla as esferas, o kick abre as dobras |
 | `me_diz_mandelbulb` | Mandelbulb: a tônica dá a potência (os lobos), o órgão soando o leva a um Julia bulb |
 | `me_diz_menger` | Esponja de Menger: cada kick do compasso escava um nível novo, a tônica torce os níveis |

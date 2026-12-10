@@ -1,0 +1,57 @@
+# Me diz, a lava of notes (shaders/shadertoy/metaballs_arc.glsl) alone, full frame: every
+# sounding pitch class of the harmony (organ, pads, e-piano and bass) is a drop of a thick
+# glowing liquid, on a ring in circle-of-fifths order. Related notes (a fifth, a fourth) are
+# neighbours and melt into one mass; distant ones (a tritone, a minor second) stay apart or
+# hang on a thin neck. Each note's envelope (adsr:) makes its drop rise in and swell, and
+# drip away when it is let go, so a chord change is liquid running to its new places. The
+# chord's tension thins the liquid (drops hardly join), its mode turns it from dark oil
+# (minor) to coloured glass (major), its root (fifths from the key, E) is the drop the camera
+# turns to face. Before the kick the drops draw in (before:), on it they swell and a ripple
+# runs over them (hits:); the snare throws droplets off the mass. u_video above 0 puts the
+# clip behind the liquid, bent through the glass. The strip at the bottom (source: meters)
+# shows the drivers. Commands: see me_diz_acorde.yaml.
+video:
+  clip_per_bar: true
+  bars_per_clip: 2
+  clip_order: shuffle
+  clip_end: loop
+  layers:
+    - source: clips
+    - source: shadertoy
+      file: shaders/shadertoy/metaballs_arc.glsl
+      channel0: frame
+      uniforms:
+        u_n0: &n0 {adsr: {track: &keys [organ, pad analog, e-piano, bass acid], notes: [24, 36, 48, 60, 72, 84, 96]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # C
+        u_n1: {adsr: {track: *keys, notes: [25, 37, 49, 61, 73, 85, 97]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # C#
+        u_n2: {adsr: {track: *keys, notes: [26, 38, 50, 62, 74, 86, 98]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # D
+        u_n3: {adsr: {track: *keys, notes: [27, 39, 51, 63, 75, 87, 99]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # D#
+        u_n4: &n4 {adsr: {track: *keys, notes: [28, 40, 52, 64, 76, 88, 100]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # E
+        u_n5: {adsr: {track: *keys, notes: [29, 41, 53, 65, 77, 89, 101]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # F
+        u_n6: {adsr: {track: *keys, notes: [30, 42, 54, 66, 78, 90, 102]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # F#
+        u_n7: {adsr: {track: *keys, notes: [31, 43, 55, 67, 79, 91, 103]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # G
+        u_n8: {adsr: {track: *keys, notes: [32, 44, 56, 68, 80, 92, 104]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # G#
+        u_n9: {adsr: {track: *keys, notes: [33, 45, 57, 69, 81, 93, 105]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # A
+        u_n10: {adsr: {track: *keys, notes: [34, 46, 58, 70, 82, 94, 106]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # A#
+        u_n11: {adsr: {track: *keys, notes: [35, 47, 59, 71, 83, 95, 107]}, attack: 0.12, decay: 0.1, sustain: 1.0, release: 0.9, velocity: false}   # B
+        u_tension: &tension {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: tension, glide: 0.4}
+        u_mode: &mode {chord: *score, part: mode, glide: 0.6}
+        u_fifths: {chord: *score, part: fifths, glide: 0.8}
+        u_key: 4                      # E minor
+        u_squeeze: &squeeze {before: {track: drums (midi), notes: [36]}, window: 0.35}
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.45}
+        u_snare: &snare {hits: {track: drums (midi), notes: [38]}, envelope: 0.7}
+        u_seed: {random_on: {track: drums (midi), notes: [38]}, ease: 0.0}
+        u_video: 0.0
+    - source: meters
+      title: lava of notes
+      subtitle: each sounding pitch class = a drop on the circle of fifths · related notes melt together · kick = swell & ripple · snare = droplets
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: harmony, roll: {track: *keys}}
+        - {label: C drop, knob: *n0, range: [0, 1]}
+        - {label: E drop, knob: *n4, range: [0, 1]}
+        - {label: chord tension -> thinner liquid, knob: *tension, range: [0, 1]}
+        - {label: chord mode -> oil / glass, knob: *mode, range: [0, 1]}
+        - {label: before the kick -> drops draw in, knob: *squeeze, range: [0, 1]}
+        - {label: kick -> swell & ripple, knob: *kick, range: [0, 1]}
+        - {label: snare -> droplets, knob: *snare, range: [0, 1]}

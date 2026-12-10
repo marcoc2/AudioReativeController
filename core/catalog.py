@@ -106,7 +106,7 @@ SHADER_CATEGORIES = {
     "sombras_2d_arc": "Patterns & tunnels", "sombras_2d_kicks": "Patterns & tunnels",
     "diamond_dust": "Patterns & tunnels", "diamond_dust_arc": "Patterns & tunnels",
     "bloom_arc": "Colour & light",
-    "marbles_arc": "Organic & particles",
+    "marbles_arc": "Organic & particles", "metaballs_arc": "Organic & particles",
     "fluxo_cromatico_arc": "Time & trails", "milkdrop_arc": "Time & trails",
     "arc_lente_kick": "Lens & distortion", "droste_arc": "Lens & distortion",
     "hiperbolico_arc": "Lens & distortion", "domain_warp_arc": "Lens & distortion",
