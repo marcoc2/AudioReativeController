@@ -111,7 +111,7 @@ SHADER_CATEGORIES = {
     "arc_lente_kick": "Lens & distortion", "droste_arc": "Lens & distortion",
     "hiperbolico_arc": "Lens & distortion", "domain_warp_arc": "Lens & distortion",
     "perolas_arc": "Lens & distortion", "prism_liquid": "Patterns & tunnels",
-    "prism_liquid_arc": "Patterns & tunnels",
+    "prism_liquid_arc": "Patterns & tunnels", "moire_led_arc": "Patterns & tunnels",
     "copiadora_arc": "Matter", "reacao_arc": "Matter",
     "cenario_arc": "Figures", "julia_figuras_arc": "Figures",
 }

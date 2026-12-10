@@ -1,6 +1,6 @@
 # Backlog: Novos Generators (Instrumentos Visuais)
 
-18 ideias inéditas de **Generators** (`frame_at` / shaders sem leitura obrigatória de `frame`), concebidas para expandir as 6 categorias de [`core/catalog.py`](core/catalog.py) sem sobrepor os itens já listados em [`docs/EFFECTS_BACKLOG.md`](docs/EFFECTS_BACKLOG.md).
+19 ideias inéditas de **Generators** (`frame_at` / shaders sem leitura obrigatória de `frame`), concebidas para expandir as 6 categorias de [`core/catalog.py`](core/catalog.py) sem sobrepor os itens já listados em [`docs/EFFECTS_BACKLOG.md`](docs/EFFECTS_BACKLOG.md).
 
 A regra da coleção (ver [`docs/EFFECTS_GUIDELINES.md`](docs/EFFECTS_GUIDELINES.md)): **o gerador é regido pela partitura, não apenas pelo volume**. Cada item define como notas (`voice:`, `adsr:`), harmonia (`chord:`, `harmony:`), ritmo (`groove:`, `hits:`, `before:`), compasso (`grid`, `bar:`) e figuras (`mask`, `figure:`) esculpem a forma.
 
@@ -27,9 +27,10 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` feito
 | 13 | `[ ]` | `shadertoy:die_shot_arc` | `Stage` | `.glsl` camadas de trilhas | `groove:`, `bar:`, `voice:`, `chord:` |
 | 14 | `[x]` | `kaleido_canon` | `Time & trails` (FX) | Post-op numpy + GPU, anel de quadros | `grid`, `bar:`, `chord: size`, `hits:` |
 | 15 | `[ ]` | `shadertoy:doyle_spiral_arc` | `Fractals` | `.glsl` empacotamento de círculos | `grid` (fórmula de compasso), `chord:` |
-| 16 | `[ ]` | `shadertoy:moire_led_arc` | `Patterns & tunnels` | `.glsl` duas grades de pontos | `voice:` (intervalo), `chord: tension` |
+| 16 | `[x]` | `shadertoy:moire_led_arc` | `Patterns & tunnels` | `.glsl` duas grades de pontos | `voice:` (intervalo), `chord: tension` |
 | 17 | `[ ]` | `shadertoy:fractal_ribbons_arc` | `Fractals` | `.glsl` tubos em dobras KIFS | stems (loudness), `pitch:`, `bar:` |
 | 18 | `[ ]` | `shadertoy:sphere_stage_arc` | `Stage` | `.glsl` cúpula de LED (`takes_input=True`) | `bar:`, `hits:`, `chord:` |
+| 19 | `[ ]` | `shadertoy:metaballs_arc` | `Organic & particles` | `.glsl` raymarch de campo implícito (`takes_input=True`) | `voice:`, `chord:`, `before:`, `hits:` |
 
 Os itens 11–18 vieram do perfil [@uon.visuals](https://www.instagram.com/uon.visuals/) (Mike V, arte matemática psicodélica em HDR), amostrado em 21/10/2026: o que se tirou de lá é o motivo visual; o que a música faz com ele é nosso.
 
@@ -237,7 +238,8 @@ Motivos recorrentes do perfil: esferas de vidro e cromo com luz dentro, criatura
 
 ---
 
-## 16. [ ] `moire_led_arc`: Moiré de Anéis de LED
+## 16. [x] `moire_led_arc`: Moiré de Anéis de LED
+→ [`shaders/shadertoy/moire_led_arc.glsl`](shaders/shadertoy/moire_led_arc.glsl), [`examples/me_diz_moire.yaml`](examples/me_diz_moire.yaml)
 * **Categoria:** `Patterns & tunnels` (`.glsl`)
 * **Referência:** os anéis de pontos LED do perfil.
 * **Conceito:** Duas grades de pontos sobrepostas. A razão entre as grades é o intervalo entre duas vozes: consonância dá um moiré parado, dissonância faz o padrão "bater", como os batimentos acústicos, em pixels.
@@ -274,3 +276,25 @@ Motivos recorrentes do perfil: esferas de vidro e cromo com luz dentro, criatura
 | `bar:` | Uma varredura de scan pela cúpula a cada compasso. |
 | `hits:` | A cidade pisca em resposta (janelas, reflexo na água). |
 | `chord:` | O céu e a névoa tomam a cor do acorde. |
+
+---
+
+## 19. [ ] `metaballs_arc`: Lava de Notas (metaballs)
+* **Categoria:** `Organic & particles` (`.glsl`, raymarch de um campo implícito, `takes_input=True`)
+* **Origem:** pedido do Marco (07/12/2026), não do perfil.
+* **Conceito:** Cada nota que soa é uma gota de um líquido brilhante e espesso. As gotas ficam numa espiral 3D: o ângulo é a classe da nota na roda das quintas e a altura é a oitava. Por isso as notas aparentadas (quinta, quarta) ficam vizinhas e se fundem numa massa só, enquanto as distantes (trítono, segunda) ficam separadas ou ligadas por um pescoço fino. Um acorde é uma escultura de gotas fundidas, e a condução de vozes é ver as gotas escorrendo de um lugar para o outro.
+* **Movimento (da regra da referência):** a câmera orbita devagar e flutua em volta da massa, sem parar, e não há vista 2D parada. Quando a tônica muda, a câmera gira para encará-la.
+
+| Papel musical | Gesto |
+|---|---|
+| `voice:` (k = 0..5, `pitch` + `level`) | Cada voz é uma gota: a nota escolhe o lugar na espiral, o `level` dá o tamanho (o ataque incha a gota, o *release* a faz murchar e pingar para longe). |
+| `chord: tension` | A tensão superficial: um acorde tenso deixa o líquido mais ralo e as gotas quase não se juntam; uma tríade limpa funde tudo numa massa redonda. |
+| `chord: mode` | O material: maior é um vidro de cor clara; menor é óleo escuro com reflexo iridescente. |
+| `chord: root` (`glide`) | Para onde a câmera olha. |
+| `before:` + `hits:` (kick) | As gotas se encolhem um pouco antes do kick e se fundem de uma vez nele, com uma onda que percorre a superfície. |
+| `hits:` (caixa) | Solta gotinhas da massa, que caem e voltam. |
+| `u_video` | O clipe aparece no reflexo do líquido (e no fundo). |
+
+**Técnica:** campo de influência $f(p) = \sum_i r_i^2 / |p - c_i|^2$ (ou o kernel polinomial de Wyvill, que tem suporte finito e é mais rápido), até 6 vozes mais as gotinhas soltas, com a superfície em $f = 1$. Raymarch com passo limitado pelo gradiente, normal pela diferença central e refração simples para o vidro. As cores vêm da mesma paleta FIFTHS de `marbles_arc` e `moire_led_arc`.
+
+**Teste:** a mesma nota em duas vozes (ou uma quinta) funde numa massa só (um único componente na imagem), um trítono deixa duas massas separadas; `level` 0 apaga a gota; o kick muda a imagem.

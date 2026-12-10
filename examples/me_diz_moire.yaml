@@ -1,0 +1,42 @@
+# Me diz, the moire LED tunnel (shaders/shadertoy/moire_led_arc.glsl) alone, full frame: a
+# flight down a tunnel lined with two lattices of LED dots, one per voice: the two lowest organ
+# notes (voice: 0 and 1). The second lattice is the first scaled by the just ratio of their
+# interval, so a consonance (fifth, third) gives a short, regular moire riding still with the
+# camera and a dissonance (second, seventh, tritone) gives long fringes that slide from each
+# onset (since:), the way two mistuned notes beat. The chord's tension detunes the lattices
+# further (the beating speeds up), the root turns the tunnel, the kick pushes the flight
+# (rate:) and sends a ring of light out of the far end (hits:). u_video above 0 makes the LEDs
+# show the clip. The strip at the bottom (source: meters) shows the drivers.
+# Commands: see me_diz_acorde.yaml.
+video:
+  clip_per_bar: true
+  bars_per_clip: 2
+  clip_order: shuffle
+  clip_end: loop
+  layers:
+    - source: clips
+    - source: shadertoy
+      file: shaders/shadertoy/moire_led_arc.glsl
+      channel0: frame
+      uniforms:
+        u_p0: {voice: {track: organ}, k: 0, part: pitch}
+        u_l0: &l0 {voice: {track: organ}, k: 0, part: level, release: 0.4}
+        u_p1: {voice: {track: organ}, k: 1, part: pitch}
+        u_l1: &l1 {voice: {track: organ}, k: 1, part: level, release: 0.4}
+        u_since: &since {since: {track: organ}}
+        u_tension: &tension {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: tension, glide: 0.3}
+        u_root: {chord: *score, part: root, glide: 0.6}
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.5}
+        u_fly: {rate: 1.2, base: 0.0, from: *kick}
+        u_video: 0.0
+    - source: meters
+      title: moire LED tunnel
+      subtitle: two lowest organ notes = two lattices · their interval = still or beating moire · kick = flight & light ring
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: organ, roll: {track: organ}}
+        - {label: lowest organ note -> first lattice, knob: *l0, range: [0, 1]}
+        - {label: second organ note -> second lattice, knob: *l1, range: [0, 1]}
+        - {label: seconds since a note -> fringes slide, knob: *since, range: [0, 4]}
+        - {label: chord tension -> faster beating, knob: *tension, range: [0, 1]}
+        - {label: kick -> light ring & push, knob: *kick, range: [0, 1]}
