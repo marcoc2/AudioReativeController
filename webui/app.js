@@ -50,6 +50,39 @@ let loadGen = 0;            // the opening the loading events belong to
 let gpuBusy = [];           // Python's work on the GPU now (the live preview waits for it)
 let steps = [];             // the loading steps, as Python tells them
 
+// the colours the canvases draw with, a set for each look (style.css has the rest). Classic and
+// Fine share theirs; in Families a colour says what a thing is: the music violet, a clip blue,
+// a Generator teal, an FX lime, and amber only for now (the playhead) and what waits for you
+const INKS = {
+  "": {
+    stems: ["#6aa7d8", "#9fb36a", "#d78bb0", "#e3c15b", "#3fb6a8", "#c27cf0"],
+    tracks: ["#f0a04b", "#c27cf0", "#3fb6a8", "#6aa7d8", "#e3c15b", "#e2665a", "#9fb36a", "#d78bb0"],
+    wave: "#6f7891", density: [[27, 30, 37], [240, 160, 75]], meter: "#f0a04b",
+    hit: "#f0a04b", spans: "rgba(240,160,75,.12)", cut: "rgba(106,167,216,.6)", now: "#e9e5db",
+    heard: "#6aa7d8", feature: "#9fb36a", guide: "rgba(159,179,106,.45)", shaped: "#d78bb0", usual: "rgba(215,139,176,.5)",
+    param: () => "#f0a04b", range: "rgba(240,160,75,.07)", rangeLine: "rgba(240,160,75,.55)", hits: "rgba(240,160,75,.6)",
+  },
+  families: {
+    stems: ["#b08cf2", "#ee9fd0", "#9c8df0", "#dcb0f5", "#c878d8", "#f0a6c4"],
+    tracks: ["#f39ac0", "#9a8cf5", "#dcc2ff", "#c25fd6", "#ff86a8", "#7f74e0", "#e6a6ee", "#b9b2ff"],
+    wave: "#9a8ab5", density: [[27, 26, 34], [215, 154, 240]], meter: "#d79af0",
+    hit: "#d79af0", spans: "rgba(233,229,219,.10)", cut: "rgba(63,140,240,.75)", now: "#f0a04b",
+    heard: "#a593f7", feature: "#d79af0", guide: "rgba(215,154,240,.45)", shaped: "#f39ac0", usual: "rgba(243,154,192,.5)",
+    param: fam => ({ clip: "#3f8cf0", gen: "#37c4ab", fx: "#d9e06a" })[fam] || "#d79af0",      // what the music moves: its owner's
+    range: "rgba(233,229,219,.06)", rangeLine: "rgba(233,229,219,.5)", hits: "rgba(215,154,240,.75)",
+  },
+};
+let ink = INKS[""];
+// what a member is, whatever its track: "clip" (a figure too), "gen" or "fx"
+const familyOf = m => !m ? "" : m.kind === "fx" || isFxLane(m.lane) ? "fx" : m.kind === "gen" ? "gen" : "clip";
+// the same for what a link belongs to: a member, or a block's own FX (its ref goes through "fx")
+function familyOfRef(ref) {
+  const m = ref && memberById(idOf(ref));
+  return m ? familyOf(m) : Array.isArray(ref) && ref.includes("fx") ? "fx" : "";
+}
+// a panel wears the family of what it shows (style.css: --here)
+function wear(panel, family) { if (panel) panel.dataset.family = family || ""; }
+
 // the panels in windows of their own (detachPanel): their documents are searched too
 const outWins = {};            // "inspector" | "subpanel" -> its window
 const outSecs = {};            // and the panel itself (it comes back even when its window just went)
@@ -839,7 +872,7 @@ function computeLayout() {
     let hh = 0, shown = 0;
     if (d.kind === "stems") {                    // compact: the song's parts, under the mix
       const sh = Math.max(18, Math.min(44, Math.round(rowH * 0.8)));
-      stemWaves.forEach((sw, i) => { L.push({ id: `stem:${sw.name}`, name: sw.name, sub: "stem", kind: "stem", c: STEM_COLORS[i % STEM_COLORS.length], wave: sw, top: y, h: sh, shown: 0 }); y += sh; });
+      stemWaves.forEach((sw, i) => { L.push({ id: `stem:${sw.name}`, name: sw.name, sub: "stem", kind: "stem", c: ink.stems[i % ink.stems.length], wave: sw, top: y, h: sh, shown: 0 }); y += sh; });
       continue;
     }
     if (d.kind === "audio") hh = Math.max(34, Math.min(90, Math.round(rowH * 1.5)));
@@ -930,11 +963,11 @@ function drawRuler(cv) {
   g.scale(d, d);
   g.font = "10px 'IBM Plex Mono', Consolas, monospace"; g.textBaseline = "top";
   const every = ppb < 18 ? 8 : ppb < 26 ? 4 : ppb < 40 ? 2 : 1;
-  const dens = S.song.density || [];
+  const dens = S.song.density || [], [d0, d1] = ink.density;
   for (let b = 1; b <= NB(); b++) {
     const x = (b - 1) * ppb;
-    const v = Math.max(0, Math.min(1, dens[b - 1] || 0));     // how busy the MIDI is in this bar: dark to orange
-    g.fillStyle = `rgb(${Math.round(27 + v * 213)},${Math.round(30 + v * 130)},${Math.round(37 + v * 38)})`;
+    const v = Math.max(0, Math.min(1, dens[b - 1] || 0));     // how busy the MIDI is in this bar: dark to bright
+    g.fillStyle = `rgb(${d0.map((c, i) => Math.round(c + v * (d1[i] - c))).join(",")})`;
     g.fillRect(x, RULER_H - DENS_H, Math.max(1, ppb - 1), DENS_H);
     g.fillStyle = (b - 1) % 4 === 0 ? "#5a6273" : "#3b4352"; g.fillRect(x, RULER_H - DENS_H - 12, 1, 12);
     const n = S.song.bar_beats[b - 1] || S.song.bar_beats[S.song.bar_beats.length - 1] || 4;
@@ -942,13 +975,13 @@ function drawRuler(cv) {
     for (let k = 1; k < n; k++) g.fillRect(x + k * ppb / n, RULER_H - DENS_H - 6, 1, 6);
     if ((b - 1) % every === 0) { g.fillStyle = "#9097a7"; g.fillText(String(b), x + 3, 3); }
     const before = b > 1 ? (S.song.bar_beats[b - 2] || n) : null;
-    if ((b === 1 && n !== (S.song.bar_beats[1] || n)) || (before !== null && n !== before)) { g.fillStyle = "#f0a04b"; g.fillText(`${n}/4`, x + 3, 15); }
+    if ((b === 1 && n !== (S.song.bar_beats[1] || n)) || (before !== null && n !== before)) { g.fillStyle = ink.meter; g.fillText(`${n}/4`, x + 3, 15); }
   }
 }
 function drawWave(cv) {
   if (!peaks) return;
   const g = cv.getContext("2d"), d = devicePixelRatio || 1, mid = cv.height / 2;
-  g.fillStyle = "#6f7891";
+  g.fillStyle = ink.wave;
   for (let x = 0; x < cv.width; x += 2) {
     const t0 = xToT(x / d), t1 = xToT((x + 2) / d);
     let m = 0; for (let i = Math.floor(t0 * peaksHz); i <= Math.floor(t1 * peaksHz) && i < peaks.length; i++) if (peaks[i] > m) m = peaks[i];
@@ -957,7 +990,6 @@ function drawWave(cv) {
   }
 }
 // a stem's energy, mirrored like the mix's wave, in its own colour
-const STEM_COLORS = ["#6aa7d8", "#9fb36a", "#d78bb0", "#e3c15b", "#3fb6a8", "#c27cf0"];
 function drawStem(cv, sw, colour) {
   if (!sw || !sw.values.length) return;
   const g = cv.getContext("2d"), d = devicePixelRatio || 1, mid = cv.height / 2, v = sw.values, hz = sw.hz;
@@ -970,11 +1002,10 @@ function drawStem(cv, sw, colour) {
   }
   g.globalAlpha = 1;
 }
-const TRACK_COLORS = ["#f0a04b", "#c27cf0", "#3fb6a8", "#6aa7d8", "#e3c15b", "#e2665a", "#9fb36a", "#d78bb0"];
 function drawMidi(cv) {
   const g = cv.getContext("2d"), d = devicePixelRatio || 1;
   S.tracks.forEach((tr, i) => {
-    g.fillStyle = TRACK_COLORS[i % TRACK_COLORS.length];
+    g.fillStyle = ink.tracks[i % ink.tracks.length];
     const y = (5 + i * 9) * d;
     for (let j = 0; j < tr.times.length; j++) { g.globalAlpha = 0.35 + 0.65 * tr.vels[j] / 127; g.fillRect(tToX(tr.times[j]) * d, y, 2 * d, 6 * d); }
   });
@@ -1029,7 +1060,7 @@ function blockEl(m, s, k, l) {
   const live = m.live && (m.kind === "clip" || (shaders.get(m.key) || {}).status !== "bad");
   const laneCls = m.kind === "fx" || isFxLane(m.lane) ? "fx" : m.kind === "clip" ? `clip ${m.lane}` : m.lane;
   const chosen = sel && sel.type === "member" && sel.id === idOf(m.ref) && (sel.k === k || m.cued || m.always || sel.k == null);
-  const cls = ["block", laneCls, live ? "" : "engine", m.cued ? "cued" : "", m.always ? "always" : "", m.enabled ? "" : "off", s.missing ? "missing" : "", chosen ? "sel" : "",
+  const cls = ["block", laneCls, familyOf(m) === "gen" ? "gen" : "", live ? "" : "engine", m.cued ? "cued" : "", m.always ? "always" : "", m.enabled ? "" : "off", s.missing ? "missing" : "", chosen ? "sel" : "",
     sigLight && sigLight.ids.has(idOf(m.ref)) ? "sig" : ""].filter(Boolean).join(" ");
   const linked = m.params.filter(p => p.knob != null).length;
   let label = m.label;
@@ -1046,7 +1077,7 @@ function blockEl(m, s, k, l) {
     title: `${m.label} (${kindName(m)}) · bars ${s.first}–${s.last} of ${NB()}${m.cued ? " · cued (REAPER): hide bars of it from its menu" : ""}${m.always ? " · the whole song: drag an end to give it bars" : ""}${live ? "" : " · at the render"}${m.enabled ? "" : " · off"}${s.missing ? ` · MISSING: ${s.file || m.file}` : ""}${s.file || m.file ? `\n${s.file || m.file}` : ""}` },
     h("span", { class: "nm", text: shown }),
     s.from ? h("span", { class: "sg", text: `@${fmt(s.from)}s` }) : null,
-    linked ? h("span", { class: "sg", text: `${linked}~` }) : null,
+    linked ? h("span", { class: "sg lk", text: `${linked}~` }) : null,
     m.own_fx ? h("span", { class: "sg", text: `+${m.own_fx}fx` }) : null);
   if (m.own_fx) el.append(h("i", { class: "fxstrip", title: m.fx.map(f => f.label).join(", ") }));
   return el;
@@ -1601,6 +1632,7 @@ function renderBrowser() {
   if (!S) return;
   const q = $("search").value.trim().toLowerCase(), list = $("blist");
   document.querySelectorAll(".browser .tab").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+  wear(document.querySelector(".browser"), { clips: "clip", signals: "music" }[tab] || tab);
   list.replaceChildren();
   const drag = (el, it) => {
     el.draggable = true;
@@ -1679,8 +1711,17 @@ function openPlugin(m) {
   const knobsAt = insp().querySelector("[data-sect='knobs']");
   if (knobsAt) knobsAt.scrollIntoView({ block: "start", behavior: "smooth" });
 }
+// what the plugin panel shows, as a family (a track on its own has none; the master is all FX)
+function selFamily() {
+  if (!sel) return "";
+  if (sel.type === "member") return familyOf(memberById(sel.id));
+  if (sel.type === "clips" || sel.type === "montage") return "clip";
+  if (sel.type === "entry") return (catalogByKey.get(sel.key) || {}).kind || "";
+  return sel.type === "master" ? "fx" : "";
+}
 function renderInspector() {
   renderInspectorBody();
+  wear($q(".inspector"), selFamily());
   const box = insp(), frozen = subStack.length > 0;
   box.classList.toggle("frozen", frozen);
   if (frozen) box.prepend(h("div", { class: "frozennote" }, h("span", { text: "Waiting for the link or FX below: Apply or Cancel it there" }), h("span", { class: "spacer" }),
@@ -1774,7 +1815,7 @@ function inspMember(box, m) {
       field("Blend", h("select", { onchange: e => edit("set_layer", m.ref, "blend", e.target.value === "normal" ? null : e.target.value) },
         Object.keys(BLEND).map(b => h("option", { value: b, selected: b === m.blend, text: b })))),
       m.opacity == null ? field("Opacity", h("div", { class: "about", text: `follows the music: ${m.opacity_knob}` }))
-        : field("Opacity", h("input", { type: "range", min: 0, max: 1, step: 0.01, value: m.opacity, style: "accent-color:var(--accent)",
+        : field("Opacity", h("input", { type: "range", min: 0, max: 1, step: 0.01, value: m.opacity, style: "accent-color:var(--here, var(--accent))",
           oninput: e => { out.textContent = fmt(+e.target.value); }, onchange: e => edit("set_layer", m.ref, "opacity", +e.target.value) }), null)));
   }
   if (m.kind === "clip" && m.lane === "fg") inspPlacement(box, m);
@@ -2125,6 +2166,7 @@ function renderSub() {
   if (labOn()) renderTimeline();                  // the Lab's heads hold the same settings
   box.replaceChildren(); $("subActions").replaceChildren();     // its buttons in its head: always in sight
   const top = subTop();
+  wear($q(".subpanel"), top && top.type === "plugin" ? "fx" : "music");      // a link is the music's; a block's own FX is an FX
   $("subTrail").textContent = subStack.length > 1 ? subStack.map(x => x.title).join(" › ") : "";
   if (!top) {
     $("subTitle").textContent = "Link · FX";
@@ -2254,10 +2296,10 @@ function showHits(r) {
   const g = cv.getContext("2d"); g.scale(d, d);
   g.fillStyle = "#0f1115"; g.fillRect(0, 0, w, hh);
   const X = t => t / dur * w;
-  if (spans) { g.fillStyle = "rgba(240,160,75,.12)"; for (const [a, b] of spans) g.fillRect(X(a), 0, Math.max(1, X(b) - X(a)), hh); }
+  if (spans) { g.fillStyle = ink.spans; for (const [a, b] of spans) g.fillRect(X(a), 0, Math.max(1, X(b) - X(a)), hh); }
   g.fillStyle = "#2b313d"; for (let b = 0; b < B.length; b += 4) g.fillRect(X(B[b]), 0, 1, hh);
-  g.fillStyle = "#f0a04b"; for (const t of r.hit_times) g.fillRect(X(t), 6, 1, hh - 12);
-  const p = now(); g.fillStyle = "#e9e5db"; g.fillRect(X(p), 0, 1, hh);
+  g.fillStyle = ink.hit; for (const t of r.hit_times) g.fillRect(X(t), 6, 1, hh - 12);
+  const p = now(); g.fillStyle = ink.now; g.fillRect(X(p), 0, 1, hh);
 }
 function knobSetting(name, def, kind, help, get, set) {
   const v = get() ?? def;
@@ -2363,10 +2405,10 @@ function drawCurve(cv, r, t0, t1) {
   if (hi - lo < 1e-6) { lo -= 0.5; hi += 0.5; }
   const Y = v => hh - 16 - (v - lo) / (hi - lo) * (hh - 26);
   g.fillStyle = "#2b313d"; for (const b of r.bars) g.fillRect(X(b), 0, 1, hh - 12);
-  g.fillStyle = "rgba(106,167,216,.6)"; for (const c of r.cuts || []) g.fillRect(X(c), hh - 10, 1, 10);
-  g.strokeStyle = "#f0a04b"; g.lineWidth = 1.5; g.beginPath();
+  g.fillStyle = ink.cut; for (const c of r.cuts || []) g.fillRect(X(c), hh - 10, 1, 10);
+  g.strokeStyle = ink.hit; g.lineWidth = 1.5; g.beginPath();
   r.times.forEach((t, i) => { const x = X(t), y = Y(r.values[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
-  const p = now(); if (p >= t0 && p <= t1) { g.fillStyle = "#e9e5db"; g.fillRect(X(p), 0, 1, hh); }
+  const p = now(); if (p >= t0 && p <= t1) { g.fillStyle = ink.now; g.fillRect(X(p), 0, 1, hh); }
   g.fillStyle = "#9097a7"; g.font = "10px 'IBM Plex Mono', monospace"; g.fillText(`max ${fmt(hi)}`, 4, 11); g.fillText(`min ${fmt(lo)}`, 4, hh - 15);
   g.textAlign = "center";                        // the time along it
   const step = [1, 2, 4, 8, 15, 30, 60, 120].find(s => (t1 - t0) / s <= 8) || 240;
@@ -2444,12 +2486,12 @@ function labLayout() {
   const st = lab.k.state, F = lab.k.data.schema.forms[st.form] || {}, feat = isFeatureForm(st);
   const own = feat ? 0 : Math.ceil(formParams(st).length / 2) + (F.main ? 1 : 0);
   add({ id: "audio", name: "Song", kind: "audio", c: "var(--dim)" }, 1 + own);
-  if (feat) add({ id: "lab:heard", name: "Heard", kind: "labheard", c: "#6aa7d8" }, 1);
+  if (feat) add({ id: "lab:heard", name: "Heard", kind: "labheard", c: ink.heard }, 1);
   const trig = F.source === "trigger";
   if (trig) add({ id: "midi", name: "Who plays", kind: "midi", c: "var(--lane-midi, #c27cf0)" }, 4);
-  if (feat) add({ id: "lab:feature", name: "Feature", kind: "labfeat", c: "#9fb36a" }, 2);
-  if (feat) add({ id: "lab:shape", name: "Shaped", kind: "labshape", c: "#d78bb0" }, Math.ceil(formParams(st).length / 2));
-  add({ id: "lab:param", name: "Parameter", kind: "labparam", c: "var(--accent)" }, 3);
+  if (feat) add({ id: "lab:feature", name: "Feature", kind: "labfeat", c: ink.feature }, 2);
+  if (feat) add({ id: "lab:shape", name: "Shaped", kind: "labshape", c: ink.shaped }, Math.ceil(formParams(st).length / 2));
+  add({ id: "lab:param", name: "Parameter", kind: "labparam", c: ink.param(familyOfRef(lab.k.ref)) }, 3);
   const notes = { labheard: 1, labfeat: 1 };      // a line of words under the control
   const least = l => Math.max(l.kind === "midi" ? 8 + 9 * S.tracks.length : 0, 24 + LAB_ROW * l.rows + 16 * (notes[l.kind] || 0));
   const sum = L.reduce((a, l) => a + least(l), 0);
@@ -2731,15 +2773,15 @@ function drawLabLane(g, l) {
       for (const s of [...m.spans].sort((a, b) => a.first - b.first)) { g.fillRect(from, 0, (s.first - 1) * ppb - from, H); from = s.last * ppb; }
       g.fillRect(from, 0, NB() * ppb - from, H);
     }
-    if (p.range) { g.fillStyle = "rgba(240,160,75,.07)"; g.fillRect(tToX(r.t0), Y(p.range[1]), W - tToX(r.t0), Y(p.range[0]) - Y(p.range[1])); }
+    if (p.range) { g.fillStyle = ink.range; g.fillRect(tToX(r.t0), Y(p.range[1]), W - tToX(r.t0), Y(p.range[0]) - Y(p.range[1])); }
   }
   if (same && fr) { guide(fr[0], "#3b4352", null); guide(fr[1], "#3b4352", null); }
   if (l.kind === "labfeat" && r.song) {
-    guide(r.song.p5, "rgba(159,179,106,.45)", `p5 ${fmt(r.song.p5)} (the song)`, [3, 4]);
-    guide(r.song.p95, "rgba(159,179,106,.45)", `p95 ${fmt(r.song.p95)}`, [3, 4]);
+    guide(r.song.p5, ink.guide, `p5 ${fmt(r.song.p5)} (the song)`, [3, 4]);
+    guide(r.song.p95, ink.guide, `p95 ${fmt(r.song.p95)}`, [3, 4]);
   }
-  if (st.key === "ratio") guide(1, "rgba(215,139,176,.5)", "1 = as usual lately", [3, 4]);
-  if (l.kind === "labparam" && p.range) { guide(p.range[0], "rgba(240,160,75,.55)", `${fmt(p.range[0])}`, null); guide(p.range[1], "rgba(240,160,75,.55)", `${fmt(p.range[1])} · the range it expects`, null); }
+  if (st.key === "ratio") guide(1, ink.usual, "1 = as usual lately", [3, 4]);
+  if (l.kind === "labparam" && p.range) { guide(p.range[0], ink.rangeLine, `${fmt(p.range[0])}`, null); guide(p.range[1], ink.rangeLine, `${fmt(p.range[1])} · the range it expects`, null); }
   if (l.kind === "labparam" && lab.k.state.clip) { const c = lab.k.state.clip; guide(c[0], "rgba(233,229,219,.35)", null, [2, 3]); guide(c[1], "rgba(233,229,219,.35)", "held inside", [2, 3]); }
   const curve = (s, colour, alpha) => {
     g.fillStyle = colour; g.globalAlpha = alpha * 0.35; g.beginPath();
@@ -2751,8 +2793,8 @@ function drawLabLane(g, l) {
     g.stroke(); g.globalAlpha = 1;
   };
   if (l.kind === "labfeat" && labStage("average")) { g.setLineDash([4, 3]); curve(labStage("average"), "#e9e5db", 0.5); g.setLineDash([]); }
-  if (l.kind === "labshape" && st.key === "glided") curve(labStage("feature"), "#9fb36a", 0.3);   // the raw one under it
-  curve(st, l.kind === "labparam" ? "#f0a04b" : l.c, 1);
+  if (l.kind === "labshape" && st.key === "glided") curve(labStage("feature"), ink.feature, 0.3);   // the raw one under it
+  curve(st, l.c, 1);
   if (l.kind === "labparam" && p.range) {                      // out of its range: red
     g.fillStyle = "rgba(226,102,90,.85)";
     for (let c = 0; c < n; c++) {
@@ -2768,7 +2810,7 @@ function drawLabLane(g, l) {
     if (st.min < lo) g.fillText(`↓ down to ${fmt(st.min)}`, right, H - 6);
     g.textAlign = "left";
   }
-  if (l.kind === "labparam" && lab.hits) { g.fillStyle = "rgba(240,160,75,.6)"; for (const t of lab.hits) if (t >= r.t0 && t <= r.t1) g.fillRect(tToX(t), 0, 1, 5); }
+  if (l.kind === "labparam" && lab.hits) { g.fillStyle = ink.hits; for (const t of lab.hits) if (t >= r.t0 && t <= r.t1) g.fillRect(tToX(t), 0, 1, 5); }
   const said = l.kind === "labparam" ? `${fmt(st.min)}..${fmt(st.max)} in these bars` : `${fmt(st.min)}..${fmt(st.max)} · p5 ${fmt(st.p5)} · p95 ${fmt(st.p95)} in these bars`;
   g.fillStyle = "rgba(20,23,29,.75)"; g.fillRect(vx + 2, 1, g.measureText(said).width + 6, 12);
   g.fillStyle = "#9097a7"; g.fillText(said, vx + 5, 10);
@@ -2779,7 +2821,7 @@ function labHandles() {
   if (!pre || !out || !pre.scale || !out.scale) return;
   const m = lab.map || mapOf(lab.k.state);
   const put = (l, key, text) => {
-    const el = h("div", { class: "labhandle" + (key.startsWith("out") ? " out" : ""), style: `top:${l.top + l.scale.Y(m[key])}px`, title: `${text}: drag up or down (writes gain and bias)` },
+    const el = h("div", { class: "labhandle" + (key.startsWith("out") ? " out" : ""), style: `top:${l.top + l.scale.Y(m[key])}px; --pc:${l.c}`, title: `${text}: drag up or down (writes gain and bias)` },
       h("span", { class: "tag", text: `${text} ${fmt(m[key])}` }));
     el.addEventListener("pointerdown", e => {
       e.stopPropagation(); e.preventDefault();
@@ -2908,8 +2950,8 @@ async function drawRenderDialog() {
     h("div", { class: "about mono", text: `→ ${r.where}` }),
     h("div", { class: "about", text: `${w}×${hgt} at ${r.fps} fps · ${r.codec}${S.project.resolution ? "" : " (the default size)"} · the toolbar's Video sets the size` }),
     r.problem ? h("div", { class: "about", style: "color:var(--danger)", text: r.problem }) : null,
-    h("div", { class: "about", style: g && g.used_mb / g.total_mb > 0.6 ? "color:var(--accent)" : "", text: g ? `GPU ${g.name}: ${g.util}% busy, ${Math.round(g.used_mb / 1024)} of ${Math.round(g.total_mb / 1024)} GB in use` : "no NVIDIA GPU found" }),
-    r.dirty ? h("div", { class: "about", style: "color:var(--accent)", text: "The scene has unsaved changes: Render saves it first (the engine reads the file)." }) : null,
+    h("div", { class: "about", style: g && g.used_mb / g.total_mb > 0.6 ? "color:var(--now)" : "", text: g ? `GPU ${g.name}: ${g.util}% busy, ${Math.round(g.used_mb / 1024)} of ${Math.round(g.total_mb / 1024)} GB in use` : "no NVIDIA GPU found" }),
+    r.dirty ? h("div", { class: "about", style: "color:var(--now)", text: "The scene has unsaved changes: Render saves it first (the engine reads the file)." }) : null,
     h("div", { class: "fields" },
       field("Codec", h("select", { onchange: e => put("codec", e.target.value) }, r.choices.codec.map(c => h("option", { value: c, selected: c === r.codec, text: c })))),
       field("FPS", numField(r.fps, v => put("fps", Math.round(v)), { min: 1, max: 120, step: 1 })),
@@ -3282,7 +3324,7 @@ function showRepaint(j) {
 // ---------------------------------------------------------------------------
 function buildMeters() {
   $("meters").replaceChildren(...S.tracks.slice(0, 6).map((tr, i) => h("div", { class: "mtr" },
-    h("div", { class: "lb" }, h("span", { text: tr.name, title: tr.name })), h("div", { class: "bar" }, h("i", { dataset: { tr: i }, style: `background:${TRACK_COLORS[i]}` })))));
+    h("div", { class: "lb" }, h("span", { text: tr.name, title: tr.name })), h("div", { class: "bar" }, h("i", { dataset: { tr: i }, style: `background:${ink.tracks[i]}` })))));
 }
 const lastIdx = (arr, t) => { let lo = 0, hi = arr.length - 1, r = -1; while (lo <= hi) { const m = (lo + hi) >> 1; if (arr[m] <= t) { r = m; lo = m + 1; } else hi = m - 1; } return r; };
 function updateMeters(t) {
@@ -3538,7 +3580,7 @@ function songDialog(f) {
           h("input", { value: r.name, placeholder: "its name (listen ▶)", class: "small", spellcheck: "false", "aria-label": `${r.file}: its name`, oninput: e => { r.name = e.target.value; } }),
           h("span", { class: "mono small", text: `${r.file} · ${fmt(r.seconds || 0)} s` }), btn);
       })) : h("div", { class: "about", text: "No other audio files: the AI separation makes the stems." }),
-      lens.size > 1 ? h("div", { class: "about", style: "color:var(--accent)", text: "Their lengths differ: stems should be rendered from the same start as the mix." }) : null,
+      lens.size > 1 ? h("div", { class: "about", style: "color:var(--now)", text: "Their lengths differ: stems should be rendered from the same start as the mix." }) : null,
       check("AI stem separation too", separation || !stems.some(r => r.use), v => { separation = v; }),
       h("div", { class: "hint", text: "The song's spectrum, onsets and sub-bands are read either way (some seconds); the AI separation is what the stems spare. " + (f.rpps.length ? `REAPER: ${f.rpps.join(", ")}` : "") }),
       h("div", { class: "err", id: "songErr" }),
@@ -3681,22 +3723,28 @@ window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); 
 window.addEventListener("pagehide", () => { for (const w of Object.values(outWins)) try { w.close(); } catch (err) { /* gone */ } });
 
 // ---------------------------------------------------------------------------
-// The window's look: a theme (Classic as it was; Fine: denser) and the right column's width,
+// The window's look: a theme (Classic as it was; Fine: denser; Families: Fine's sizes, and a
+// colour for each kind of thing: the music, clips, Generators, FX) and the right column's width,
 // both kept by Python for the next time (the page's own storage is not: pywebview runs private)
 // ---------------------------------------------------------------------------
 let ui = { theme: "", right_w: 340 };
+const THEMES = { "": { row: 30 }, fine: { row: 24, dense: true }, families: { row: 24, dense: true } };     // row: a lane row's height
+function dress(d) {                             // a document wears the look (the window's, a panel's own)
+  const at = d.documentElement;
+  if (ui.theme) at.dataset.theme = ui.theme; else delete at.dataset.theme;
+  at.toggleAttribute("data-dense", !!THEMES[ui.theme].dense);
+}
 const RIGHT_W = [280, 340];                     // the right column: its least, its first width
 function setTheme(name, keep = true) {
   const old = ui.theme;
-  ui.theme = name === "fine" ? "fine" : "";
-  for (const d of [document, ...outDocs()]) {
-    if (ui.theme) d.documentElement.dataset.theme = ui.theme; else delete d.documentElement.dataset.theme;
-  }
+  ui.theme = Object.hasOwn(THEMES, name) ? name : "";
+  ink = INKS[ui.theme] || INKS[""];
+  for (const d of [document, ...outDocs()]) dress(d);
   $("themeSel").value = ui.theme;
-  const rows = { "": 30, fine: 24 };            // the rows' height follows, unless set by hand
-  if (rowH === rows[old]) rowH = rows[ui.theme];
+  if (rowH === THEMES[old].row) rowH = THEMES[ui.theme].row;      // the rows' height follows, unless set by hand
   if (keep) call("set_ui_pref", "theme", ui.theme).catch(() => { });
-  if (S) later(renderTimeline);
+  if (S) { buildMeters(); later(renderTimeline); }
+  if (knobCtx) checkKnob();                     // its curve and its hits, in the look's colours
 }
 function setRightW(px, keep = true) {
   const work = document.querySelector(".work").getBoundingClientRect();
@@ -3733,7 +3781,7 @@ function detachPanel(cls) {
   d.open(); d.write("<!doctype html><html lang='en'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width, initial-scale=1'><title></title></head><body class='detached'></body></html>"); d.close();
   d.title = `${PANELS[cls]} · ARC Studio`;
   for (const n of document.querySelectorAll("link[rel=stylesheet]")) d.head.append(h("link", { rel: "stylesheet", href: n.href }));
-  if (ui.theme) d.documentElement.dataset.theme = ui.theme;
+  dress(d);
   d.body.append(d.adoptNode(sec));
   outWins[cls] = w; outSecs[cls] = sec;
   wireDoc(d);

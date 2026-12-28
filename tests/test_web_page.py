@@ -37,7 +37,7 @@ def test_the_page_boots_opens_and_a_drag_edits(page_url):
         browser = pw.chromium.launch()
         page = browser.new_page(viewport={"width": 1500, "height": 950})
         page.goto(url)
-        page.wait_for_function("window.S && members.length > 0", timeout=20000)
+        page.wait_for_function("S && members.length > 0", timeout=20000)
         block = page.locator(".block.bg").first
         block.scroll_into_view_if_needed()
         box = block.bounding_box()
@@ -56,3 +56,39 @@ def test_the_page_boots_opens_and_a_drag_edits(page_url):
               for m in data["video"]["layers"][1]["layers"] if m.get("bars")]
     assert before + 2 in firsts
     time.sleep(0.1)
+
+
+def test_the_families_look_colours_each_panel_by_what_it_shows(page_url):
+    url, _scene = page_url
+    family = "q => document.querySelector(q).dataset.family"
+    choose = "kind => { const m = members.find(m => familyOf(m) === kind); select({ type: 'member', id: idOf(m.ref), ref: m.ref, k: 0 }); }"
+    with sync_api.sync_playwright() as pw:
+        browser = pw.chromium.launch()
+        page = browser.new_page(viewport={"width": 1500, "height": 950})
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(url)
+        page.wait_for_function("S && members.length > 0", timeout=20000)
+        # the Look menu: Families has Fine's sizes, and is kept for the next time
+        page.select_option("#themeSel", "families")
+        assert page.evaluate("document.documentElement.hasAttribute('data-dense')")
+        page.wait_for_function("async () => (await call('boot')).ui.theme === 'families'", timeout=5000)
+        # the browser wears its shelf's family, the plugin the chosen block's
+        for tab, want in (("clips", "clip"), ("fx", "fx"), ("signals", "music"), ("gen", "gen")):
+            page.click(f".browser .tab[data-tab={tab}]")
+            assert page.evaluate(family, ".browser") == want
+        for kind in page.evaluate("[...new Set(members.map(familyOf))]"):
+            page.evaluate(choose, kind)
+            assert page.evaluate(family, ".inspector") == kind
+            assert page.evaluate("getComputedStyle(document.querySelector('.inspector')).getPropertyValue('--here')") \
+                == page.evaluate(f"getComputedStyle(document.documentElement).getPropertyValue('--k-{kind}')")
+        page.evaluate("select({ type: 'lane', group: 'BG' })")
+        assert page.evaluate(family, ".inspector") == ""
+        # the canvases follow, and Classic comes back whole
+        assert page.evaluate("ink === INKS.families")
+        page.select_option("#themeSel", "")
+        assert page.evaluate("[ink === INKS[''], document.documentElement.hasAttribute('data-dense'), 'theme' in document.documentElement.dataset]") == [True, False, False]
+        page.evaluate("setTheme('constructor', false)")          # a look this version does not know: Classic
+        assert page.evaluate("ui.theme") == ""
+        browser.close()
+    assert not errors

@@ -13,6 +13,8 @@
   --dim: #626a7b;
   --accent: #f0a04b;
   --accent-ink: #1b1206;
+  --now: #f0a04b;                       /* now, and what waits for you: the playhead, Render, unsaved (every look) */
+  --now-ink: #1b1206;
   --lane-bg: #3fb6a8;
   --lane-fg: #c27cf0;
   --lane-fx: #e3c15b;
@@ -37,23 +39,23 @@ button { cursor: pointer; }
 
 /* toolbar */
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); position: sticky; top: 0; z-index: 20; }
-.brand { font-family: var(--f-display); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; color: var(--accent); }
+.brand { font-family: var(--f-display); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 13px; color: var(--now); }
 .tgroup { display: flex; align-items: center; gap: 6px; }
 .ibtn { display: inline-grid; place-items: center; width: 30px; height: 28px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel-2); }
 .ibtn:hover { background: var(--raise); }
 .ibtn svg { width: 14px; height: 14px; fill: currentColor; }
-.ibtn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.ibtn.on { background: var(--now); color: var(--now-ink); border-color: var(--now); }
 .btn { height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel-2); font-size: 12px; font-weight: 500; white-space: nowrap; }
 .btn:hover { background: var(--raise); }
-.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
+.btn.primary { background: var(--now); color: var(--now-ink); border-color: var(--now); font-weight: 600; }
 .btn:disabled { opacity: .45; cursor: default; }
 .btn.danger { color: var(--danger); }
 select.btn { padding: 0 8px; }
 .lcd { font-family: var(--f-mono); font-size: 12px; background: #0c0e12; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; display: flex; gap: 12px; align-items: baseline; white-space: nowrap; }
-.lcd b { color: var(--accent); font-weight: 500; font-size: 14px; }
+.lcd b { color: var(--now); font-weight: 500; font-size: 14px; }
 .lcd span { color: var(--muted); }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 12px; border: 1px solid var(--line-2); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
-.chip.loop { color: var(--fg); border-color: var(--accent); }
+.chip.loop { color: var(--fg); border-color: var(--now); }
 .chip button { border: 0; background: none; color: var(--muted); padding: 0 0 0 2px; }
 .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--live); flex: none; }
 .dot.busy { background: var(--accent); animation: pulse 1s infinite; }
@@ -205,8 +207,8 @@ pre.code { margin: 0; padding: 8px; border-radius: 6px; background: #0f1115; bor
 .rulerwrap { position: sticky; top: 0; z-index: 6; height: 42px; background: #14171d; border-bottom: 1px solid var(--line-2); cursor: text; overflow: hidden; }
 .rulerwrap canvas { position: absolute; left: 0; top: 0; pointer-events: none; }
 .marker { position: absolute; top: 14px; font-size: 9.5px; font-family: var(--f-mono); color: #1b1206; background: var(--accent); padding: 0 4px; border-radius: 0 3px 3px 0; white-space: nowrap; max-width: 140px; overflow: hidden; text-overflow: ellipsis; pointer-events: auto; }
-.rulerloop { position: absolute; top: 0; bottom: 0; background: rgba(240,160,75,.18); border-left: 1px solid var(--accent); border-right: 1px solid var(--accent); pointer-events: none; }
-.rulerhead-mark { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); pointer-events: none; }
+.rulerloop { position: absolute; top: 0; bottom: 0; background: rgba(240,160,75,.18); border-left: 1px solid var(--now); border-right: 1px solid var(--now); pointer-events: none; }
+.rulerhead-mark { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--now); pointer-events: none; }
 .heads { position: sticky; left: 0; z-index: 5; background: var(--panel); border-right: 1px solid var(--line); }
 .head { display: flex; flex-direction: column; justify-content: center; padding: 0 10px; border-bottom: 1px solid var(--line); overflow: hidden; }
 .head.pick { cursor: pointer; }
@@ -241,14 +243,14 @@ pre.code { margin: 0; padding: 8px; border-radius: 6px; background: #0f1115; bor
 .mute { position: absolute; background: rgba(60,18,22,.85); border: 1px solid rgba(200,90,90,.8); border-radius: 3px; color: #e69a9a; font-size: 10.5px; display: flex; align-items: center; justify-content: flex-end; padding: 0 6px; pointer-events: none; z-index: 2; }
 .cuenote { position: absolute; display: flex; align-items: center; font-size: 11px; color: var(--muted); padding: 0 8px; border: 1px dashed var(--line-2); border-radius: 4px; background: rgba(27,31,39,.85); z-index: 1; cursor: default; }
 .ghost { position: absolute; border: 1px dashed var(--fg); background: rgba(233,229,219,.08); border-radius: 4px; font-size: 10.5px; color: var(--fg); padding: 0 6px; display: flex; align-items: center; white-space: nowrap; overflow: hidden; pointer-events: none; z-index: 4; }
-.ghost.put { border-style: solid; border-color: var(--accent); background: rgba(240,160,75,.16); }
-.edge { position: absolute; width: 3px; background: var(--accent); border-radius: 2px; pointer-events: none; z-index: 5; box-shadow: 0 0 6px rgba(240,160,75,.8); }
+.ghost.put { border-style: solid; border-color: var(--now); background: rgba(240,160,75,.16); }
+.edge { position: absolute; width: 3px; background: var(--now); border-radius: 2px; pointer-events: none; z-index: 5; box-shadow: 0 0 6px rgba(240,160,75,.8); }
 .cell { position: absolute; top: 3px; bottom: 3px; border-radius: 3px; background: var(--panel-2) center / cover no-repeat; font-size: 9.5px; font-family: var(--f-mono); color: rgba(255,255,255,.88); padding: 2px 3px; overflow: hidden; white-space: nowrap; cursor: pointer; text-shadow: 0 1px 2px #000; }
 .cell.none { background: repeating-linear-gradient(135deg, #0b0c0f 0 4px, #16181d 4px 8px); color: var(--dim); }
 .cell.pin::after { content: ""; position: absolute; right: 3px; top: 3px; width: 6px; height: 6px; background: var(--accent); transform: rotate(45deg); }
 .cell.sel { box-shadow: 0 0 0 2px var(--fg); z-index: 3; }
 .loopband { position: absolute; top: 0; bottom: 0; background: rgba(240,160,75,.08); border-left: 1px solid rgba(240,160,75,.7); border-right: 1px solid rgba(240,160,75,.7); pointer-events: none; }
-.playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); pointer-events: none; z-index: 4; }
+.playhead { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--now); pointer-events: none; z-index: 4; }
 
 /* the browser's pick, the inspector's lists */
 .bitem.picked { background: rgba(240,160,75,.14); box-shadow: inset 2px 0 0 var(--accent); }
@@ -296,7 +298,7 @@ textarea.codeedit { width: 100%; resize: vertical; border-radius: 6px; border: 1
 .log .in { color: var(--live); }
 .log .sys { color: var(--dim); }
 .log .err { color: var(--danger); }
-.log .warn { color: var(--accent); }
+.log .warn { color: var(--now); }
 .log details { color: var(--dim); }
 .log details summary { cursor: pointer; list-style: none; font-size: 10.5px; }
 .log details summary::before { content: "▸ "; }
@@ -320,11 +322,11 @@ pre.yaml { margin: 0; font-family: var(--f-mono); font-size: 11.5px; color: var(
 .savegroup #bSave { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .savegroup .menuwrap .btn { border-top-left-radius: 0; border-bottom-left-radius: 0; border-left: 0; }
 .savestate { font-size: 11.5px; color: var(--live); white-space: nowrap; }
-.savestate.dirty { color: var(--accent); }
+.savestate.dirty { color: var(--now); }
 .savestate.bad { color: var(--danger); }
 .ctx .sub { padding: 6px 10px 2px; font-size: 10.5px; color: var(--dim); text-transform: uppercase; letter-spacing: .06em; font-family: var(--f-display); font-weight: 600; }
 .ctx button small { color: var(--dim); margin-left: 6px; font-size: 11px; }
-.ctx button.cur { color: var(--accent); }
+.ctx button.cur { color: var(--now); }
 .loadchip { cursor: pointer; background: none; }
 .loadchip.bad { color: var(--danger); border-color: rgba(226,102,90,.6); }
 
@@ -548,62 +550,159 @@ body.detached > .pane > .insp { height: auto; flex: 1; min-height: 0; }
 .ib.detach { font-size: 12px; }
 #outChips:empty { display: none; }
 
-/* the Fine look: the same window, denser and finer (Look in the toolbar; Classic is as it was) */
-:root[data-theme="fine"] body { font-size: 12px; line-height: 1.35; }
-:root[data-theme="fine"] .toolbar { padding: 4px 10px; gap: 4px 10px; }
-:root[data-theme="fine"] .brand { font-size: 12px; }
-:root[data-theme="fine"] .btn { height: 22px; padding: 0 8px; font-size: 11px; border-radius: 4px; }
-:root[data-theme="fine"] .btn.sm { height: 20px; padding: 0 7px; font-size: 10.5px; }
-:root[data-theme="fine"] select.btn { padding: 0 5px; }
-:root[data-theme="fine"] .ibtn { width: 24px; height: 22px; border-radius: 4px; }
-:root[data-theme="fine"] .ibtn svg { width: 12px; height: 12px; }
-:root[data-theme="fine"] .lcd { font-size: 11px; padding: 2px 8px; border-radius: 4px; }
-:root[data-theme="fine"] .lcd b { font-size: 12.5px; }
-:root[data-theme="fine"] .chip { height: 20px; padding: 0 7px; font-size: 10.5px; border-radius: 10px; }
-:root[data-theme="fine"] .tlabel { font-size: 10px; }
-:root[data-theme="fine"] .phead { padding: 3px 8px; min-height: 28px; gap: 6px; }
-:root[data-theme="fine"] .phead h2 { font-size: 11px; }
-:root[data-theme="fine"] .phead .seg button { padding: 2px 8px; font-size: 10.5px; }
-:root[data-theme="fine"] .tabs { padding: 4px 6px 0; }
-:root[data-theme="fine"] .tab { padding: 4px 8px 5px; font-size: 10.5px; }
-:root[data-theme="fine"] .search { margin: 6px; width: calc(100% - 12px); height: 23px; border-radius: 4px; }
-:root[data-theme="fine"] .bcat { font-size: 9.5px; padding: 7px 8px 3px; }
-:root[data-theme="fine"] .bitem { padding: 2px 4px 2px 8px; border-radius: 4px; }
-:root[data-theme="fine"] .bitem .nm { font-size: 11.5px; }
-:root[data-theme="fine"] .badge { font-size: 8.5px; padding: 0 4px; }
-:root[data-theme="fine"] .add { width: 18px; height: 18px; }
-:root[data-theme="fine"] .legend { font-size: 10.5px; padding: 6px 8px; }
-:root[data-theme="fine"] .insp { padding: 8px 9px 12px; gap: 7px; }
-:root[data-theme="fine"] .insp .about, :root[data-theme="fine"] .about { font-size: 11px; }
-:root[data-theme="fine"] .hint { font-size: 10px; }
-:root[data-theme="fine"] .keys { font-size: 11px; gap: 4px 8px; }
-:root[data-theme="fine"] .ptitle h3 { font-size: 15.5px; }
-:root[data-theme="fine"] .ptitle .src { font-size: 10px; }
-:root[data-theme="fine"] .fields { gap: 5px 6px; }
-:root[data-theme="fine"] .fld { gap: 2px; }
-:root[data-theme="fine"] .fld label, :root[data-theme="fine"] .sect { font-size: 9.5px; }
-:root[data-theme="fine"] .fld input, :root[data-theme="fine"] .fld select, :root[data-theme="fine"] .spanrow input { height: 22px; border-radius: 4px; padding: 0 5px; }
-:root[data-theme="fine"] .fld small.hint { font-size: 9.5px; }
-:root[data-theme="fine"] .prm { padding: 5px 7px; gap: 3px; border-radius: 5px; }
-:root[data-theme="fine"] .prm .top label { font-size: 11.5px; }
-:root[data-theme="fine"] .prm .top output { font-size: 10.5px; }
-:root[data-theme="fine"] .prm .slide { grid-template-columns: 1fr 72px; gap: 5px; }
-:root[data-theme="fine"] .prm input[type=number] { height: 20px; border-radius: 4px; }
-:root[data-theme="fine"] .prm textarea, :root[data-theme="fine"] textarea.codeedit { font-size: 10.5px; }
-:root[data-theme="fine"] .lnkbtn { padding: 1px 6px; font-size: 10.5px; border-radius: 4px; }
-:root[data-theme="fine"] .ib { width: 20px; height: 20px; font-size: 10px; border-radius: 3px; }
-:root[data-theme="fine"] .fxrow { font-size: 11px; padding: 2px 4px; gap: 4px; }
-:root[data-theme="fine"] .fxrow input:not([type]) { height: 20px; font-size: 10.5px; }
-:root[data-theme="fine"] .runrow { font-size: 11px; }
-:root[data-theme="fine"] .meters { gap: 5px 10px; padding: 0 10px 8px; }
-:root[data-theme="fine"] .mtr .lb { font-size: 10px; }
-:root[data-theme="fine"] .tlbar { padding: 3px 8px; gap: 5px; }
-:root[data-theme="fine"] .head b { font-size: 11px; }
-:root[data-theme="fine"] .head small { font-size: 9.5px; }
-:root[data-theme="fine"] .block { font-size: 10px; border-radius: 3px; }
-:root[data-theme="fine"] .ctx button { padding: 4px 9px; font-size: 11.5px; }
-:root[data-theme="fine"] .ctx { border-radius: 5px; }
-:root[data-theme="fine"] .toast { font-size: 11.5px; padding: 6px 12px; }
-:root[data-theme="fine"] .dock .tabs { padding-left: 8px; }
-:root[data-theme="fine"] .dockbody { padding: 6px 10px; }
-:root[data-theme="fine"] .notechips .chip { height: 18px; }
+/* the Fine look: the same window, denser and finer (Look in the toolbar; Classic is as it was).
+   data-dense: Families has these sizes too */
+:root[data-dense] body { font-size: 12px; line-height: 1.35; }
+:root[data-dense] .toolbar { padding: 4px 10px; gap: 4px 10px; }
+:root[data-dense] .brand { font-size: 12px; }
+:root[data-dense] .btn { height: 22px; padding: 0 8px; font-size: 11px; border-radius: 4px; }
+:root[data-dense] .btn.sm { height: 20px; padding: 0 7px; font-size: 10.5px; }
+:root[data-dense] select.btn { padding: 0 5px; }
+:root[data-dense] .ibtn { width: 24px; height: 22px; border-radius: 4px; }
+:root[data-dense] .ibtn svg { width: 12px; height: 12px; }
+:root[data-dense] .lcd { font-size: 11px; padding: 2px 8px; border-radius: 4px; }
+:root[data-dense] .lcd b { font-size: 12.5px; }
+:root[data-dense] .chip { height: 20px; padding: 0 7px; font-size: 10.5px; border-radius: 10px; }
+:root[data-dense] .tlabel { font-size: 10px; }
+:root[data-dense] .phead { padding: 3px 8px; min-height: 28px; gap: 6px; }
+:root[data-dense] .phead h2 { font-size: 11px; }
+:root[data-dense] .phead .seg button { padding: 2px 8px; font-size: 10.5px; }
+:root[data-dense] .tabs { padding: 4px 6px 0; }
+:root[data-dense] .tab { padding: 4px 8px 5px; font-size: 10.5px; }
+:root[data-dense] .search { margin: 6px; width: calc(100% - 12px); height: 23px; border-radius: 4px; }
+:root[data-dense] .bcat { font-size: 9.5px; padding: 7px 8px 3px; }
+:root[data-dense] .bitem { padding: 2px 4px 2px 8px; border-radius: 4px; }
+:root[data-dense] .bitem .nm { font-size: 11.5px; }
+:root[data-dense] .badge { font-size: 8.5px; padding: 0 4px; }
+:root[data-dense] .add { width: 18px; height: 18px; }
+:root[data-dense] .legend { font-size: 10.5px; padding: 6px 8px; }
+:root[data-dense] .insp { padding: 8px 9px 12px; gap: 7px; }
+:root[data-dense] .insp .about, :root[data-dense] .about { font-size: 11px; }
+:root[data-dense] .hint { font-size: 10px; }
+:root[data-dense] .keys { font-size: 11px; gap: 4px 8px; }
+:root[data-dense] .ptitle h3 { font-size: 15.5px; }
+:root[data-dense] .ptitle .src { font-size: 10px; }
+:root[data-dense] .fields { gap: 5px 6px; }
+:root[data-dense] .fld { gap: 2px; }
+:root[data-dense] .fld label, :root[data-dense] .sect { font-size: 9.5px; }
+:root[data-dense] .fld input, :root[data-dense] .fld select, :root[data-dense] .spanrow input { height: 22px; border-radius: 4px; padding: 0 5px; }
+:root[data-dense] .fld small.hint { font-size: 9.5px; }
+:root[data-dense] .prm { padding: 5px 7px; gap: 3px; border-radius: 5px; }
+:root[data-dense] .prm .top label { font-size: 11.5px; }
+:root[data-dense] .prm .top output { font-size: 10.5px; }
+:root[data-dense] .prm .slide { grid-template-columns: 1fr 72px; gap: 5px; }
+:root[data-dense] .prm input[type=number] { height: 20px; border-radius: 4px; }
+:root[data-dense] .prm textarea, :root[data-dense] textarea.codeedit { font-size: 10.5px; }
+:root[data-dense] .lnkbtn { padding: 1px 6px; font-size: 10.5px; border-radius: 4px; }
+:root[data-dense] .ib { width: 20px; height: 20px; font-size: 10px; border-radius: 3px; }
+:root[data-dense] .fxrow { font-size: 11px; padding: 2px 4px; gap: 4px; }
+:root[data-dense] .fxrow input:not([type]) { height: 20px; font-size: 10.5px; }
+:root[data-dense] .runrow { font-size: 11px; }
+:root[data-dense] .meters { gap: 5px 10px; padding: 0 10px 8px; }
+:root[data-dense] .mtr .lb { font-size: 10px; }
+:root[data-dense] .tlbar { padding: 3px 8px; gap: 5px; }
+:root[data-dense] .head b { font-size: 11px; }
+:root[data-dense] .head small { font-size: 9.5px; }
+:root[data-dense] .block { font-size: 10px; border-radius: 3px; }
+:root[data-dense] .ctx button { padding: 4px 9px; font-size: 11.5px; }
+:root[data-dense] .ctx { border-radius: 5px; }
+:root[data-dense] .toast { font-size: 11.5px; padding: 6px 12px; }
+:root[data-dense] .dock .tabs { padding-left: 8px; }
+:root[data-dense] .dockbody { padding: 6px 10px; }
+:root[data-dense] .notechips .chip { height: 18px; }
+
+/* the Families look: a colour says what a thing is, in every panel: the music (what is heard, and
+   every link to it) violet, a clip blue, a Generator teal, an FX lime. Amber is only for now and
+   for what waits for you (--now). A panel wears the family of what it shows (data-family, app.js
+   wear()): --here. The sizes are Fine's. The canvases' colours are app.js's INKS. */
+:root[data-theme="families"] {
+  --k-music: #d79af0; --k-clip: #3f8cf0; --k-gen: #37c4ab; --k-fx: #d9e06a;
+  --bg: #0e0f12; --win: #0e0f12; --panel: #17191e; --panel-2: #20232a; --raise: #2a2e37; --line: #292d35; --line-2: #3d434f;
+  --muted: #a0a5b0; --dim: #7f8695;
+  --accent: #d9dbe0; --accent-ink: #15171b;                     /* what is on or running: plain light */
+  --lane-clip: var(--k-clip); --lane-bg: var(--k-gen); --lane-fg: #d9dbe0; --lane-fx: var(--k-fx);
+  --engine: #7f8695;
+}
+:root[data-theme="families"] .pane { --here: #8b909b; }
+:root[data-theme="families"] [data-family="music"] { --here: var(--k-music); }
+:root[data-theme="families"] [data-family="clip"] { --here: var(--k-clip); }
+:root[data-theme="families"] [data-family="gen"] { --here: var(--k-gen); }
+:root[data-theme="families"] [data-family="fx"] { --here: var(--k-fx); }
+:root[data-theme="families"] .toolbar { background: #121317; }
+:root[data-theme="families"] .badge.live { color: #c9ccd3; }
+:root[data-theme="families"] .badge.engine { border-style: dashed; }
+
+/* the browser: the shelf one is at gives its colour */
+:root[data-theme="families"] .browser { background: color-mix(in srgb, var(--here) 5%, #17191e); }
+:root[data-theme="families"] .tab[data-tab="clips"] { --tc: var(--k-clip); }
+:root[data-theme="families"] .tab[data-tab="gen"] { --tc: var(--k-gen); }
+:root[data-theme="families"] .tab[data-tab="fx"] { --tc: var(--k-fx); }
+:root[data-theme="families"] .tab[data-tab="signals"] { --tc: var(--k-music); }
+:root[data-theme="families"] .browser .tab { color: color-mix(in srgb, var(--tc) 60%, #a0a5b0); border-bottom-color: color-mix(in srgb, var(--tc) 35%, transparent); }
+:root[data-theme="families"] .browser .tab[aria-selected="true"] { color: color-mix(in srgb, var(--tc) 80%, #fff); border-bottom-color: var(--tc); background: color-mix(in srgb, var(--tc) 14%, transparent); border-radius: 4px 4px 0 0; }
+:root[data-theme="families"] .browser .bcat { color: color-mix(in srgb, var(--here) 75%, #a0a5b0); }
+:root[data-theme="families"] .bitem.picked { background: color-mix(in srgb, var(--here) 18%, transparent); box-shadow: inset 2px 0 0 var(--here); }
+:root[data-theme="families"] .pickedbar { background: color-mix(in srgb, var(--here) 10%, transparent); }
+:root[data-theme="families"] .browser input[type=range] { accent-color: var(--here); }
+:root[data-theme="families"] .sig.picked { border-color: var(--k-music); background: color-mix(in srgb, var(--k-music) 10%, transparent); }
+:root[data-theme="families"] .block.sig { box-shadow: 0 0 0 2px var(--k-music), 0 0 10px color-mix(in srgb, var(--k-music) 60%, transparent); }
+
+/* the preview: greys with no hue, so the picture's own colours are judged right */
+:root[data-theme="families"] .stage { background: #131313; }
+:root[data-theme="families"] .stage .phead { border-color: #262626; }
+:root[data-theme="families"] .screen { border-color: #2a2a2a; }
+:root[data-theme="families"] .meters .lb { color: color-mix(in srgb, var(--k-music) 55%, #a0a5b0); }
+:root[data-theme="families"] .ovchip.fg { border-left-color: var(--k-clip); }
+
+/* the plugin and the area under it: the colour of what they show */
+:root[data-theme="families"] .inspector, :root[data-theme="families"] .subpanel { background: color-mix(in srgb, var(--here) 7%, #17191e); }
+:root[data-theme="families"] .inspector .phead, :root[data-theme="families"] .subpanel .phead { background: color-mix(in srgb, var(--here) 24%, #17191e); box-shadow: inset 0 2px 0 var(--here); }
+:root[data-theme="families"] :is(.inspector, .subpanel) :is(.phead h2, .ptitle h3) { color: color-mix(in srgb, var(--here) 72%, #fff); }
+:root[data-theme="families"] :is(.inspector, .subpanel) .phead .hint { color: var(--muted); }
+:root[data-theme="families"] :is(.inspector, .subpanel) :is(input[type=range], input[type=checkbox]) { accent-color: var(--here); }
+:root[data-theme="families"] :is(.inspector, .subpanel) .prm { background: color-mix(in srgb, var(--here) 5%, #20232a); }
+:root[data-theme="families"] .prm.set .top label { color: color-mix(in srgb, var(--here) 80%, #fff); }
+/* what the music moves is violet, in whichever panel */
+:root[data-theme="families"] .pane .prm.linked { border-color: color-mix(in srgb, var(--k-music) 60%, transparent); background: color-mix(in srgb, var(--k-music) 13%, #1b1d23); box-shadow: inset 3px 0 0 var(--k-music); }
+:root[data-theme="families"] .prm.linked :is(.top label, .top output, .about.mono) { color: var(--k-music); }
+:root[data-theme="families"] .prm.linked .bar i { background: var(--k-music); }
+:root[data-theme="families"] .prm.linked .lnkbtn { border-color: color-mix(in srgb, var(--k-music) 60%, transparent); color: var(--k-music); }
+:root[data-theme="families"] .nested { border-left-color: color-mix(in srgb, var(--k-music) 60%, transparent); }
+:root[data-theme="families"] .notechips .chip.on { border-color: var(--k-music); color: var(--k-music); }
+
+/* the Arrange: the sound on a violet ground; the front lighter than the back */
+:root[data-theme="families"] .tl { background: #131519; }
+:root[data-theme="families"] :is(.tlbar, .heads, .corner) { background: #17191e; }
+:root[data-theme="families"] .tlbar input[type=range] { accent-color: #8b909b; }
+:root[data-theme="families"] :is(.lane, .head) { --band: transparent; background-color: var(--band); }
+:root[data-theme="families"] :is([data-lane="audio"], [data-lane^="stem:"], [data-lane="midi"], [data-lane^="lab:"]) { --band: color-mix(in srgb, var(--k-music) 9%, #14151a); }
+:root[data-theme="families"] .head:is([data-lane="audio"], [data-lane^="stem:"], [data-lane="midi"]) { --c: var(--k-music) !important; }
+:root[data-theme="families"] :is([data-lane="fg"], [data-lane="fgfx"]) { --band: #262a32; }
+:root[data-theme="families"] :is([data-lane="bg"], [data-lane="bgfx"]) { --band: #0f1013; }
+:root[data-theme="families"] .head[data-lane="bg"] { --c: #6b7280 !important; }
+:root[data-theme="families"] [data-lane="clips"] { --band: color-mix(in srgb, var(--k-clip) 9%, #0f1013); }
+:root[data-theme="families"] .head.pick:hover, :root[data-theme="families"] .head.chosen { background-color: var(--raise); }
+:root[data-theme="families"] .lane.lit { background-color: color-mix(in srgb, #fff 4%, var(--band)); }
+:root[data-theme="families"] .marker { background: var(--k-music); }
+:root[data-theme="families"] .block.gen { background-color: color-mix(in srgb, var(--k-gen) 34%, #14161a); border-color: var(--k-gen); }
+:root[data-theme="families"] .block.fx { background-color: color-mix(in srgb, var(--k-fx) 26%, #14161a); border-color: color-mix(in srgb, var(--k-fx) 75%, transparent); }
+:root[data-theme="families"] .block.clip:not(.cued) { background-color: color-mix(in srgb, var(--k-clip) 30%, #14161a); border-color: var(--k-clip); }
+:root[data-theme="families"] .block.clip.tinted:not(.cued) { background-color: color-mix(in srgb, var(--bc) 26%, #14161a); }
+:root[data-theme="families"] .block.clip.cued { border-color: color-mix(in srgb, var(--k-clip) 70%, transparent); }
+:root[data-theme="families"] .block .fxstrip { background: var(--k-fx); }
+:root[data-theme="families"] .block .sg.lk { color: #fff; background: #7d4fb8; border-radius: 3px; padding: 0 3px; opacity: 1; text-shadow: none; }
+:root[data-theme="families"] :is(.playhead, .rulerhead-mark) { width: 2px; }
+
+/* the Feature Lab: it is all the music's, until what the parameter gets (its owner's colour) */
+:root[data-theme="families"] .labbar { background: color-mix(in srgb, var(--k-music) 14%, #17191e); }
+:root[data-theme="families"] .labbar > b { color: var(--k-music); }
+:root[data-theme="families"] .labbar .btn.on { box-shadow: inset 0 -2px 0 var(--k-music); }
+:root[data-theme="families"] .labhandle::before { border-top-color: var(--pc); }
+:root[data-theme="families"] .labhandle .tag { background: color-mix(in srgb, var(--pc) 28%, #14161a); color: color-mix(in srgb, var(--pc) 45%, #fff); }
+
+/* the windows over it: SAM2 works on a clip; the back office (log, YAML, project) has no colour */
+:root[data-theme="families"] .modalcard.sam { border-top: 2px solid var(--k-clip); }
+:root[data-theme="families"] .pitem.first { border-color: var(--line-2); }
+:root[data-theme="families"] .dock { background: #0e0f12; }
+:root[data-theme="families"] .log .out { color: #a0a5b0; }
+:root[data-theme="families"] .log .in { color: var(--dim); }
