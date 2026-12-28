@@ -969,6 +969,58 @@ def test_the_fractal_ribbons_carry_the_band_and_fold_on_the_beat():
     assert diff(run(u_steps=12.0), rest) > 3 and diff(run(u_lens=1.0), rest) > 0.1
 
 
+def test_the_comb_marbling_keeps_every_stroke():
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/comb_marbling_arc", 220
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    sh = load(path)
+    DRUMS = ("u_kick_t", "u_snare_t", "u_hat_t", "u_crash_t")
+
+    def run(hits=None, frames=48, start=4.0, frame=None, early=None, **now):     # a bar and a half
+        toy = _toy(sh["image"], size=(size, size), buffers={b: sh.get(b) for b in BUFFERS}, common=sh["common"],
+                   channels={**sh["channels"], "image": {**sh["channels"]["image"], **({} if frame is None else {1: "frame"})}}, extra=tuple(knobs))
+        for i in range(frames):
+            kw = {**knobs, "u_chord": pack_chord([48, 52, 55]), "u_bar": start + i / 32, **now}
+            if early and i < 40:
+                kw.update(early)
+            for drum, at in (hits or {}).items():
+                kw[drum] = (i - at) / 30 if i >= at else 9.0 + i / 30
+            out = toy.render(i / 30, 1 / 30, frame=frame, **kw)
+        return out.astype(int)
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    rest = run()
+    assert rest.std() > 40 and np.array_equal(rest, run())
+    # nothing hit: straight lines, running out of the middle both ways (the tray is level on bar 8)
+    flat = run(frames=33, start=7.0, u_clear=0.0, u_relief=0.0)            # the lamp is above
+    assert diff(flat, np.roll(flat, 20, axis=1)) < 1.5 and diff(flat, flat[::-1]) < 8
+    # each drum leaves its mark, and the mark is still there a bar later
+    marks = {d: run({d: 8}) for d in DRUMS}
+    for d in DRUMS:
+        assert diff(marks[d], rest) > 1.5, d
+    assert diff(marks["u_snare_t"], rest) > 2 * diff(marks["u_hat_t"], rest)       # a comb has more teeth than a needle
+    # strokes pile up: the second does not wipe out the first
+    both = run({"u_kick_t": 8, "u_snare_t": 20})
+    assert min(diff(both, marks["u_kick_t"]), diff(both, run({"u_snare_t": 20}))) > 2
+    # the tray is combed straight at the end of the phrase (bar 8)
+    late = dict(frames=60, start=6.4)
+    assert diff(run({"u_snare_t": 6}, **late), run(**late)) < 0.05
+    assert diff(run({"u_snare_t": 6}, u_clear=0.0, **late), run(u_clear=0.0, **late)) > 5
+    # what was sung a beat ago is still in the lines; the drop has the bass's colour
+    for name, other in (("u_note1", 67.0), ("u_level1", 0.0), ("u_guitar", 0.0), ("u_chord", pack_chord([50, 54, 57]))):
+        assert diff(run(**{name: other}), rest) > 2 and diff(run(early={name: other}), rest) > 0.5, name
+    assert diff(run({"u_kick_t": 8}, u_note2=44.0), marks["u_kick_t"]) > 0.6 and diff(run(u_note2=44.0), rest) == 0
+    assert diff(run({"u_kick_t": 8}, u_level2=0.0), marks["u_kick_t"]) > 0.5
+    assert diff(run(u_level1=0.0, u_level3=1.0), run(u_level1=0.0)) > 2             # the third voice takes the line
+    # or the clip is marbled: it shows through, combed
+    clip = np.zeros((size, size, 3), np.uint8)
+    clip[:, : size // 2] = (230, 30, 30)
+    plain, combed = run(frame=clip, u_video=1.0), run({"u_kick_t": 8, "u_snare_t": 20}, frame=clip, u_video=1.0)
+    assert plain[30:-30, 20:80, 0].mean() > 3 * plain[30:-30, 20:80, 1].mean() and plain[30:-30, -80:-20].mean() < 20
+    assert diff(combed, plain) > 4
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})
