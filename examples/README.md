@@ -113,6 +113,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `uni_comb_marbling` | Uni: papel marmorizado; cada golpe da bateria passa uma ferramenta pelas linhas e a marca fica até o fim da frase de 4 compassos |
 | `uni_strings` | Uni: um instrumento com uma corda por semitom; baixo dedilha, voz passa o arco, violão rasga o acorde |
 | `uni_voxel_glyph` | Uni: cubos soltos que se juntam e escrevem o nome de cada acorde bem na hora em que ele soa |
+| `uni_glyph_ticker` | Uni: moldura de pôster em letras geométricas sobre as capas; o texto anda uma letra por tempo, os acordes descem do outro lado, a levada sai em binário e o QR pode ser lido |
 | `me_diz_chord_molecule` | O acorde do órgão como molécula: cada nota é um átomo, cada intervalo é um bastão com a cor do seu tipo; ao trocar de acorde, as ligações se partem e a molécula antiga fica à deriva no fundo; o bumbo corre como luz da fundamental pelas ligações, a caixa troca preto e branco (começa em 48,564 s, onde o órgão toca) |
 
 Opções de clipe usadas nessas cenas:

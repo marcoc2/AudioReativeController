@@ -69,6 +69,7 @@ NATIVE = {
     "deep_zoom":   ("core.video.deep_zoom", "DeepZoomLayer", "Fractals", ()),
     "flythrough":  ("core.video.flythrough", "FlythroughLayer", "Fractals", ()),
     "cubes":       ("core.video.layers", "CubesLayer", "Stage", ()),
+    "glyph_ticker": ("core.video.glyph_ticker", "GlyphTicker", "Stage", ()),
     "chord_color": ("core.video.chord_color", "ChordColor", "Colour & light", ()),
     "rgb_split":   ("core.video.layers", "RgbSplit", "Colour & light", ()),
     "rgb_noise":   ("core.video.layers", "RgbNoiseLayer", "Colour & light", ()),

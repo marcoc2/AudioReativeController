@@ -1,0 +1,46 @@
+# Uni (Dilacerante), the glyph ticker (core/video/glyph_ticker.py) as a poster's frame over the song's four
+# covers. Down one side the text, a glyph a beat (in negative where the snare is, a line at each bar);
+# down the other the chords; below, the chord now, a QR code that can be read, and the bar's groove in binary
+# (kick, snare, hat). The bar and the beat are counted at the top. The cover changes every two bars, and the two
+# sides change places with it.
+#
+# No meters strip here: the frame itself writes what drives it.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes. The clips only give the cuts; the wall shader shows the covers.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --clips input/uni/clips --clip-fit cover \
+#       --scene examples/uni_glyph_ticker.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_glyph_ticker.mp4
+video:
+  clip_per_bar: true
+  bars_per_clip: 2
+  clip_order: sequential
+  clip_end: loop
+  layers:
+    - source: clips
+    - source: shadertoy                       # one capybara, a new colourway at each cut
+      file: shaders/shadertoy/pop_wall_arc.glsl
+      channel0: input/uni/covers/photo_2026-12-10_00-35-14.jpg   # blue
+      channel1: input/uni/covers/photo_2026-12-10_00-35-42.jpg   # yellow
+      channel2: input/uni/covers/photo_2026-12-10_00-35-47.jpg   # black (neon lines)
+      channel3: input/uni/covers/photo_2026-12-10_00-35-51.jpg   # purple
+      uniforms:
+        u_grid: 1.0
+        u_single: 1.0
+        u_zoom: 1.12
+        u_scroll_y: 0.17
+        u_step: {cut: count}
+        u_wipe: {cut: since, gain: 4.0, clip: [0, 1]}
+    - source: glyph_ticker
+      title: UNI
+      text: "UNI - KHAPIWARA - "
+      link: "UNI - KHAPIWARA"
+      chords: {score: input/uni/harmony, snap: "off"}
+      steps:
+        - &kick {track: drums (arc), notes: [36]}
+        - &snare {track: drums (arc), notes: [38]}
+        - {track: drums (arc), notes: [42]}
+      flip: *snare
+      mark: *kick
+      key: C#

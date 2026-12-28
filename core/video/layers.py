@@ -38,7 +38,7 @@ LAYER_SOURCES = (
     "shockwave", "slitscan", "grain", "echoes", "rgb_split", "mandelbox", "mandelbulb",
     "julia", "cubes", "chord_color", "transition", "flame_lens", "datamosh",
     "time_map", "kaleido_canon", "pixel_sort", "nebulabrot", "deep_zoom", "flythrough", "meters", "footage",
-    "group",
+    "glyph_ticker", "group",
 )
 
 
@@ -3252,6 +3252,12 @@ def build_compositor(base, video_cfg: dict, notes: Sequence,
             from core.video.footage import Footage
             comp.add(Footage(spec, width, height, tracks=tracks, notes=notes, features_at=features_at,
                              onset_loader=onset_loader, grid=grid), blend if len(comp) else "normal", op_fn)
+            continue
+        if src_name == "glyph_ticker":                # a poster's frame of letters over the picture (core/video/glyph_ticker.py)
+            from core.video.glyph_ticker import GlyphTicker
+            comp.add(GlyphTicker(spec, notes, width, height, fps, onset_loader=onset_loader, grid=grid,
+                                 cuts=getattr(base, "cut_times", None)),
+                     blend if len(comp) else "normal", op_fn)
             continue
         if src_name == "group":                       # a lane drawn on its own (core/video/track_fx.py)
             from core.video.track_fx import Group
