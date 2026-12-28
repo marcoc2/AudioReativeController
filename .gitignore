@@ -27,3 +27,6 @@ rhythm_cache/
 
 # SheetSage2 transcriptions (regenerated per song, see core/score)
 input/*/sheetsage/
+
+# Songs, stems, MIDI, scores and pictures: they stay on this computer
+input/
