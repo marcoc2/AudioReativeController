@@ -1220,3 +1220,46 @@ def test_the_led_stage_puts_light_and_crowd_before_the_band():
     assert (shot(u_kick_t=0.1) - calm).max() > 60                         # lasers
     assert (shot(u_snare_t=0.02) - calm).max() > 60                       # beams
     assert np.abs(shot(u_crash_t=0.4) - calm).mean() > 2                  # smoke
+
+
+def test_each_stem_totem_lives_only_by_its_own_stem():
+    from core.shadertoy import uniforms_of
+    from core.video.layers import pack_chord
+    path, w, h = "shaders/shadertoy/stem_totems_arc.glsl", 320, 320
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    toy = _toy(load(path)["image"], size=(w, h), extra=tuple(knobs))
+    levels, runs = [f"u_level{i}" for i in range(1, 7)], [f"u_run{i}" for i in range(1, 7)]
+    base = dict({k: 0.0 for k in levels}, u_kick_t=9.0, u_hat_t=9.0, u_crash_t=9.0, u_tour=0.0, u_chord=pack_chord([48, 52, 55]))
+    shot = lambda **kw: toy.render(1.0, **{**knobs, **base, **kw}).astype(int)      # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    dark = shot()
+    assert dark.mean() < 12                                               # nobody plays: a dark room
+    # each stem lights its own screen, left to right in the order given
+    lit = [np.abs(shot(**{k: 0.9}) - dark).sum(axis=2) for k in levels]
+    middle = [float((d * np.arange(w)).sum() / d.sum()) for d in lit]
+    assert middle == sorted(middle) and min(np.diff(middle)) > 10
+    # its pattern moves with its own run, and not at all while it rests
+    for level, run in zip(levels, runs):
+        assert diff(shot(**{level: 0.9}), shot(**{level: 0.9, run: 0.4})) > 0.3, run
+        assert diff(dark, shot(**{run: 0.4})) < 1e-6, run
+    # louder is brighter, and the loudspeaker goes with it
+    assert shot(u_level2=0.3).mean() < shot(u_level2=0.6).mean() < shot(u_level2=1.0).mean()
+    # the drums also have their hits; nothing of them shows on a dark drum screen
+    for knob in ("u_kick_t", "u_hat_t"):
+        assert diff(shot(u_level1=0.8), shot(u_level1=0.8, **{knob: 0.02})) > 0.05, knob
+    assert diff(shot(u_level1=0.8), shot(u_level1=0.8, u_snare_n=1.0)) > 0.5
+    assert diff(shot(u_level1=0.8), shot(u_level1=0.8, u_snare_n=2.0)) < 1e-6
+    assert diff(dark, shot(u_crash_t=0.05)) > 1                           # the crash is the room's
+    # the chord colours all of them
+    every = {k: 0.8 for k in levels}
+    change = np.abs(shot(**every) - shot(**every, u_chord=pack_chord([50, 54, 57]))).sum(axis=2)
+    assert all(change[d > 60].mean() > 20 for d in lit)
+    # the tour: a screen a bar, the visited one alone in the middle; then two bars of all, and it goes round again
+    for bar in range(6):
+        tour = dict(u_tour=1.0, u_bar=8.2 + bar)
+        off = shot(**tour)
+        seen = [np.abs(shot(**tour, **{k: 0.9}) - off).sum(axis=2)[:, w // 3:2 * w // 3].mean() for k in levels]
+        assert int(np.argmax(seen)) == bar, (bar, seen)
+    assert diff(shot(**every, u_tour=1.0, u_bar=0.2), shot(**every, u_tour=1.0, u_bar=8.2)) < 0.01
+    assert diff(shot(**every, u_tour=1.0, u_bar=7.9999), shot(**every, u_tour=1.0, u_bar=8.0)) < 3        # no jump

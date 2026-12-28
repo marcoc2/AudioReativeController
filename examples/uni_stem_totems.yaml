@@ -1,0 +1,48 @@
+# Uni (Dilacerante), the stem totems (shaders/shadertoy/stem_totems_arc.glsl) alone, full frame: a dark gallery with a tall
+# screen and a loudspeaker for each instrument. Each one lives only by its own stem: it lights up, moves and pumps while
+# that plays and goes dark when it rests, so the room is the arrangement: the organ comes in at bar 21, the voice is gone by
+# bar 30. The colours that flow through all of them at once are the chord. The camera visits a screen a bar (drums, bass,
+# voice, guitar, organ, percussion), then steps back for two bars. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes: the tour goes round twice.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_stem_totems.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_stem_totems.mp4
+video:
+  layers:                           # no clips: the gallery makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/stem_totems_arc.glsl
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_count: 6
+        u_level1: &drums {feature: level, audio: input/uni/dilacerante-007-drums.mp3, attack: 0.01, release: 0.3, gain: 1.3, clip: [0, 1]}
+        u_level2: &bass {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.01, release: 0.1, gain: 1.15, clip: [0, 1]}
+        u_level3: &voice {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.01, release: 0.12, gain: 1.7, clip: [0, 1]}
+        u_level4: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.01, release: 0.1, gain: 5, clip: [0, 1]}
+        u_level5: &organ {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.02, release: 0.15, gain: 6.5, clip: [0, 1]}
+        u_level6: &perc {feature: level, audio: input/uni/dilacerante-006-percussion.mp3, attack: 0.01, release: 0.3, gain: 2.4, clip: [0, 1]}
+        u_run1: {rate: 0.5, from: *drums}
+        u_run2: {rate: 1.3, from: *bass}
+        u_run3: {rate: 1.6, from: *voice}
+        u_run4: {rate: 0.5, from: *guitar}
+        u_run5: {rate: 1.0, from: *organ}
+        u_run6: {rate: 0.9, from: *perc}
+        u_kick_t: {since: &kicks {track: drums (arc), notes: [36]}}
+        u_snare_n: {count: &snares {track: drums (arc), notes: [38]}, per: song}
+        u_hat_t: {since: {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
+        u_high: 0.42
+    - source: meters
+      title: Stem totems
+      subtitle: a screen for each instrument, dark while it rests
+      lanes:
+        - {label: "drums -> checks", knob: *drums, range: [0, 1]}
+        - {label: "bass -> rings", knob: *bass, range: [0, 1]}
+        - {label: "voice -> lips", knob: *voice, range: [0, 1]}
+        - {label: "guitar -> strings", knob: *guitar, range: [0, 1]}
+        - {label: "organ -> hexagons", knob: *organ, range: [0, 1]}
+        - {label: "percussion -> dots", knob: *perc, range: [0, 1]}
+        - {label: chord -> the colours on all of them, chords: *score}
