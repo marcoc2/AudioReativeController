@@ -109,6 +109,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `uni_squiggles` | Uni: bichinhos de neon, um por voz (voz, baixo e riff), cada corpo é a melodia recém-cantada; três pequenos seguram o acorde, e a bateria incha, anela e faz piscar |
 | `uni_die_shot` | Uni: voo por um túnel de chip; cada nota da voz, do baixo, do riff e do acorde corre pela sua trilha, e um registrador na frente mostra a bateria do compasso |
 | `uni_doyle_spiral` | Uni: a música enrolada numa espiral de discos, um por semicolcheia e um compasso por volta; cada disco guarda voz, acorde, baixo e bateria |
+| `uni_fractal_ribbons` | Uni: cinco fitas de luz (voz, baixo, violão, órgão, bateria) num espaço que se dobra mais uma vez a cada tempo |
 | `me_diz_chord_molecule` | O acorde do órgão como molécula: cada nota é um átomo, cada intervalo é um bastão com a cor do seu tipo; ao trocar de acorde, as ligações se partem e a molécula antiga fica à deriva no fundo; o bumbo corre como luz da fundamental pelas ligações, a caixa troca preto e branco (começa em 48,564 s, onde o órgão toca) |
 
 Opções de clipe usadas nessas cenas:

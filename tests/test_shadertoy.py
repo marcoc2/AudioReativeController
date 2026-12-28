@@ -928,6 +928,47 @@ def test_the_doyle_spiral_packs_a_bar_in_a_turn():
     assert diff(run(u_steps=12.0), rest) > 5 and diff(run(u_lens=1.0), rest) > 0.1
 
 
+def test_the_fractal_ribbons_carry_the_band_and_fold_on_the_beat():
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/fractal_ribbons_arc", 220
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    sh = load(path)
+
+    def run(before=None, frames=48, at_end=None, **now):                 # a bar and a half
+        toy = _toy(sh["image"], size=(size, size), buffers={b: sh.get(b) for b in BUFFERS}, common=sh["common"],
+                   channels=sh["channels"], extra=tuple(knobs))
+        for i in range(frames):
+            kw = {**knobs, "u_chord": pack_chord([48, 52, 55]), "u_bar": 4 + i / 32, "u_lens": 0.0, **now}
+            if before and i < frames - 6:
+                kw.update(before)
+            if at_end and i >= frames - 4:
+                kw.update({k: (i - frames + 4) / 30 for k in at_end})
+            out = toy.render(i / 30, 1 / 30, **kw)
+        return out.astype(int)
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    rest = run()
+    assert rest.std() > 15 and np.array_equal(rest, run())
+    # each part moves the picture, and what it played a moment ago is still on its ribbon (until it meets a mirror)
+    for name, other in (("u_note1", 67.0), ("u_level1", 0.0), ("u_note2", 47.0), ("u_level2", 0.0), ("u_guitar", 0.0),
+                        ("u_organ", 0.0), ("u_chord", pack_chord([50, 54, 57]))):
+        assert diff(run(**{name: other}), rest) > 0.4, name
+        assert diff(run(before={name: other}), rest) > 0.1, name
+    quiet = run(u_level1=0.0, u_level2=0.0, u_guitar=0.0, u_organ=0.0)
+    assert quiet.mean() < 0.6 * rest.mean()                               # silence: threads
+    assert diff(run(u_level1=0.0, u_level3=1.0), run(u_level1=0.0)) > 0.4           # the third voice takes the ribbon
+    for drum in ("u_kick_t", "u_snare_t", "u_hat_t", "u_crash_t"):
+        assert diff(run(at_end=[drum]), rest) > 0.05, drum
+    # everything is mirrored round the middle (the camera looks straight at it on bar 8)
+    straight = run(frames=33, u_note1=60.0, u_bar=8.0)
+    assert diff(straight, straight[:, ::-1]) < 2.5 and diff(straight, straight[::-1]) < 2.5
+    # a fold slides in at the start of a beat, then the figure rests: it changes more there
+    steady = [run(frames=1, u_bar=6 + b / 4) for b in (0.02, 0.12, 0.70, 0.80)]
+    assert diff(steady[0], steady[1]) > diff(steady[2], steady[3])
+    assert diff(run(u_steps=12.0), rest) > 3 and diff(run(u_lens=1.0), rest) > 0.1
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})
