@@ -1,0 +1,39 @@
+# Uni (Dilacerante), Refracta (core/video/refracta.py) alone, full frame: a ribbon of dark iridescent glass that
+# turns in a studio. The chord sets the film's colours and the neon's, and a tense one has more bands. The voice is a bead of
+# light on the edge, as far along as its note is high, and it opens the folds; the bass thickens the glass; the guitar
+# swings the six dark lines and ripples the film. A kick runs along the neon, a snare is a lamp that sweeps over the glass, a hat
+# sparks (the bar, from one end to the other), a crash lights the whole film. Every 4 bars the piece winds itself into another
+# shape. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_refracta.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_refracta.mp4
+video:
+  layers:                           # no clips: the studio makes the whole picture
+    - source: refracta
+      pulse: &kicks {track: drums (arc), notes: [36]}
+      flash: &snares {track: drums (arc), notes: [38]}
+      glint: {track: drums (arc), notes: [42]}
+      burst: {track: drums (arc), notes: [49]}
+      note: &tune {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+      level: &sung {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+      low: 53                       # what is sung here lies between these two
+      high: 63
+      thick: &bass {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+      strings: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+      harmony: &score {score: input/uni/harmony, snap: "off"}
+      key: 1                        # C#
+      place: 0.60                   # above the strip
+    - source: meters
+      title: Refracta
+      subtitle: a ribbon of iridescent glass, played
+      lanes:
+        - {label: "melody -> the bead on the edge", knob: *tune, range: [53, 63]}
+        - {label: "voice -> opens the folds", knob: *sung, range: [0, 1]}
+        - {label: "bass -> how thick the glass is", knob: *bass, range: [0, 1]}
+        - {label: "guitar -> the dark lines swing", knob: *guitar, range: [0, 1]}
+        - {label: chord -> the film's colours, chords: *score}
+        - {label: kick -> a light runs the edge, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> a lamp sweeps over, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}

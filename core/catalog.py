@@ -61,6 +61,7 @@ NATIVE = {
     "ink":         ("core.video.ink", "InkLayer", "Organic & particles", ()),
     "murmuration": ("core.video.murmuration", "MurmurationLayer", "Organic & particles", ()),
     "mud":         ("core.video.mud", "MudLayer", "Organic & particles", ()),
+    "refracta":    ("core.video.refracta", "RefractaLayer", "Colour", ()),
     "ferrofluid":  ("core.video.layers", "FerrofluidLayer", "Organic & particles", ()),
     "sam_cutout":  ("core.video.sam_cutout", "SamCutout", "Figures", ()),
     "eyes":        ("core.video.layers", "EyesLayer", "Faces", ()),
