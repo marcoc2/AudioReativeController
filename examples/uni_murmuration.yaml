@@ -1,0 +1,41 @@
+# Uni (Dilacerante), a murmuration (core/video/murmuration.py) alone, full frame: a flock of starlings at dusk.
+# The cloud flies as high as the voice sings, faster and closer together as it gets louder. A kick is a dark wave
+# that runs through the flock, a snare a hawk that parts it, a hat the sun on the wings (the bar, left to right), a crash
+# bursts it. The sky has the chord's colours; organ: the light on the horizon, guitar: the light on the clouds, bass: the water.
+# Every 4 bars the flock moves to another part of the sky. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_murmuration.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_murmuration.mp4
+video:
+  layers:                           # no clips: the sky makes the whole picture
+    - source: murmuration
+      note: &tune {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+      low: 53                       # what is sung here lies between these two
+      high: 63
+      level: &sung {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+      wave: &kicks {track: drums (arc), notes: [36]}
+      split: &snares {track: drums (arc), notes: [38]}
+      glint: {track: drums (arc), notes: [42]}
+      scatter: {track: drums (arc), notes: [49]}
+      harmony: &score {score: input/uni/harmony, snap: "off"}
+      glow: &organ {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}
+      clouds: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+      water: &bass {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+      key: 1                        # C#
+      place: 4
+      floor: 0.32                   # above the strip ...
+      ceiling: 0.085                # ... and below the title
+    - source: meters
+      title: Murmuration
+      subtitle: the flock flies as high as the voice sings
+      lanes:
+        - {label: "melody -> how high they fly", knob: *tune, range: [53, 63]}
+        - {label: "voice -> faster, closer", knob: *sung, range: [0, 1]}
+        - {label: "organ -> light on the horizon", knob: *organ, range: [0, 1]}
+        - {label: "bass -> the water", knob: *bass, range: [0, 1]}
+        - {label: chord -> the sky's colours, chords: *score}
+        - {label: kick -> a dark wave, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> a hawk parts them, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
