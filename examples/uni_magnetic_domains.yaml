@@ -1,0 +1,47 @@
+# Uni (Dilacerante), the magnetic domains (shaders/shadertoy/ising_domains_arc) alone, full frame: a
+# film that splits by itself into bright and dark stripes, a labyrinth. The chord's notes are magnets
+# under it, on the clock of the circle of fifths with C# at the top, in the same colours as the other Uni
+# scenes: round each the stripes close into rings, one more at every beat. On a new chord the rings
+# dissolve and form again round the new notes. The bass leans the whole film: the bright
+# domains swallow the dark ones, until only bubbles are left. The kick sends out a ring that turns bright to
+# dark, the snare is a burst of heat that breaks the stripes into grains, the hat moves the lamp
+# and lights the walls, the crash melts it all. The guitar is the magnets' pull, the voice the oily rainbow. The strip at the
+# bottom (source: meters) shows the drivers.
+#
+# It is a simulation, so each frame grows from the one before: a render always starts from noise.
+# Bars 17-32 of the MIDI, as the other four.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_magnetic_domains.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_magnetic_domains.mp4
+video:
+  layers:                           # no clips: the film makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/ising_domains_arc
+      uniforms:
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_chord_was: {struck: *score, ago: 1}
+        u_chord_t: {struck: *score, part: since}
+        u_play: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_key: 1                    # C#
+        u_bass: &bass {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.03, release: 0.18, gain: 1.7, bias: -0.45, clip: [0, 1]}
+        u_kick_t: {since: &kicks {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: &snares {track: drums (arc), notes: [38]}}
+        u_hat_n: {count: &hats {track: drums (arc), notes: [42]}, per: song}
+        u_hat_t: {since: *hats}
+        u_crash: &crash {hits: {track: drums (arc), notes: [49]}, envelope: 1.2}
+        u_voice: &voice {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.04, release: 0.25, gain: 1.7, clip: [0, 1]}
+        u_bar: {bar: {steady: true}}
+        u_beats: 4
+        u_high: 0.42
+    - source: meters
+      title: Magnetic domains
+      subtitle: the chord's notes are magnets · a ring leaves each at every beat
+      lanes:
+        - {label: chord -> magnets, chords: *score}
+        - {label: bass -> bright swallows dark, knob: *bass, range: [0, 1]}
+        - {label: kick -> a ring turns it over, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> breaks into grains, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
+        - {label: hat -> walls & lamp, knob: {hits: *hats, envelope: 0.18}, range: [0, 1]}
+        - {label: guitar -> magnets pull, knob: *guitar, range: [0, 1]}
+        - {label: voice -> oily rainbow, knob: *voice, range: [0, 1]}

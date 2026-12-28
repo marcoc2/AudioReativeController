@@ -707,6 +707,50 @@ def test_the_harmonograph_draws_the_ratios_of_the_chord():
     assert min(shot(**{k: 1.0}).mean() for k in ("u_bass", "u_play", "u_voice")) > rest.mean() + 0.5
 
 
+def test_the_magnetic_film_rings_the_notes_of_the_chord_and_remembers_the_hits():
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/ising_domains_arc", 288
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    sh = load(path)
+
+    def run(frames=60, last=1, **kw):                                     # the last frames, a hit falling 6 frames from the end if given as "now"
+        toy = _toy(sh["image"], size=(size, size), buffers={b: sh.get(b) for b in BUFFERS}, common=sh["common"],
+                   channels=sh["channels"], extra=tuple(knobs))
+        for i in range(frames):
+            hit = {k: (max(0, i - frames + 6) / 30 if i >= frames - 6 else 9.0) if v == "now" else v for k, v in kw.items()}
+            out = toy.render(i / 30, **{**knobs, "u_chord": pack_chord([48, 52, 55]), "u_bass": 0.15, "u_voice": 0.0, "u_bar": 1 + i / 60, **hit})
+        return out.astype(int)
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    rest = run()
+    assert rest.std() > 25 and np.array_equal(rest, run())                # domains out of noise, the same every time
+
+    def rings(img, clock):                                                # how alike the film is all round a magnet, ring by ring
+        a = clock / 12 * 2 * np.pi
+        cx, cy = size / 2 * (1 + 0.6 * np.sin(a)), size / 2 * (1 - 0.6 * np.cos(a))
+        t = np.linspace(0, 2 * np.pi, 48, endpoint=False)
+        g = img.max(axis=2)
+        circle = lambda r: g[(cy + r * np.sin(t)).astype(int), (cx + r * np.cos(t)).astype(int)].std()    # noqa: E731
+        return np.mean([circle(r) for r in range(6, 26, 2)])
+    assert rings(rest, 4) < 0.6 * rings(rest, 8)                          # E has a magnet, A flat has none
+    moved = run(u_chord=pack_chord([53, 56, 60]))                         # F minor: a flat has one now
+    assert rings(moved, 8) < 0.6 * rings(moved, 4)
+    lit = lambda img: (img.max(axis=2) > 110).mean()                      # noqa: E731
+    assert lit(run(u_bass=1.0)) > lit(rest) + 0.08                        # the field: bright swallows dark
+    grains = lambda img: np.abs(np.diff(img.max(axis=2), axis=1)).mean()  # noqa: E731
+    assert grains(run(u_snare_t="now")) > grains(rest) * 1.15             # the snare's heat
+    assert diff(run(u_kick_t="now"), rest) > 5 and diff(run(u_hat_t="now"), rest) > 2
+    assert diff(run(u_crash=1.0), rest) > 15 and diff(run(u_voice=1.0), rest) > 3
+    # the same film at any size of picture
+    big = _toy(sh["image"], size=(2 * size, 2 * size), buffers={b: sh.get(b) for b in BUFFERS}, common=sh["common"],
+               channels=sh["channels"], extra=tuple(knobs))
+    for i in range(60):
+        out = big.render(i / 30, **{**knobs, "u_chord": pack_chord([48, 52, 55]), "u_bass": 0.15, "u_voice": 0.0, "u_bar": 1 + i / 60})
+    small = out.reshape(size, 2, size, 2, 3).mean(axis=(1, 3))
+    assert np.corrcoef(small.ravel(), rest.ravel())[0, 1] > 0.9
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})
