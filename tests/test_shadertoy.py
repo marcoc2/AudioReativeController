@@ -9,10 +9,10 @@ from core.video.layers import ShadertoyLayer, build_compositor
 W, H = 64, 36
 
 
-def _toy(code, **kw):
+def _toy(code, size=(W, H), **kw):
     try:
         from core.shadertoy import Shadertoy
-        return Shadertoy(code, W, H, **kw)
+        return Shadertoy(code, *size, **kw)
     except Exception as e:                      # only a missing GPU is a skip; bad GLSL must fail
         if "context" in str(e).lower() or "moderngl" in str(e).lower():
             pytest.skip("no GPU/moderngl context available")
@@ -412,6 +412,36 @@ def test_escape_has_four_formulas_each_weaving_into_a_julia_set():
     assert np.abs(julia - planes[0]).mean() > 5
     halfway = shot(u_formula=0.5)                                         # the crossfade lies between
     assert np.abs(halfway - planes[0]).mean() > 1 and np.abs(halfway - planes[1]).mean() > 1
+
+
+def test_an_include_brings_in_the_shared_code(tmp_path, monkeypatch):
+    import core.shadertoy as st
+    monkeypatch.setattr(st, "LIB", tmp_path)
+    (tmp_path / "a.glsl").write_text("float a() { return 1.0; }")
+    (tmp_path / "b.glsl").write_text('#include "a.glsl"\nfloat b() { return a(); }')
+    shader = tmp_path / "s.glsl"
+    shader.write_text('// title: x\n#include "b.glsl"\n#include "a.glsl"\nvoid mainImage(out vec4 c, in vec2 f){ c = vec4(b()); }')
+    code = load(shader)["image"]
+    assert "#include" not in code and code.count("float a()") == 1 and "float b()" in code
+    shader.write_text('#include "none.glsl"\nvoid mainImage(out vec4 c, in vec2 f){ c = vec4(1); }')
+    with pytest.raises(ValueError, match="none.glsl"):
+        load(shader)
+
+
+def test_every_op_art_pattern_is_its_own_and_goes_grey_when_too_fine(tmp_path):
+    shader = tmp_path / "p.glsl"
+    shader.write_text('#include "opart.glsl"\nuniform float u_id = 0.0;\nuniform float u_w = 0.02;\nuniform float u_phase = 0.0;\n'
+                      "void mainImage(out vec4 c, in vec2 f){ vec2 uv = f / iResolution.y * 2.0;"
+                      " c = vec4(vec3(opart(int(u_id), uv, u_phase, vec2(u_w))), 1.0); }")
+    toy = _toy(load(shader)["image"], size=(128, 128), extra=("u_id", "u_w", "u_phase"))
+    shot = lambda i, w=0.02, ph=0.0: toy.render(0.0, u_id=float(i), u_w=w, u_phase=ph)[..., 0].astype(float)  # noqa: E731
+    all_ = [shot(i) for i in range(9)]
+    for i, img in enumerate(all_):
+        assert img.min() < 20 and img.max() > 235 and 50 < img.mean() < 205      # black and white, both
+        assert shot(i, w=6.0).std() < 12                                          # far off: an even grey
+        assert all(np.abs(img - other).mean() > 20 for other in all_[i + 1:])
+        if i not in (2, 7):                                                       # a whole period on: the same
+            assert np.abs(shot(i, ph=1.0) - img).mean() < 4 < np.abs(shot(i, ph=0.5) - img).mean()
 
 
 def test_the_mask_channels_reach_the_shader():

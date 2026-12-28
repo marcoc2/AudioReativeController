@@ -34,6 +34,9 @@ Files live in ``shaders/shadertoy/`` (see its README): one ``.glsl`` for a one-p
 shader, or a folder with ``image.glsl``, ``buffer_a.glsl`` .. and ``common.glsl``. Each
 file starts with ``// key: value`` lines (url, author, license, and ``iChannel0: ...``
 for what its channels read); ``load(path)`` reads a file or a folder.
+
+Code several of our shaders share lives in ``shaders/lib/``: a line ``#include "opart.glsl"``
+is replaced by that file (each file once a pass).
 """
 from __future__ import annotations
 
@@ -46,6 +49,7 @@ import numpy as np
 from core.shader_pass import ShaderPass
 
 BUFFERS = ("a", "b", "c", "d")
+LIB = Path(__file__).resolve().parents[1] / "shaders" / "lib"
 CHANNELS = 4
 
 _HEADER = """#version 330
@@ -102,6 +106,25 @@ def _channels_of(meta: dict) -> dict:
     return out
 
 
+_INCLUDE = re.compile(r'^[ \t]*#include[ \t]+"([^"\n]+)"[^\n]*$', re.M)
+
+
+def _included(text: str, seen: set | None = None) -> str:
+    """``text`` with its ``#include "name"`` lines replaced by ``shaders/lib/name``, each once."""
+    seen = set() if seen is None else seen
+
+    def put(m):
+        name = m.group(1)
+        if name in seen:
+            return ""
+        seen.add(name)
+        f = LIB / name
+        if not f.is_file():
+            raise ValueError(f"shadertoy: #include {name!r}: no such file in {LIB}")
+        return _included(f.read_text(encoding="utf-8"), seen)
+    return _INCLUDE.sub(put, text)
+
+
 def load(path) -> dict:
     """A shader file or folder: {"image": code, "a".."d": code, "common": code, "meta": header of
     the image, "channels": {pass: {i: source}} from the headers}."""
@@ -117,7 +140,7 @@ def load(path) -> dict:
     for name, f in files.items():
         if not f.exists():
             continue
-        text = f.read_text(encoding="utf-8")
+        text = _included(f.read_text(encoding="utf-8"))
         out[name] = text
         if name != "common":
             out["channels"][name] = _channels_of(_header(text))

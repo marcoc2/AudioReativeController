@@ -40,6 +40,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) { ... }
     um nível (1/255) por pixel a 720p, mais claro dentro.
   - o caminho de uma imagem (textura fixa).
   Na cena, `channel0..3` sobrescrevem os canais da aba Image.
+- **Código compartilhado**: `#include "opart.glsl"` traz `shaders/lib/opart.glsl` (padrões de op-art em
+  preto e branco, `foil` e `mirror`); vale para qualquer arquivo de `shaders/lib/`.
 - Não suportados: cube maps, teclado. `iMouse` fica parado em (0, 0); se o shader
   usa o mouse, dá para ligar a posição na música numa cópia `_arc`.
 
