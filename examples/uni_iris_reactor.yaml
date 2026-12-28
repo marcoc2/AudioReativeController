@@ -1,0 +1,50 @@
+# Uni (Dilacerante), the iris reactor (shaders/shadertoy/iris_reactor_arc.glsl) alone, full frame: an
+# op-art eye made of gears, one for each piece of the drums. A gear stands still and jumps one
+# tooth on each hit: the kick the big outer one, the snare the middle one (the other way), the
+# hat the fine inner one. The tooth that lands under the pointer at the top is painted, and the
+# last ones stay behind it, fading. The bass opens the pupil, the voice lights the hoop round it.
+# Between the gears runs the circle of fifths with C#, the key's tonic, at the top: the chord's three
+# notes are arcs at their places, as long as the guitar is loud, and they colour the field outside
+# in their directions. At each bar the patterns move on one ring; the crash (every fourth bar)
+# sends a wave of negative out from the pupil. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI: the end of a verse (17-20), the part in B (21-28), the melody (29-32).
+# The harmony, one chord a bar, is input/uni/harmony (read from the stems; its times are the bars': snap off).
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_iris_reactor.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_iris_reactor.mp4
+video:
+  layers:                           # no clips: the iris makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/iris_reactor_arc.glsl
+      uniforms:
+        u_kick_n: {count: &kicks {track: drums (arc), notes: [36]}, per: song}
+        u_kick_t: {since: *kicks}
+        u_kick: &kick {hits: *kicks, envelope: 0.3}
+        u_snare_n: {count: &snares {track: drums (arc), notes: [38]}, per: song}
+        u_snare_t: {since: *snares}
+        u_snare: &snare {hits: *snares, envelope: 0.35}
+        u_hat_n: {count: &hats {track: drums (arc), notes: [42]}, per: song}
+        u_hat_t: {since: *hats}
+        u_crash: &crash {hits: {track: drums (arc), notes: [49]}, envelope: 1.0}
+        u_bass: &bass {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.03, release: 0.18, gain: 1.7, bias: -0.45, clip: [0, 1]}
+        u_voice: &voice {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.04, release: 0.25, gain: 1.7, clip: [0, 1]}
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_chord_was: {struck: *score, ago: 1}
+        u_chord_t: {struck: *score, part: since}
+        u_play: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_key: 1                    # C#
+        u_bar: {bar: {steady: true}}
+        u_high: 0.42
+    - source: meters
+      title: Iris reactor
+      subtitle: a gear a drum, a tooth a hit · colour = the chord on the circle of fifths
+      lanes:
+        - {label: chord -> arcs & coloured directions, chords: *score}
+        - {label: kick -> outer gear, knob: *kick, range: [0, 1]}
+        - {label: snare -> middle gear, knob: *snare, range: [0, 1]}
+        - {label: hat -> inner gear, knob: &hat {hits: *hats, envelope: 0.15}, range: [0, 1]}
+        - {label: bass -> pupil, knob: *bass, range: [0, 1]}
+        - {label: voice -> hoop round the pupil, knob: *voice, range: [0, 1]}
+        - {label: guitar -> length of the arcs, knob: *guitar, range: [0, 1]}

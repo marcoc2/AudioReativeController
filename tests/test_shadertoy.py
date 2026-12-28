@@ -550,6 +550,51 @@ def test_the_chord_molecule_is_the_chord():
     assert diff(before, after) < 0.35 * before.mean()
 
 
+def test_the_iris_reactor_moves_a_tooth_a_hit():
+    from core.shadertoy import uniforms_of
+    from core.video.layers import pack_chord
+    path, w, h = "shaders/shadertoy/iris_reactor_arc.glsl", 240, 240
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    toy = _toy(load(path)["image"], size=(w, h), extra=tuple(knobs))
+    still = dict(u_bass=0.0, u_bar=4.5, u_chord=0.0, u_kick_n=20.0, u_snare_n=20.0, u_hat_n=40.0,
+                 u_kick_t=9.0, u_snare_t=9.0, u_hat_t=9.0)
+    shot = lambda **kw: toy.render(1.0, **{**knobs, **still, **kw}).astype(int)    # noqa: E731
+    y, x = np.mgrid[0:h, 0:w]
+    r = np.hypot(x - w / 2 + 0.5, y - h / 2 + 0.5) / (h / 2)
+    s = (r - 0.10) / 0.90                                                 # 0 the pupil's edge .. 1 the big gear's tips
+    rings = {"hat": (s > 0.25) & (s < 0.36), "snare": (s > 0.45) & (s < 0.55), "kick": (s > 0.76) & (s < 0.88)}
+    rest = shot()
+    moved = lambda img, k: np.abs(img - rest).sum(axis=2)[rings[k]].mean()          # noqa: E731
+    for drum in rings:                                                    # a hit moves its own ring and no other
+        img = shot(**{f"u_{drum}_n": still[f"u_{drum}_n"] + 1})
+        assert moved(img, drum) > 25, drum
+        assert all(moved(img, other) < 1 for other in rings if other != drum), drum
+        # between hits it stands still: only the time since the hit changes
+        assert np.abs(shot(**{f"u_{drum}_t": 3.0}) - rest).max() <= 2
+    # at the hit it leaves from where it stood: a turn of one tooth, sprung
+    before = shot(u_kick_n=20.0, u_kick_t=9.0)
+    mid = shot(u_kick_n=21.0, u_kick_t=0.02)
+    assert moved(mid, "kick") > 10 and np.abs(shot(u_kick_n=21.0, u_kick_t=1.0) - mid).sum(axis=2)[rings["kick"]].mean() > 10
+    # the note at the top is the key's tonic, a fifth up the next place clockwise
+    track = (s > 0.66) & (s < 0.72)
+
+    def place(pitch):                                                     # the lit arc's angle, in twelfths from the top
+        img = shot(u_chord=pack_chord([pitch]), u_chord_t=9.0, u_play=1.0, u_key=1.0)
+        lit = track & (np.ptp(img, axis=2) > 120)
+        assert lit.sum() > 20
+        v = np.exp(1j * np.arctan2(x - w / 2 + 0.5, h / 2 - 0.5 - y)[lit]).mean()
+        return round(float(np.angle(v)) / (2 * np.pi) * 12) % 12
+    assert [place(p) for p in (61, 68, 63, 66)] == [0, 1, 2, 11]          # C#, G#, D#, F#
+    # the bass opens the pupil, the voice lights its hoop, the crash turns black to white
+    dark = lambda img: (img.sum(axis=2) < 60)[r < 0.27].mean()            # noqa: E731
+    assert dark(shot(u_bass=1.0)) > dark(rest) + 0.15
+    hoop = (s > 0.01) & (s < 0.06)
+    assert shot(u_voice=1.0)[hoop].mean() > shot(u_voice=0.0)[hoop].mean() + 60
+    assert np.abs(shot(u_crash=0.75) - rest).mean() > 25
+    assert before.std() > 60                                              # hard black and white
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})
