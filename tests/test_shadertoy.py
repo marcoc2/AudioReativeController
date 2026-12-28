@@ -880,6 +880,54 @@ def test_the_chip_sends_each_note_down_its_own_track():
     assert run(u_crash=1.0).mean() > rest.mean() + 8 and diff(run(u_lens=1.0), rest) > 0.3
 
 
+def test_the_doyle_spiral_packs_a_bar_in_a_turn():
+    import re
+    from pathlib import Path
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/doyle_spiral_arc", 220
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    # the numbers of the packing: discs 0, 1, n and n + 1 (a step, a turn, both) touch, for every bar length
+    table = re.findall(r"vec3\(([-\d.]+), ([-\d.]+), ([-\d.]+)\)", Path(path, "buffer_b.glsl").read_text(encoding="utf-8").split("PACKED")[1].split(");")[0])
+    assert len(table) == 28
+    for n, (g, t, r) in zip(range(5, 33), table):
+        a = np.exp(float(g) + 1j * float(t))
+        b = np.exp((float(g) + 1j * (float(t) + 2 * np.pi)) / n)
+        for x, y in ((1, a), (1, b), (a, b)):
+            assert abs(x - y) == pytest.approx(float(r) * (abs(x) + abs(y)), rel=1e-3), n
+    sh = load(path)
+
+    def run(before=None, frames=64, at_end=None, **now):                  # two bars, a sixteenth every other frame
+        toy = _toy(sh["image"], size=(size, size), buffers={b: sh.get(b) for b in BUFFERS}, common=sh["common"],
+                   channels=sh["channels"], extra=tuple(knobs))
+        for i in range(frames):
+            kw = {**knobs, "u_chord": pack_chord([48, 52, 55]), "u_bar": 4 + i / 32, "u_lens": 0.0, **now}
+            if before and i < frames - 16:
+                kw.update(before)
+            if at_end and i >= frames - 4:
+                kw.update({k: (i - frames + 4) / 30 for k in at_end})
+            out = toy.render(i / 30, 1 / 30, **kw)
+        return out.astype(int)
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    rest = run()
+    assert rest.std() > 15 and np.array_equal(rest, run())
+    # each part has its place on the discs, and the discs keep what they heard
+    for name, other in (("u_note1", 67.0), ("u_level1", 0.0), ("u_note2", 47.0), ("u_level2", 0.0), ("u_play", 0.0),
+                        ("u_chord", pack_chord([50, 54, 57]))):
+        assert diff(run(**{name: other}), rest) > 0.4, name
+        assert diff(run(before={name: other}), rest) > 0.15, name
+    assert diff(run(u_level1=0.0, u_level3=1.0), run(u_level1=0.0)) > 0.4           # the third voice takes the lamp
+    for drum in ("u_kick_t", "u_snare_t", "u_hat_t", "u_crash_t"):
+        assert diff(run(at_end=[drum]), rest) > 0.1, drum
+    # a kick two beats ago flashes again with the next one
+    twice = run(before=dict(u_kick_t=0.0), at_end=["u_kick_t"])
+    assert twice.mean() > run(before=dict(u_kick_t=0.0)).mean() + 2
+    for name in ("u_kicks", "u_snares", "u_hats", "u_kicks_next", "u_snares_next", "u_hats_next"):       # the drums to come
+        assert diff(run(frames=36, **{name: 65535.0}), run(frames=36)) > 0.03, name
+    assert diff(run(u_steps=12.0), rest) > 5 and diff(run(u_lens=1.0), rest) > 0.1
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})

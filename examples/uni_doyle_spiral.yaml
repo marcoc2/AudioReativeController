@@ -1,0 +1,52 @@
+# Uni (Dilacerante), the Doyle spiral (shaders/shadertoy/doyle_spiral_arc) alone, full frame: the song
+# wound up. Each disc is a sixteenth and a turn is a bar, sixteen discs in 4/4, so the first beat is always
+# on top and what the drums repeat shows as spokes; the bars before sink into the middle. The disc being played
+# pops up at the outside and keeps what it heard: the lamp on top is the voice (its note read from the stem,
+# core/pitch.py) and, when it rests from bar 29 on, the riff (the MIDI's melody); the three stripes are the chord,
+# as bright as the guitar is loud; the rim is the bass. A kick fills the gaps with white, a snare cuts it into slices,
+# a hat puts a ring of lamps on it. The dark discs outside show faintly the drums to come. The strip at
+# the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes. The spiral fills as the song plays: a render starts with it empty.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_doyle_spiral.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_doyle_spiral.mp4
+video:
+  layers:                           # no clips: the spiral makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/doyle_spiral_arc
+      uniforms:
+        u_note1: &sung {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+        u_level1: {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+        u_note2: &bass {tune: input/uni/dilacerante-003-bass.mp3, part: note, low: 24, high: 48}
+        u_level2: {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+        u_note3: {voice: {track: 1}, k: 0, part: pitch}          # the track with no name
+        u_level3: {voice: {track: 1}, k: 0, part: level, release: 0.08}
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_play: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_key: 1                    # C#
+        u_steps: {groove: &kicks {track: drums (arc), notes: [36]}, part: steps}
+        u_kick_t: {since: *kicks}
+        u_kicks: {groove: *kicks}
+        u_kicks_next: {groove: *kicks, ago: -1}
+        u_snare_t: {since: &snares {track: drums (arc), notes: [38]}}
+        u_snares: {groove: *snares}
+        u_snares_next: {groove: *snares, ago: -1}
+        u_hat_t: {since: &hats {track: drums (arc), notes: [42]}}
+        u_hats: {groove: *hats}
+        u_hats_next: {groove: *hats, ago: -1}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_bar: {bar: {steady: true}}
+        u_high: 0.42
+    - source: meters
+      title: Doyle spiral
+      subtitle: a disc is a sixteenth · a turn is a bar
+      lanes:
+        - {label: "voice -> lamp on top", knob: *sung, range: [47, 66]}
+        - {label: "bass -> rim", knob: *bass, range: [28, 48]}
+        - {label: chord -> three stripes, chords: *score}
+        - {label: kick -> white between them, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> slices, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
+        - {label: hat -> ring of lamps, knob: {hits: *hats, envelope: 0.18}, range: [0, 1]}
+        - {label: guitar -> stripes' light, knob: *guitar, range: [0, 1]}
