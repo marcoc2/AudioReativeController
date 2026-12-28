@@ -14,7 +14,7 @@ ivec2 cellAt(vec2 p) {
 float hexD(vec2 p) { p = abs(p); return max(p.x, 0.5 * p.x + 0.8660254 * p.y); }
 
 // one cell to the right is a fifth up, one up to the right a major third: any major or minor chord is three cells that touch
-int noteOfCell(ivec2 c) { return (((7 * c.x + 4 * c.y) % 12) + 12) % 12; }
+int noteOfCell(ivec2 c) { int n = 7 * c.x + 4 * c.y; return n - 12 * int(floor(float(n) / 12.0)); }                  // GLSL's own % is undefined below 0
 
 float hash2(ivec2 c, float k) { vec3 p = fract(vec3(float(c.x), float(c.y), k) * vec3(0.1031, 0.1030, 0.0973)); p += dot(p, p.yxz + 33.33); return fract((p.x + p.y) * p.z); }
 float lidded(ivec2 c) { return step(hash2(c, 3.0), 0.42); }                          // closed with wax when it comes into sight

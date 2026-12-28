@@ -1456,3 +1456,13 @@ def test_the_hive_lights_a_chord_as_three_cells_and_tears_its_lids():
     knocks = [side(shot(**{k: 0.03})) for k in ("u_tom1_t", "u_tom2_t", "u_tom3_t")]
     assert knocks[0] + 15 < knocks[1] < knocks[2] - 15
     assert diff(shot(u_cut=4.0, u_bar=11.99), shot(u_cut=4.0, u_bar=12.01)) > 10      # another camera every u_cut bars
+
+
+@pytest.mark.parametrize("name", ["hive_arc"])
+def test_the_map_of_the_notes_holds_on_both_sides_of_its_middle(name):
+    # GLSL leaves % undefined below 0, so what the GPU says is what counts
+    code = load(f"shaders/shadertoy/{name}")["common"] + """
+        void mainImage(out vec4 o, in vec2 p) { o = vec4(vec3(float(noteOfCell(ivec2(p) - 32)) / 255.0), 1.0); }"""
+    got = _toy(code, size=(64, 64)).render(0.0)[::-1, :, 0].astype(int)
+    y, x = np.mgrid[-32:32, -32:32]
+    assert (got == (7 * x + 4 * y) % 12).all()
