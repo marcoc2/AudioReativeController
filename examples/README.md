@@ -121,6 +121,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `uni_stem_totems` | Uni: uma galeria escura com uma tela e uma caixa de som para cada instrumento; cada uma só vive com o próprio stem e se apaga quando ele para; as cores do acorde correm por todas; a câmera visita uma por compasso |
 | `uni_sphere_stage` | Uni: uma cúpula de LEDs numa cidade à noite que passa o clipe animado da capivara (`render_output/uni/uni_capivara.mp4`, da cena `scenes/uni_capivara.yaml`) em sincronia; nos compassos 25 a 28 ela vira um olho nas cores do acorde; a cidade responde à bateria e o crash são fogos |
 | `uni_ornament_mask` | Uni: uma máscara espelhada em duas cores neon; cada instrumento faz crescer a sua parte (voz nos bigodes e na boca, acorde e violão na coroa, baixo na barba, órgão nas asas, riff na crista) e a nota diz o quanto as volutas se enrolam |
+| `enxame_hive` | Enxame: um favo em que cada acorde são três células que se encostam; as abelhas andam nele enquanto soa a gravação do enxame e vão embora quando a banda entra; a caixa gravada rasga as tampas |
 | `me_diz_chord_molecule` | O acorde do órgão como molécula: cada nota é um átomo, cada intervalo é um bastão com a cor do seu tipo; ao trocar de acorde, as ligações se partem e a molécula antiga fica à deriva no fundo; o bumbo corre como luz da fundamental pelas ligações, a caixa troca preto e branco (começa em 48,564 s, onde o órgão toca) |
 
 Opções de clipe usadas nessas cenas:

@@ -1,0 +1,50 @@
+# Enxame, the hive (shaders/shadertoy/hive_arc) alone, full frame: a camera travels over a honeycomb with larvae, honey and
+# lids of wax. The comb is a map of the notes, so every chord is three cells that touch; the keys light them up from inside,
+# each in its note's colour. The bass (its note read from the stem, core/pitch.py) swells the larvae in the cells of its note,
+# the acoustic guitar makes them all wriggle. The kick heaves the comb and sends a warm light through the wax, the recorded
+# snare tears lids open, the ride glints on the honey, the toms knock from below. The bees are the song's own recording of a
+# swarm: they walk here while it sounds (bars 22 to 26) and leave when the band comes in. The feedback of the electric guitar
+# is the beekeeper's smoke. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 23-38: four of the swarm and the toms, then twelve with the band. input/enxame has the stems of the EP; enxame_arc.mid
+# is its drum MIDI plus a track "snare" with the hits found in the drum stem; harmony/ the chords, read from the stems.
+#
+#   python clip_generator.py --file input/enxame/enxame_mix.mp3 --midi input/enxame/enxame_arc.mid \
+#       --scene examples/enxame_hive.yaml --start-time 47.143 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/enxame_hive.mp4
+video:
+  layers:                           # no clips: the comb makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/hive_arc
+      uniforms:
+        u_chord: {struck: &score {score: input/enxame/harmony, snap: "off"}}
+        u_keys: &keys {feature: level, audio: input/enxame/enxame-teclas.mp3, attack: 0.02, release: 0.25, gain: 2.2, clip: [0, 1]}
+        u_bass: &bass {tune: input/enxame/enxame-baixo.mp3, part: level, low: 26, high: 58}
+        u_bass_note: &low {tune: input/enxame/enxame-baixo.mp3, part: note, low: 26, high: 58}
+        u_guitar: &guitar {feature: level, audio: input/enxame/enxame-violao.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_bees: &bees {feature: level, audio: input/enxame/enxame-abelhas.mp3, attack: 0.1, release: 0.5, gain: 9, bias: -0.2, clip: [0, 1]}
+        u_smoke: &smoke {feature: level, audio: input/enxame/enxame-guitarra.mp3, attack: 0.1, release: 0.5, gain: 4.5, clip: [0, 1]}
+        u_kick_t: {since: &kicks {track: Ez, notes: [36]}}
+        u_snare_t: {since: &snares {track: snare, notes: [38]}}
+        u_tick_t: {since: &rides {track: Ez, notes: [51, 53]}}
+        u_tom1_t: {since: {track: Ez, notes: [48]}}
+        u_tom2_t: {since: {track: Ez, notes: [47]}}
+        u_tom3_t: {since: {track: Ez, notes: [45]}}
+        u_bar: {bar: {steady: true}}
+        u_cut: 4
+        u_from: 2
+        u_key: 7                    # G minor
+        u_high: 0.42
+    - source: meters
+      title: Hive
+      subtitle: every chord is three cells that touch
+      lanes:
+        - {label: "swarm (recorded bees) -> bees", knob: *bees, range: [0, 1]}
+        - {label: "electric guitar -> smoke", knob: *smoke, range: [0, 1]}
+        - {label: "keys -> light of the chord", knob: *keys, range: [0, 1]}
+        - {label: "bass -> larvae of its note swell", knob: *bass, range: [0, 1]}
+        - {label: "acoustic guitar -> they wriggle", knob: *guitar, range: [0, 1]}
+        - {label: kick -> the comb heaves, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> lids tear open, knob: {hits: *snares, envelope: 0.25}, range: [0, 1]}
+        - {label: ride -> glint on the honey, knob: {hits: *rides, envelope: 0.18}, range: [0, 1]}
+        - {label: chord -> its three cells, chords: *score}

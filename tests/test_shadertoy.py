@@ -1368,3 +1368,65 @@ def test_each_instrument_grows_its_part_of_the_ornament_mask():
     mouth = np.abs(shot(u_mouth=1.0) - shot()).max(axis=2)[int(size * 0.55):int(size * 0.75), int(size * 0.42):int(size * 0.58)]
     assert (mouth > 90).mean() > 0.1
     assert diff(shot(u_bar=3.99), shot(u_bar=4.01)) > 5                   # another mask every u_cut bars
+
+
+def test_the_hive_lights_a_chord_as_three_cells_and_tears_its_lids():
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/hive_arc", 240
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    base = dict(u_kick_t=9.0, u_snare_t=9.0, u_tick_t=9.0, u_tom1_t=9.0, u_tom2_t=9.0, u_tom3_t=9.0, u_bar=8.5, u_fine=1.0, u_cut=0.0,
+                u_bass=0.0, u_guitar=0.0, u_keys=0.8, u_chord=pack_chord([48, 52, 55]))
+    sh = load(path)
+    toy_ = lambda: _toy(sh["image"], size=(size, size), extra=tuple(knobs), common=sh["common"], channels=sh["channels"],      # noqa: E731
+                        buffers={b: sh.get(b) for b in BUFFERS})
+    draw = lambda toy, dt=1 / 30, **kw: toy.render(1.0, dt, **{**knobs, **base, **kw}).astype(int)      # noqa: E731
+    shot = lambda **kw: draw(toy_(), **kw)                                # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    # the map of the notes: a fifth to the right, a major third up to the right; so a major chord is three
+    # cells round one corner, and a minor one the three round the corner under it
+    assert "7 * c.x + 4 * c.y" in sh["common"]
+    note = lambda c: (7 * c[0] + 4 * c[1]) % 12                           # noqa: E731
+    beside = {(1, 0), (-1, 0), (0, 1), (0, -1), (1, -1), (-1, 1)}
+    for chord, cells in (({0, 4, 7}, [(0, 0), (1, 0), (0, 1)]), ({0, 3, 7}, [(0, 0), (1, 0), (1, -1)])):
+        assert {note(c) for c in cells} == chord
+        assert all((a[0] - c[0], a[1] - c[1]) in beside for a in cells for c in cells if a != c)
+    # the chord lights cells in its three notes' colours, as bright as the keys
+    dark = shot(u_chord=0.0)
+    lit = shot()
+    assert diff(lit, dark) > 3 and diff(shot(u_keys=0.1), dark) < 0.6 * diff(lit, dark)
+    import colorsys
+    ys, xs = np.nonzero(np.abs(lit - dark).max(axis=2) > 60)
+    hues = np.array([colorsys.rgb_to_hsv(*(lit[y, x] / 255))[0] for y, x in zip(ys, xs)])
+    for want in (0.95, 0.95 + 1 / 12, 0.95 + 4 / 12):                     # C, G and E, round the circle of fifths from C
+        away = np.abs((hues - want + 0.5) % 1 - 0.5)
+        assert (away < 0.11).mean() > 0.04, want                          # the amber wax turns the green to lime
+    assert diff(lit, shot(u_chord=pack_chord([50, 54, 57]))) > 3
+    # the bass swells and lights its own note's larvae, the guitar moves them all, bees and smoke come with their stems
+    assert diff(shot(u_bass=1.0, u_bass_note=38.0), lit) > 1 and diff(shot(u_bass=1.0, u_bass_note=38.0), shot(u_bass=1.0, u_bass_note=43.0)) > 1
+    assert diff(shot(u_guitar=1.0), lit) > 0.5
+    some, many = shot(u_bees=0.4), shot(u_bees=1.0)
+    changed = lambda img: (np.abs(img - lit).max(axis=2) > 40).mean()     # noqa: E731
+    assert 0.01 < changed(some) < changed(many)
+    assert np.ptp(shot(u_smoke=1.0), axis=2).mean() < 0.9 * np.ptp(lit, axis=2).mean()
+    # a snare tears some lids, and the wax grows back
+    toy = toy_()
+    before = draw(toy)
+    draw(toy, u_snare_t=0.0)
+    for i in range(1, 25):
+        torn = draw(toy, u_snare_t=i / 30)
+    later = draw(toy)
+    assert diff(torn, before) > 2 and diff(later, before) > 2
+    for _ in range(140):
+        healed = draw(toy)
+    assert diff(healed, before) < 0.25 * diff(later, before)
+    # kick, snare and the glint that goes right with the bar; three toms, left, middle and right
+    assert diff(shot(u_kick_t=0.1), lit) > 3 and diff(shot(u_snare_t=0.05), lit) > 2
+    side = lambda img: float((np.abs(img - lit).sum(axis=(0, 2)) * np.arange(size)).sum() / np.abs(img - lit).sum())      # noqa: E731
+    glint = lambda f: side_of(shot(u_tick_t=0.0, u_bar=8 + f), shot(u_bar=8 + f))      # noqa: E731
+    side_of = lambda a, b: float((np.abs(a - b).sum(axis=(0, 2)) * np.arange(size)).sum() / max(np.abs(a - b).sum(), 1))      # noqa: E731
+    assert glint(0.1) + 20 < glint(0.9)
+    knocks = [side(shot(**{k: 0.03})) for k in ("u_tom1_t", "u_tom2_t", "u_tom3_t")]
+    assert knocks[0] + 15 < knocks[1] < knocks[2] - 15
+    assert diff(shot(u_cut=4.0, u_bar=11.99), shot(u_cut=4.0, u_bar=12.01)) > 10      # another camera every u_cut bars
