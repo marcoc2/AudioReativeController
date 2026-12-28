@@ -1,0 +1,241 @@
+# Às vezes é tarde (Tarde demais) over the EP's cover, as me_diz_capa did with the single's:
+# the one picture (the clay capybara painted in neon) turned into five camera moves by its
+# own depth, under a blacklight and behind a guitar's six strings
+# (shaders/shadertoy/blacklight_cover_arc.glsl). Its title is lifted off it and pinned in the
+# frame's bottom left corner, and where a view is wider than the picture it goes on as its
+# own blurred reflection:
+#
+#   python tools/lift_lettering.py input/as_vezes_eh_tarde/cover/ep2.png --box 150,908,780,1270 \
+#       --ink 96,35,48 --ink 161,153,17@150,1076,620,1270 \
+#       --lettering input/as_vezes_eh_tarde/title.png --clean input/as_vezes_eh_tarde/cover_clean/ep2.png
+#   <ComfyUI's python> -I tools/depth_maps.py input/as_vezes_eh_tarde/cover_clean
+#
+# Twelve bars from DAW bar 2 (3.288 s; 73 BPM, 4/4):
+#
+#   bar  2      the dark: only the neon spots and the still strings; the light comes up slowly
+#               under the reversed voices
+#   bars 3-4    the band comes in on the crash and the light is on: the head
+#   bars 5-6    from the eye across the spots
+#   bars 7-8    down from the ear to the snout
+#   bar  9      pulling back until the whole cover is in view, between its reflections
+#   bars 10-11  up from the snout to the spots
+#   bars 12-13  from the eye, pulling back to the whole cover again, and out
+#
+# Each part has its own thing, so each can be told apart:
+#   the kick    (drum MIDI, 36; the toms too) the figure jumps out of the picture
+#   the snare   (38) the neon spots flare and the colours are pulled apart
+#   the ride    (51) glitter: a new handful of sparks on the figure at every stroke
+#   the crash   (49) the blacklight flashes over everything
+#   the guitar  (audio: the two 'violoes maio' takes laid as in the REAPER project,
+#               input/as_vezes_eh_tarde/violao.wav) the strings light up and wave as loud as
+#               it strums
+#
+# The drum MIDI is the project's Ez track (tools/reaper_midi.py --project <the .rpp> --tracks Ez
+# --out input/as_vezes_eh_tarde/as_vezes_eh_tarde_drums.mid); the mix starts at the project's 0.
+#
+#   python clip_generator.py --file input/as_vezes_eh_tarde/as_vezes_eh_tarde_11_05_2026.wav \
+#       --midi input/as_vezes_eh_tarde/as_vezes_eh_tarde_drums.mid \
+#       --scene scenes/as_vezes_eh_tarde_capa.yaml --start-time 3.288 --bars 12 \
+#       --resolution 1080x1920 --fps 60 --output render_output/as_vezes_eh_tarde_capa.mp4
+video:
+  layers:
+    - source: shadertoy                       # bar 2: the neon spots in the dark
+      file: shaders/shadertoy/blacklight_cover_arc.glsl
+      bars: [[2, 3]]
+      channel1: input/as_vezes_eh_tarde/cover_clean/ep2.png
+      channel2: input/as_vezes_eh_tarde/cover_clean/_depth/ep2.png
+      channel3: input/as_vezes_eh_tarde/title.png
+      uniforms:
+        u_start: 3.288
+        u_end: 6.575
+        u_ax: 0.66
+        u_ay: 0.60
+        u_as: 0.80
+        u_bx: 0.62
+        u_by: 0.58
+        u_bs: 0.90
+        u_cx: 0.58
+        u_cy: 0.56
+        u_cs: 1.00
+        u_light_a: 0.03
+        u_light_b: 0.30
+        u_ease: 0.2
+        u_relief: &relief 0.13
+        u_k0: &k0 {since: &kick {track: Ez, notes: [36, 48]}, nth: 0}
+        u_k1: &k1 {since: *kick, nth: 1}
+        u_s0: &s0 {since: &snare {track: Ez, notes: [38]}, nth: 0}
+        u_s1: &s1 {since: *snare, nth: 1}
+        u_r0: &r0 {since: &ride {track: Ez, notes: [51]}, nth: 0}
+        u_r1: &r1 {since: *ride, nth: 1}
+        u_flash: &flash {hits: {track: Ez, notes: [49]}, envelope: 1.2}
+        u_strum: &strum {feature: level, audio: input/as_vezes_eh_tarde/violao.wav, attack: 0.01, release: 0.15, gain: 1.6}
+    - source: shadertoy                       # bars 3-4: the head
+      file: shaders/shadertoy/blacklight_cover_arc.glsl
+      bars: [[3, 5]]
+      channel1: input/as_vezes_eh_tarde/cover_clean/ep2.png
+      channel2: input/as_vezes_eh_tarde/cover_clean/_depth/ep2.png
+      channel3: input/as_vezes_eh_tarde/title.png
+      uniforms:
+        u_start: 6.575
+        u_end: 13.151
+        u_ax: 0.56
+        u_ay: 0.52
+        u_as: 1.20
+        u_bx: 0.54
+        u_by: 0.51
+        u_bs: 1.30
+        u_cx: 0.52
+        u_cy: 0.50
+        u_cs: 1.40
+        u_ease: 0.3
+        u_relief: *relief
+        u_k0: *k0
+        u_k1: *k1
+        u_s0: *s0
+        u_s1: *s1
+        u_r0: *r0
+        u_r1: *r1
+        u_flash: *flash
+        u_strum: *strum
+    - source: shadertoy                       # bars 5-6: from the eye across the spots
+      file: shaders/shadertoy/blacklight_cover_arc.glsl
+      bars: [[5, 7]]
+      channel1: input/as_vezes_eh_tarde/cover_clean/ep2.png
+      channel2: input/as_vezes_eh_tarde/cover_clean/_depth/ep2.png
+      channel3: input/as_vezes_eh_tarde/title.png
+      uniforms:
+        u_start: 13.151
+        u_end: 19.726
+        u_ax: 0.40
+        u_ay: 0.57
+        u_as: 0.90
+        u_bx: 0.52
+        u_by: 0.57
+        u_bs: 0.92
+        u_cx: 0.64
+        u_cy: 0.56
+        u_cs: 0.95
+        u_ease: 0.3
+        u_relief: *relief
+        u_k0: *k0
+        u_k1: *k1
+        u_s0: *s0
+        u_s1: *s1
+        u_r0: *r0
+        u_r1: *r1
+        u_flash: *flash
+        u_strum: *strum
+    - source: shadertoy                       # bars 7-8: down from the ear to the snout
+      file: shaders/shadertoy/blacklight_cover_arc.glsl
+      bars: [[7, 9]]
+      channel1: input/as_vezes_eh_tarde/cover_clean/ep2.png
+      channel2: input/as_vezes_eh_tarde/cover_clean/_depth/ep2.png
+      channel3: input/as_vezes_eh_tarde/title.png
+      uniforms:
+        u_start: 19.726
+        u_end: 26.301
+        u_ax: 0.30
+        u_ay: 0.68
+        u_as: 0.95
+        u_bx: 0.45
+        u_by: 0.55
+        u_bs: 1.00
+        u_cx: 0.62
+        u_cy: 0.42
+        u_cs: 1.05
+        u_ease: 0.3
+        u_relief: *relief
+        u_k0: *k0
+        u_k1: *k1
+        u_s0: *s0
+        u_s1: *s1
+        u_r0: *r0
+        u_r1: *r1
+        u_flash: *flash
+        u_strum: *strum
+    - source: shadertoy                       # bar 9: back to the whole cover
+      file: shaders/shadertoy/blacklight_cover_arc.glsl
+      bars: [[9, 10]]
+      channel1: input/as_vezes_eh_tarde/cover_clean/ep2.png
+      channel2: input/as_vezes_eh_tarde/cover_clean/_depth/ep2.png
+      channel3: input/as_vezes_eh_tarde/title.png
+      uniforms:
+        u_start: 26.301
+        u_end: 29.589
+        u_ax: 0.50
+        u_ay: 0.50
+        u_as: 1.40
+        u_bx: 0.50
+        u_by: 0.50
+        u_bs: 1.62
+        u_cx: 0.50
+        u_cy: 0.50
+        u_cs: 1.85
+        u_ease: 0.2
+        u_lean: 0.0
+        u_relief: *relief
+        u_k0: *k0
+        u_k1: *k1
+        u_s0: *s0
+        u_s1: *s1
+        u_r0: *r0
+        u_r1: *r1
+        u_flash: *flash
+        u_strum: *strum
+    - source: shadertoy                       # bars 10-11: up from the snout to the spots
+      file: shaders/shadertoy/blacklight_cover_arc.glsl
+      bars: [[10, 12]]
+      channel1: input/as_vezes_eh_tarde/cover_clean/ep2.png
+      channel2: input/as_vezes_eh_tarde/cover_clean/_depth/ep2.png
+      channel3: input/as_vezes_eh_tarde/title.png
+      uniforms:
+        u_start: 29.589
+        u_end: 36.164
+        u_ax: 0.70
+        u_ay: 0.38
+        u_as: 0.95
+        u_bx: 0.69
+        u_by: 0.48
+        u_bs: 0.98
+        u_cx: 0.66
+        u_cy: 0.58
+        u_cs: 1.00
+        u_ease: 0.3
+        u_relief: *relief
+        u_k0: *k0
+        u_k1: *k1
+        u_s0: *s0
+        u_s1: *s1
+        u_r0: *r0
+        u_r1: *r1
+        u_flash: *flash
+        u_strum: *strum
+    - source: shadertoy                       # bars 12-13: from the eye back to the whole cover, and out
+      file: shaders/shadertoy/blacklight_cover_arc.glsl
+      bars: [[12, 14]]
+      channel1: input/as_vezes_eh_tarde/cover_clean/ep2.png
+      channel2: input/as_vezes_eh_tarde/cover_clean/_depth/ep2.png
+      channel3: input/as_vezes_eh_tarde/title.png
+      uniforms:
+        u_start: 36.164
+        u_end: 42.740
+        u_ax: 0.44
+        u_ay: 0.56
+        u_as: 1.10
+        u_bx: 0.48
+        u_by: 0.52
+        u_bs: 1.50
+        u_cx: 0.50
+        u_cy: 0.50
+        u_cs: 1.85
+        u_ease: 0.3
+        u_fade: 0.35
+        u_relief: *relief
+        u_k0: *k0
+        u_k1: *k1
+        u_s0: *s0
+        u_s1: *s1
+        u_r0: *r0
+        u_r1: *r1
+        u_flash: *flash
+        u_strum: *strum

@@ -2653,7 +2653,8 @@ class ShadertoyLayer:
             if src in ("frame", "previous", "sound", "mask", "mask_distance") or str(src).startswith("buffer_"):
                 return src
             from PIL import Image
-            return np.asarray(Image.open(src).convert("RGB"))
+            picture = Image.open(src)                          # a cut-out keeps its alpha
+            return np.asarray(picture.convert("RGBA" if "A" in picture.getbands() else "RGB"))
         channels = {p: {i: resolve(src) for i, src in chans.items() if resolve(src) is not None}
                     for p, chans in channels.items()}
         tracks = tracks if tracks is not None else {}
