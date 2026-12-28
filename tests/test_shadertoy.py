@@ -1317,3 +1317,54 @@ def test_the_sphere_shows_the_clip_and_the_city_answers_the_drums():
     assert diff(shot(clip, u_bass=0.0)[y1 + 12:], shot(clip, u_bass=1.0)[y1 + 12:]) > 1
     assert shot(u_haze=1.0)[:y0].mean() > shot(u_haze=0.0)[:y0].mean() + 3
     assert diff(shot(clip, u_bar=3.999), shot(clip, u_bar=4.001)) > 10    # another camera every u_cut bars
+
+
+def test_each_instrument_grows_its_part_of_the_ornament_mask():
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/ornament_mask_arc", 320
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    parts = ("u_voice", "u_bass", "u_play", "u_haze", "u_riff")
+    base = dict(u_kick_t=9.0, u_snare_t=9.0, u_hat_t=9.0, u_crash_t=9.0, u_bar=4.0, u_mouth=0.0, u_chord=pack_chord([48, 52, 55]))
+    sh = load(path)
+    toy_ = lambda: _toy(sh["image"], size=(size, size), extra=tuple(knobs), common=sh["common"], channels=sh["channels"],      # noqa: E731
+                        buffers={b: sh.get(b) for b in BUFFERS})
+    draw = lambda toy, **kw: toy.render(1.0, 1 / 60, **{**knobs, **base, **kw}).astype(int)      # noqa: E731
+    shot = lambda **kw: draw(toy_(), **kw)                                # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    full, bare = shot(u_riff=1.0), shot(**dict.fromkeys(parts, 0.0))
+    assert np.abs(full - full[:, ::-1]).mean() < 1.0                      # one half is the other's mirror
+    # each part in its own place: where the picture is bright only with it
+    where = {}
+    for part in parts:
+        ys, xs = np.nonzero((shot(**{**dict.fromkeys(parts, 0.0), part: 1.0}) - bare).max(axis=2) > 90)
+        assert len(ys) > 400, part
+        where[part] = ys.mean() / size, np.abs(xs / size - 0.5).mean(), np.abs(xs / size - 0.5).max()
+    assert where["u_play"][0] < 0.35 and where["u_riff"][0] < 0.35 and where["u_bass"][0] > 0.65
+    assert where["u_riff"][1] < where["u_play"][1] and 0.45 < where["u_voice"][0] < 0.72 and where["u_haze"][2] > 0.40
+    # a high note rolls the whiskers up, a low one lets them reach out
+    reach = lambda note: np.abs(np.nonzero((shot(**{**dict.fromkeys(parts, 0.0), "u_voice": 1.0, "u_note": note}) - bare).max(axis=2) > 90)[1] / size - 0.5).max()      # noqa: E731
+    assert reach(48.0) > reach(63.0) + 0.03
+    # a part grows at once and takes a moment to draw back
+    toy = toy_()
+    draw(toy)
+    first = diff(draw(toy, u_bass=0.0), draw(toy_(), u_bass=0.0))
+    for _ in range(60):
+        last = draw(toy, u_bass=0.0)
+    assert first > 5 * max(diff(last, draw(toy_(), u_bass=0.0)), 0.05)
+    # two colours, the chord's root (C: red) and the one across the wheel; the crash makes them change places
+    sat = full[(full.max(axis=2) > 150) & (np.ptp(full, axis=2) > 0.6 * full.max(axis=2))]
+    red, cyan = sat[:, 0] > sat[:, 1:].max(axis=1), sat[:, 0] < sat[:, 1:].min(axis=1)
+    assert min(red.sum(), cyan.sum()) > 500 and (red | cyan).mean() > 0.97
+    swap = shot(u_riff=1.0, u_crash_t=0.2)
+    brow = (full[..., 0] > 200) & (full[..., 1:].max(axis=2) < 90)
+    assert np.median(swap[brow][:, 0]) < 80 and np.median(swap[brow][:, 1:].max(axis=1)) > 150
+    assert diff(full, shot(u_riff=1.0, u_chord=pack_chord([50, 54, 57]))) > 10
+    # the drums: eyes that open for the kick, white outlines, beads; the voice opens the mouth
+    white = lambda img: int((img.min(axis=2) > 200).sum())                # noqa: E731
+    assert white(shot(u_open=1.0)) > 1.3 * white(shot()) and diff(shot(u_kick_t=0.1), shot()) > 2
+    assert white(shot(u_snare_t=0.01)) > white(shot()) + 1500 and white(shot(u_hat_t=0.0)) > white(shot()) + 300
+    mouth = np.abs(shot(u_mouth=1.0) - shot()).max(axis=2)[int(size * 0.55):int(size * 0.75), int(size * 0.42):int(size * 0.58)]
+    assert (mouth > 90).mean() > 0.1
+    assert diff(shot(u_bar=3.99), shot(u_bar=4.01)) > 5                   # another mask every u_cut bars

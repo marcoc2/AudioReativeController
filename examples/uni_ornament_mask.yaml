@@ -1,0 +1,53 @@
+# Uni (Dilacerante), the ornament mask (shaders/shadertoy/ornament_mask_arc) alone, full frame: a mirrored mask of volutes in
+# two neon colours on black. Each instrument grows its own part of it while it sounds and the part draws back when it rests;
+# a high note rolls its volutes up tight. The voice (its note read from the stem, core/pitch.py) has the whiskers and the
+# mouth (core/voice.py), the chord the crown, one pair of horns a note, as loud as the guitar; the bass the beard; the organ
+# the wings behind (from bar 21); the riff (the MIDI's melody) the crest, from bar 29, when the voice stops. The two colours
+# are the chord's root and the one across the wheel. The eyes open for the kick, the snare turns every outline white, the hat
+# lights the beads, and on the crash the two colours change places for a beat. Every 4 bars, another mask.
+# The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_ornament_mask.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_ornament_mask.mp4
+video:
+  layers:                           # no clips: the mask makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/ornament_mask_arc
+      uniforms:
+        u_voice: &voice {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+        u_note: &sung {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+        u_low: 47
+        u_mouth: {mouth: input/uni/dilacerante-001-voices.mp3, part: open, smooth: 0.07}
+        u_bass: &bass {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+        u_bass_note: {tune: input/uni/dilacerante-003-bass.mp3, part: note, low: 24, high: 48}
+        u_bass_low: 28
+        u_play: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_haze: &organ {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}
+        u_riff: &riff {voice: {track: 1}, k: 0, part: level, release: 0.12}      # the track with no name
+        u_riff_note: {voice: {track: 1}, k: 0, part: pitch}
+        u_riff_low: 42
+        u_kick_t: {since: &kicks {track: drums (arc), notes: [36]}}
+        u_open: {before: *kicks, window: 0.2}
+        u_snare_t: {since: &snares {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: &hats {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_bar: {bar: {steady: true}}
+        u_key: 1                    # C#
+        u_high: 0.42
+    - source: meters
+      title: Ornament mask
+      subtitle: each instrument grows its own part of the mask
+      lanes:
+        - {label: "voice -> whiskers & mouth", knob: *voice, range: [0, 1]}
+        - {label: "its note -> how tight they roll", knob: *sung, range: [47, 66]}
+        - {label: "guitar -> crown", knob: *guitar, range: [0, 1]}
+        - {label: "bass -> beard", knob: *bass, range: [0, 1]}
+        - {label: "organ -> wings", knob: *organ, range: [0, 1]}
+        - {label: "riff -> crest", knob: *riff, range: [0, 1]}
+        - {label: kick -> the eyes open, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> white outlines, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
+        - {label: chord -> the two colours & the horns, chords: *score}
