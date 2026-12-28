@@ -1,0 +1,34 @@
+# Uni (Dilacerante), the wall of eyes (source: eyes) alone, full frame. They all look at one point: a snare throws it
+# somewhere else, a kick opens the pupils, a crash shuts every eye at once. The chord colours the irises (amber, hazel,
+# blue) and the voice opens the pupils slowly. Every eye also blinks when it wants. The strip at the bottom
+# (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_eyes.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_eyes.mp4
+video:
+  layers:
+    - source: eyes
+      rows: 5
+      seed: 3
+      supersample: 2
+      variety: 0.8
+      depth: 0.55
+      wander: 0.15
+      pupil_from: &sung {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+      harmony: &score {score: input/uni/harmony, snap: "off"}
+      hits:
+        - &snares {track: drums (arc), notes: [38], gesture: saccade}
+        - &kicks {track: drums (arc), notes: [36], gesture: dilate, envelope: 0.3}
+        - &crashes {track: drums (arc), notes: [49], gesture: blink, envelope: 0.35}
+    - source: meters
+      title: Eyes
+      subtitle: a snare throws the gaze, a kick opens the pupils
+      lanes:
+        - {label: snare -> they look elsewhere, knob: {hits: {track: drums (arc), notes: [38]}, envelope: 0.2}, range: [0, 1]}
+        - {label: kick -> pupils open, knob: {hits: {track: drums (arc), notes: [36]}, envelope: 0.3}, range: [0, 1]}
+        - {label: crash -> all blink, knob: {hits: {track: drums (arc), notes: [49]}, envelope: 0.35}, range: [0, 1]}
+        - {label: chord -> iris colour, chords: *score}
+        - {label: "voice -> pupils, slowly", knob: *sung, range: [0, 1]}

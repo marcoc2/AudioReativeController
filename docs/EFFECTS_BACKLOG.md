@@ -33,6 +33,7 @@ distância suave à borda, altura/normal da pele, poros, sulcos, SSS vermelho,
 ACES. Vira um trecho GLSL incluído por vários efeitos.
 - Deps: —
 - Pronto quando: `eyes` usa a base e o render de `esfolado_olhos.yaml` não muda (comparar frames)
+- Desde 28/12/2026 `eyes` tem desenho próprio, em três passadas (forma, luz, imagem), para ficar realista; a pele e a luz saíram para `core/skin.py`, que as bocas também usam. `core/flesh.py` ficou só com o `ossicone`
 
 ### 1. [x] `mouths`: parede de bocas → `core/mouths.py`, `core/voice.py`, `examples/esfolado_bocas.yaml`
 Mesma parede, cada célula com lábios, dentes, língua e saliva.

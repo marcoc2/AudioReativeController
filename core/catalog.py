@@ -42,7 +42,7 @@ GENERATOR_CATEGORIES = ("Fractals", "Organic & particles", "Faces", "Patterns & 
 FX_CATEGORIES = ("Colour & light", "Time & trails", "Lens & distortion", "Matter", "Cuts", "Figures", "Tools")
 
 # numbers that set the work up rather than the look: not for the music to move
-SETUP_KEYS = {"seed", "supersample", "oversample", "resolution", "samples", "subframes", "rows"}
+SETUP_KEYS = {"seed", "supersample", "oversample", "resolution", "samples", "subframes", "rows", "variety"}
 
 # keys every layer has: the GUI sets them itself (the layer row, the timeline's blocks)
 COMMON_KEYS = {"source", "enabled", "blend", "opacity", "bars", "fade_in", "fade_out", "mask", "role",

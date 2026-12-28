@@ -1,4 +1,4 @@
-"""Flesh wall — the base the body effects (``eyes``, ``mouths``) are built on.
+"""Flesh wall — the first base of the body effects (``eyes`` and ``mouths`` are on ``core/skin`` now).
 
 A Voronoi tiling of the frame into patches of skin that meet in deep raw seams,
 shaded in linear light and mapped to sRGB through a filmic curve. This module

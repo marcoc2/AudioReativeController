@@ -34,6 +34,39 @@ def test_open_mouth_is_darker_inside():
     assert open_.mean() < shut.mean()          # the wall fills with dark mouths
 
 
+def test_the_jaw_opens_the_mouth_and_the_clench_bares_the_teeth():
+    s = _sys(960, 540)
+    dark = lambda im: (im.max(axis=2) < 40).mean()                                     # noqa: E731
+    shut, half, wide = [s.render(0.5, jaw=j) for j in (0.0, 0.5, 1.0)]
+    assert dark(half) > dark(shut) + 0.01 and dark(wide) > dark(shut) + 0.01           # (wide open, the tongue is lit)
+    moved = lambda im: (np.abs(im.astype(int) - shut).max(axis=2) > 40).mean()         # noqa: E731
+    assert moved(wide) > 1.2 * moved(half) > 0.02
+    bared = s.render(0.5, clench=1.0).astype(int)
+    new = np.abs(bared - shut).max(axis=2) > 40
+    teeth = lambda im: ((np.ptp(im, axis=2) < 50) & (im.max(axis=2) > 110))[new].mean()             # noqa: E731  (bright, hardly any colour)
+    assert teeth(bared) > teeth(shut.astype(int)) + 0.1
+
+
+def test_the_tint_reaches_the_lips_and_nothing_else():
+    s = _sys(960, 540)
+    rosy, bruised = s.render(0.5).astype(int), s.render(0.5, tint=1.0).astype(int)
+    changed = np.abs(rosy - bruised).max(axis=2) > 12
+    assert 0.01 < changed.mean() < 0.15
+    assert (bruised - rosy)[changed][:, 0].mean() < 0                                   # less red
+
+
+def test_eyes_and_mouths_share_one_skin():
+    """Both walls are lit by ``core/skin``: same tones, same knobs."""
+    _sys()
+    from core.eyes import EyesSystem
+    from core.mouths import MouthsSystem
+    e, m = EyesSystem(320, 180, rows=2, seed=1, supersample=1), MouthsSystem(320, 180, rows=2, seed=1, supersample=1)
+    for s in (e, m):
+        s.variety = 0.0
+    lit = [np.percentile(s.render(0.5).reshape(-1, 3), 75, axis=0) for s in (e, m)]     # skin the window falls on
+    assert np.abs(lit[0] - lit[1]).max() < 15
+
+
 def test_layer_follows_the_voice_and_the_hits(tmp_path):
     _sys()
     import soundfile as sf

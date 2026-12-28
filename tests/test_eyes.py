@@ -6,10 +6,10 @@ from core.rhythm import MidiNote
 from core.video.layers import EyesLayer, build_compositor
 
 
-def _sys(w=160, h=90):
+def _sys(w=160, h=90, rows=4):
     try:
         from core.eyes import EyesSystem
-        return EyesSystem(w, h, rows=4, seed=1, supersample=1)
+        return EyesSystem(w, h, rows=rows, seed=1, supersample=1)
     except Exception:
         pytest.skip("no GPU/moderngl context available")
 
@@ -21,9 +21,69 @@ def test_frame_shape_and_determinism():
     assert not np.array_equal(a, _sys().render(0.5, pupil=0.4, gaze=(0.8, 0.5)))    # the eyes moved
 
 
+def _blue(img):
+    """How much of the picture is a blue iris (skin, whites and lids never are)."""
+    r, b = img[..., 0].astype(int), img[..., 2].astype(int)
+    return float((b > r + 25).mean())
+
+
 def test_blink_closes_the_lids():
-    s = _sys()
-    assert not np.array_equal(s.render(0.5), s.render(0.5, blink=1.0))
+    s = _sys(320, 180)
+    seen = [_blue(s.render(0.5, blink=b, hue=0.6)) for b in (0.0, 0.5, 1.0)]
+    assert seen[0] > 0.01 and seen[0] > seen[1] > 5 * seen[2]
+
+
+def test_a_saccade_is_a_move_not_a_cut():
+    """``settle`` glides every eye from the place the saccade before gave it to the new one."""
+    s = _sys(320, 180)
+    before = s.render(0.5, saccade=1)
+    assert np.array_equal(before, s.render(0.5, saccade=2, settle=0.0))
+    after = s.render(0.5, saccade=2)
+    halfway = s.render(0.5, saccade=2, settle=0.5)
+    assert not np.array_equal(before, after)
+    assert not np.array_equal(halfway, before) and not np.array_equal(halfway, after)
+
+
+def test_the_chord_colours_the_iris_and_nothing_else():
+    s = _sys(320, 180)
+    amber, blue = s.render(0.5, hue=0.08), s.render(0.5, hue=0.6)
+    assert _blue(blue) > 0.01 and _blue(amber) < 0.1 * _blue(blue)
+    skin = np.abs(amber.astype(int) - blue).max(axis=2) < 3
+    assert skin.mean() > 0.8
+
+
+def test_the_wall_holds_still_between_frames():
+    """The shadows and the glow are dithered per pixel: the grain must not crawl with time."""
+    s = _sys(320, 180)
+    a, b = s.render(0.500).astype(int), s.render(0.517).astype(int)
+    assert (np.abs(a - b).max(axis=2) > 2).mean() < 0.05                # an eye or two in the middle of a blink
+
+
+def test_pores_are_relief_and_scatter_lets_red_light_through():
+    s = _sys(960, 540, rows=1.5)
+    skin = lambda im: im[..., 1].astype(float)                                        # noqa: E731
+    rough = lambda im: np.abs(np.diff(skin(im), axis=1)).mean()                        # noqa: E731
+    s.pores = 0.0
+    smooth = s.render(0.5)
+    s.pores = 1.0
+    real = s.render(0.5)
+    assert rough(real) > 1.15 * rough(smooth)
+    assert abs(real.mean() - smooth.mean()) < 6                                        # lit, not painted darker
+    s.scatter = 0.0
+    clay = s.render(0.5)
+    dark = clay.max(axis=2) < 90                                                       # the shadows are where it glows
+    red = lambda im: (im[..., 0].astype(float) - im[..., 2])[dark].mean()              # noqa: E731
+    assert red(real) > red(clay) + 4
+
+
+def test_variety_gives_the_wall_many_skins():
+    s = _sys(320, 180)
+    light = s.render(0.5)
+    s.variety = 0.0
+    same = s.render(0.5)
+    s.variety = 1.0
+    many = s.render(0.5)
+    assert many.mean() < light.mean() < same.mean()
 
 
 def test_layer_saccades_on_the_hit_and_is_registered():

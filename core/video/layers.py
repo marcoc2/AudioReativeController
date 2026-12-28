@@ -982,25 +982,28 @@ class FlameLayer:
 
 
 class EyesLayer:
-    """A Voronoi wall of eyeballs (``core/eyes``, GPU) that follows a gaze.
+    """A Voronoi wall of eyes in patches of skin (``core/eyes``, GPU) that follows a gaze.
 
         - source: eyes
           rows: 5                # eyes down the height (about 9 across at 16:9)
           seed: 3
           supersample: 2
+          variety: 0.45          # whose skins: 0 all the same light one, 1 all the skins there are
           depth: 0.9             # how far in front of the wall the gaze point floats (bigger = eyes look straighter)
           hue: 0.55              # iris colour (0..1 round the wheel); a ``harmony:`` block lets the chord choose it,
           iris_hues: [0.08, 0.6] # ... mapped onto real iris colours: amber -> green -> blue
           pupil_from: texture.loudness   # what dilates the pupils (0..1): a feature or any knob
           wander: 0.15           # how far the gaze drifts on its own (frame height units)
+          pores: 1.0             # how deep the skin's pores and creases are (0 smooth, 1 as skin, 3 rough)
+          scatter: 1.0           # how far light travels inside the skin (0 clay, 1 flesh, 3 wax)
           light: 1.0             # how lit the wall is
           hits:                  # gestures: saccade (gaze jumps) | dilate | blink
             - {track: snare, gesture: saccade}
             - {track: kick, gesture: dilate, envelope: 0.25}
             - {track: lead, gesture: blink, envelope: 0.20}
 
-    depth, hue, pupil_from, wander and light are knobs (``_knob``): a number, or something in the
-    music that moves them; rows, seed and supersample are fixed (the wall is laid out once).
+    depth, hue, pupil_from, wander, pores, scatter and light are knobs (``_knob``): a number, or something in the
+    music that moves them; rows, seed, variety and supersample are fixed (the wall is laid out once).
     """
 
     GESTURES = ("saccade", "dilate", "blink")
@@ -1011,7 +1014,8 @@ class EyesLayer:
         self.fps = fps
         self.features_at = features_at
         self.sys = EyesSystem(width, height, rows=float(spec.get("rows", 5)), seed=int(spec.get("seed", 0)),
-                              supersample=int(spec.get("supersample", 2)))   # depth: a knob, each frame
+                              supersample=int(spec.get("supersample", 2)),   # depth: a knob, each frame
+                              variety=float(spec.get("variety", 0.45)))
         self.aspect = width / height
         knob = lambda key, default: _music_knob(key, spec.get(key, default), notes, features_at,  # noqa: E731
                                                 onset_loader, grid)
@@ -1021,6 +1025,8 @@ class EyesLayer:
         self._wander = knob("wander", 0.15)
         self._depth = knob("depth", 0.9)
         self._light = knob("light", 1.0)
+        self._pores = knob("pores", 1.0)
+        self._scatter = knob("scatter", 1.0)
         self._hue = knob("hue", 0.55)
         self._rng = np.random.default_rng(int(spec.get("seed", 0)))
         hspec = spec.get("harmony")
@@ -1077,7 +1083,10 @@ class EyesLayer:
             target_hue = lo + (hi - lo) * VeilsLayer.hue_of_root(self._chords[i].pitch)
             self.hue += (target_hue - self.hue) * (1 - math.exp(-dt / 1.2))
         self.sys.depth = float(self._depth(t))
-        return self.sys.render(t, gaze=tuple(self._gaze), saccade=n_sacc,
+        self.sys.pores, self.sys.scatter = float(self._pores(t)), float(self._scatter(t))
+        # an eye does not teleport: it gets to its own new place in 60 ms, as the shared gaze does
+        settle = min(1.0, (t - self._saccades[n_sacc - 1]) / 0.06) if n_sacc else 1.0
+        return self.sys.render(t, gaze=tuple(self._gaze), saccade=n_sacc, settle=settle,
                                pupil=min(1.0, 0.15 + 0.5 * pupil + 0.6 * dilate), blink=blink, hue=self.hue,
                                light=float(self._light(t)))
 
@@ -1094,14 +1103,17 @@ class MouthsLayer:
                                  # spreads the lips ("i") or rounds them ("u"); see core/voice
           jaw_from: stems.vocals # without ``voice:``, what opens the mouths (0..1): a feature or any knob
           tint: 0.0              # how bruised the lips are (0..1); a ``harmony:`` block lets the chord choose it
+          variety: 0.45          # whose skins: 0 all the same light one, 1 all the skins there are
+          pores: 1.0             # how deep the skin's pores and creases are (0 smooth, 1 as skin, 3 rough)
+          scatter: 1.0           # how far light travels inside the skin (0 clay, 1 flesh, 3 wax)
           light: 1.0             # how lit the wall is
           harmony: {score: input/song/sheetsage, snap: auto}   # the chord bruises the lips
           hits:                  # gestures: clench (teeth bared) | tremble | gasp (jaw drops)
             - {track: snare, gesture: clench, envelope: 0.2}
             - {track: kick, gesture: tremble, envelope: 0.15}
 
-    jaw_from, tint and light are knobs (``_knob``): a number, or something in the music that
-    moves them; rows, seed and supersample are fixed (the wall is laid out once).
+    jaw_from, tint, pores, scatter and light are knobs (``_knob``): a number, or something in the
+    music that moves them; rows, seed, variety and supersample are fixed (the wall is laid out once).
     """
 
     GESTURES = ("clench", "tremble", "gasp")
@@ -1112,7 +1124,7 @@ class MouthsLayer:
         self.fps = fps
         self.features_at = features_at
         self.sys = MouthsSystem(width, height, rows=float(spec.get("rows", 5)), seed=int(spec.get("seed", 0)),
-                                supersample=int(spec.get("supersample", 2)))
+                                supersample=int(spec.get("supersample", 2)), variety=float(spec.get("variety", 0.45)))
         self._voice = None
         if spec.get("voice"):
             from core.voice import read_voice
@@ -1121,6 +1133,8 @@ class MouthsLayer:
                                                 onset_loader, grid)
         self._jaw_from = knob("jaw_from", "stems.vocals")
         self._tint = knob("tint", 0.0)
+        self._pores = knob("pores", 1.0)
+        self._scatter = knob("scatter", 1.0)
         self._light = knob("light", 1.0)
         hspec = spec.get("harmony")
         self._chords = _layer_events(hspec, notes, onset_loader, grid) if hspec else []
@@ -1171,6 +1185,7 @@ class MouthsLayer:
         if i >= 0:                                                        # the chord chooses it
             target = VeilsLayer.hue_of_root(self._chords[i].pitch)
             self.tint += (target - self.tint) * (1 - math.exp(-dt / 1.2))
+        self.sys.pores, self.sys.scatter = float(self._pores(t)), float(self._scatter(t))
         return self.sys.render(t, jaw=max(jaw, 0.9 * gasp), spread=spread * (1.0 - gasp), clench=clench,
                                tremble=tremble, tint=self.tint, light=float(self._light(t)))
 

@@ -1,0 +1,32 @@
+# Uni (Dilacerante), the wall of mouths (source: mouths) alone, full frame, the companion of uni_eyes. They all sing the
+# song: how loud the voice is and the vowel it sings drop the jaw, spread the lips or round them. A snare bares the teeth,
+# a kick makes the lips quiver, a crash throws every mouth open. The chord goes from rosy to bruised lips. The strip at the
+# bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_mouths.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_mouths.mp4
+video:
+  layers:
+    - source: mouths
+      rows: 5
+      seed: 3
+      supersample: 2
+      variety: 0.8
+      voice: input/uni/dilacerante-001-voices.mp3
+      harmony: &score {score: input/uni/harmony, snap: "off"}
+      hits:
+        - {track: drums (arc), notes: [38], gesture: clench, envelope: 0.25}
+        - {track: drums (arc), notes: [36], gesture: tremble, envelope: 0.2}
+        - {track: drums (arc), notes: [49], gesture: gasp, envelope: 0.45}
+    - source: meters
+      title: Mouths
+      subtitle: they sing the voice, a snare bares the teeth
+      lanes:
+        - {label: voice -> the jaw, knob: {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}, range: [0, 1]}
+        - {label: snare -> teeth, knob: {hits: {track: drums (arc), notes: [38]}, envelope: 0.25}, range: [0, 1]}
+        - {label: kick -> lips quiver, knob: {hits: {track: drums (arc), notes: [36]}, envelope: 0.2}, range: [0, 1]}
+        - {label: crash -> all open, knob: {hits: {track: drums (arc), notes: [49]}, envelope: 0.45}, range: [0, 1]}
+        - {label: chord -> lip colour, chords: *score}
