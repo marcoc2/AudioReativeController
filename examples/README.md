@@ -116,6 +116,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `uni_glyph_ticker` | Uni: moldura de pôster em letras geométricas sobre as capas; o texto anda uma letra por tempo, os acordes descem do outro lado, a levada sai em binário e o QR pode ser lido |
 | `uni_ink` | Uni: tinta na água, um fluido simulado; cada instrumento solta a sua tinta de um lado, com a cor da nota; o bumbo é uma gota preta que empurra o resto e a caixa corta com água limpa |
 | `uni_murmuration` | Uni: revoada de estorninhos ao entardecer; a nuvem sobe e desce com a voz, o bumbo é uma onda escura que corre pelo bando, a caixa é um falcão que o parte, e o céu tem as cores do acorde |
+| `uni_led_stage` | Uni: um palco de telas de LED visto da plateia; a luz sobe as 16 telas uma vez por compasso e a bateria as acende; lasers no bumbo, feixes brancos na caixa, jatos de fumaça no crash; o desenho tem as cores do acorde. Com as duas capivaras tocando nele: `scenes/uni_capivaras_led_stage.yaml` |
 | `me_diz_chord_molecule` | O acorde do órgão como molécula: cada nota é um átomo, cada intervalo é um bastão com a cor do seu tipo; ao trocar de acorde, as ligações se partem e a molécula antiga fica à deriva no fundo; o bumbo corre como luz da fundamental pelas ligações, a caixa troca preto e branco (começa em 48,564 s, onde o órgão toca) |
 
 Opções de clipe usadas nessas cenas:

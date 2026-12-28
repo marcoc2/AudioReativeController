@@ -1,0 +1,50 @@
+# Uni (Dilacerante), the LED stage (shaders/shadertoy/led_stage_arc.glsl) alone, full frame: a club's stage seen from
+# the crowd, one drawing cut up over dozens of LED screens. The screens are the bar: sixteen steps that climb from the booth to the
+# ceiling. The light goes up them in time, and a screen whose step has a hit flashes: a kick in the chord's colour,
+# a snare white, a hat round its edge. A kick also opens the lasers and makes the crowd jump, a snare lights white beams, a crash
+# blows smoke jets. Voice: the eyes open; guitar: towers and wings; bass: the rings on the booth; organ: the haze. The
+# drawing has the chord's colours and changes every 4 bars, the camera every 2. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_led_stage.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_led_stage.mp4
+video:
+  layers:                           # no clips: the stage makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/led_stage_arc.glsl
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_steps: {groove: &kicks {track: drums (arc), notes: [36]}, part: steps}
+        u_kicks: {groove: *kicks}
+        u_snares: {groove: &snares {track: drums (arc), notes: [38]}}
+        u_hats: {groove: &hats {track: drums (arc), notes: [42]}}
+        u_kicks_was: {groove: *kicks, ago: 1}
+        u_snares_was: {groove: *snares, ago: 1}
+        u_hats_was: {groove: *hats, ago: 1}
+        u_kick_t: {since: *kicks}
+        u_kick_n: {count: *kicks, per: song}
+        u_snare_t: {since: *snares}
+        u_hat_t: {since: *hats}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
+        u_voice: &sung {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+        u_play: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_bass: &bass {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+        u_haze: &organ {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}
+        u_phrase: 4
+        u_cut: 2
+        u_high: 0.42
+    - source: meters
+      title: LED stage
+      subtitle: the light climbs the screens once a bar, and the drums light them
+      lanes:
+        - {label: kick -> screens in colour & lasers, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> screens white & beams, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
+        - {label: hat -> screens' edges & lamps, knob: {hits: *hats, envelope: 0.18}, range: [0, 1]}
+        - {label: chord -> the drawing's colours, chords: *score}
+        - {label: "voice -> the eyes", knob: *sung, range: [0, 1]}
+        - {label: "guitar -> towers & wings", knob: *guitar, range: [0, 1]}
+        - {label: "bass -> rings on the booth", knob: *bass, range: [0, 1]}

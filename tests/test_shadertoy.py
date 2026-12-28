@@ -1158,3 +1158,65 @@ def test_the_cubes_write_the_chord_before_it_sounds():
     low, high = (np.abs(run(u_chord=a, u_level1=1.0, u_note1=n) - word).sum((1, 2)) for n in (50.0, 76.0))
     assert (low * np.arange(size)).sum() / low.sum() > (high * np.arange(size)).sum() / high.sum() + 40
     assert all(diff(run(u_chord=a, **{k: 0.9}), word) > 0.5 for k in ("u_level2", "u_organ", "u_guitar"))
+
+
+def test_the_led_stage_runs_the_bar_s_drums_up_its_screens():
+    from core.shadertoy import uniforms_of
+    from core.video.layers import pack_chord
+    path, w, h = "shaders/shadertoy/led_stage_arc.glsl", 216, 216
+    shader = load(path)
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    toy = _toy(shader["image"], size=(w, h), extra=tuple(knobs), channels={"image": {0: "frame"}})
+    quiet = {k: 0.0 for k in ("u_kicks", "u_snares", "u_hats", "u_kicks_was", "u_snares_was", "u_hats_was", "u_haze", "u_cut")}
+    base = dict(quiet, u_kick_t=9.0, u_snare_t=9.0, u_hat_t=9.0, u_crash_t=9.0, u_chord=pack_chord([48, 52, 55]))
+    shot = lambda frame=None, **kw: toy.render(1.0, frame=frame, **{**knobs, **base, **kw}).astype(int)      # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    at = lambda s: 8.0 + (s + 0.15) / 16.0                                # noqa: E731   just into a step
+
+    def where(a, b):                                                     # how far up the frame (0 the bottom) b differs from a
+        d = np.abs(a - b).sum(axis=2)
+        return 1.0 - (d * np.arange(h)[:, None]).sum() / d.sum() / h
+    # a kick on a step lights that step's screens, higher the later in the bar, and nothing before its time
+    lit = [where(shot(u_bar=at(s)), shot(u_bar=at(s), u_kicks=float(1 << s))) for s in (0, 3, 5, 14)]
+    assert lit == sorted(lit) and lit[-1] > lit[0] + 0.3
+    assert diff(shot(u_bar=at(5)), shot(u_bar=at(5), u_kicks=float(1 << 6))) < 1e-6
+    # the bar before's last screens go on fading over the barline
+    assert diff(shot(u_bar=at(0)), shot(u_bar=at(0), u_kicks_was=float(1 << 14))) > 0.2
+    # a kick in the root's colour (C: red), a snare white, a hat only round the edge
+    rest = shot(u_bar=at(8))
+    kick, snare, hat = (shot(u_bar=at(8), **{k: 256.0}) for k in ("u_kicks", "u_snares", "u_hats"))
+    gain = lambda img: (img - rest)[np.abs(img - rest).sum(axis=2) > 60].mean(axis=0)           # noqa: E731
+    assert gain(kick)[0] > gain(kick)[1:].max() + 40
+    assert np.ptp(gain(snare)) < 0.5 * gain(snare).max()
+    area = lambda img: (np.abs(img - rest).sum(axis=2) > 60).sum()        # noqa: E731
+    assert 0 < area(hat) < 0.6 * area(snare)
+    assert diff(shot(u_steps=12.0, u_bar=8.0 + 6.1 / 12.0, u_kicks=64.0), shot(u_steps=12.0, u_bar=8.0 + 6.1 / 12.0)) > 0.3     # 3/4
+    # the hits also act on the whole hall, at once
+    for knob, much in (("u_kick_t", 2.0), ("u_snare_t", 2.0), ("u_hat_t", 0.4), ("u_crash_t", 3.0)):
+        assert diff(shot(u_bar=at(2), **{knob: 0.05}), shot(u_bar=at(2))) > much, knob
+    # voice, guitar, bass and organ each have their own light
+    for knob in ("u_voice", "u_play", "u_bass", "u_haze"):
+        assert shot(u_bar=at(2), **{knob: 1.0}).mean() > shot(u_bar=at(2), **{knob: 0.0}).mean() + 0.3, knob
+    assert diff(shot(u_bar=9.99, u_cut=2.0), shot(u_bar=10.01, u_cut=2.0)) > 8          # another camera
+    assert diff(shot(u_bar=at(2)), shot(u_bar=at(2), u_chord=pack_chord([50, 54, 57]))) > 3
+    green = np.zeros((h, w, 3), np.uint8)
+    green[..., 1] = 255                                                   # a clip on the screens
+    out = shot(frame=green, u_bar=at(2), u_video=1.0) - shot(u_bar=at(2))
+    assert out[..., 1].mean() > out[..., 0].mean() + 5
+
+
+def test_the_led_stage_puts_light_and_crowd_before_the_band():
+    from core.shadertoy import uniforms_of
+    path, w, h = "shaders/shadertoy/led_stage_arc.glsl", 180, 320
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    toy = _toy(load(path)["image"], size=(w, h), extra=tuple(knobs), channels={"image": {0: "frame"}})
+    below = np.full((h, w, 3), 90, np.uint8)
+    shot = lambda **kw: toy.render(1.0, frame=below, **{**knobs, "u_band": 2.0, "u_lens": 28.0, "u_kick_t": 9.0,        # noqa: E731
+                                                       "u_snare_t": 9.0, "u_crash_t": 9.0, **kw}).astype(int)
+    calm = shot()
+    assert np.abs(calm[: h // 2] - 90).max() <= 2                         # nothing happening: the band shows as it is
+    assert calm[-20:].mean() < 30                                         # the crowd covers the bottom
+    assert (shot(u_kick_t=0.1) - calm).max() > 60                         # lasers
+    assert (shot(u_snare_t=0.02) - calm).max() > 60                       # beams
+    assert np.abs(shot(u_crash_t=0.4) - calm).mean() > 2                  # smoke
