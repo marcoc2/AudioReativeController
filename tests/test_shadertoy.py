@@ -793,6 +793,48 @@ def test_the_cathedral_is_shaped_by_the_mouth_and_remembers_what_was_sung():
     assert diff(run(u_bass=1.0), rest) > 0.5
 
 
+def test_the_squiggles_are_the_tunes_they_sang():
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/squiggles_arc", 220
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    sh = load(path)
+
+    def run(before=None, frames=70, at_end=None, **now):                  # ``before`` until a beat ago
+        toy = _toy(sh["image"], size=(size, size), buffers={b: sh.get(b) for b in BUFFERS}, common=sh["common"],
+                   channels=sh["channels"], extra=tuple(knobs))
+        for i in range(frames):
+            kw = {**knobs, "u_chord": pack_chord([48, 52, 55]), "u_bar": 4 + i / 60, "u_lens": 0.0, **now}
+            if before and i < frames - 15:
+                kw.update(before)
+            if at_end and i >= frames - 4:
+                kw.update({k: (i - frames + 4) / 30 for k in at_end})
+            out = toy.render(i / 30, 1 / 30, **kw)
+        return out.astype(int)
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    rest = run()
+    assert rest.std() > 15 and np.array_equal(rest, run())
+
+    def eyes(img, x=(0.35, 0.62)):                                        # the white of the front one's eyes
+        cut = img[:, int(size * x[0]):int(size * x[1])].min(axis=2) > 225
+        return np.nonzero(cut)[0]
+    low, high = eyes(run(u_note1=55.0)), eyes(run(u_note1=66.0))
+    assert len(low) > 10 and len(high) > 10 and high.mean() < low.mean() - 15     # a higher note, a higher head
+    assert len(eyes(run(u_level1=0.0))) < 0.2 * len(eyes(rest))                   # it sings no more: asleep
+    # its colour is its note, and what it sang before trails behind
+    assert diff(run(u_note1=61.0), rest) > 1 and diff(run(before=dict(u_note1=67.0)), rest) > 1
+    assert diff(run(before=dict(u_level1=0.0)), rest) > 0.5
+    for name, other in (("u_note2", 45.0), ("u_level3", 1.0), ("u_mouth1", 1.0), ("u_flinch", 1.0), ("u_play", 0.0)):
+        assert diff(run(**{name: other}), rest) > (0.02 if name == "u_mouth1" else 0.05), name
+    assert diff(run(u_chord=pack_chord([50, 54, 57])), rest) > 0.3
+    blink = run(at_end=["u_snare_t"])
+    assert len(eyes(blink, (0, 1))) < 0.5 * len(eyes(rest, (0, 1)))
+    assert run(at_end=["u_kick_t"]).mean() > rest.mean() + 2 and run(u_crash=1.0).mean() > rest.mean() + 5
+    assert diff(run(before=dict(u_hat_t=0.0)), rest) > 0.1               # a ring down the body
+    assert diff(run(u_lens=1.0), rest) > 0.3
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})
