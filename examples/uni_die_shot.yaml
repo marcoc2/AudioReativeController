@@ -1,0 +1,53 @@
+# Uni (Dilacerante), the chip that plays (shaders/shadertoy/die_shot_arc) alone, full frame: a flight down
+# a tunnel rolled out of a microchip. Twelve tracks run along the wall, one a note, set round it and coloured as
+# the clock of the other Uni scenes (C# on top). A note sends a current down its track that runs away
+# from us for as long as it lasts: in the middle of the track the voice (read from its stem, core/pitch.py), on the wide
+# pair beside it the bass (from its stem too), on the thin pair the riff (the MIDI's melody, from bar 29), on the outer
+# wires the chord, as loud as the guitar. In front, a register of sixteen steps holds the bar's kicks, snares
+# and hats and lights them as they are played. The sheets of circuit behind are the chord's colours; the
+# organ lights half of them, the percussion their lamps. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_die_shot.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_die_shot.mp4
+video:
+  layers:                           # no clips: the chip makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/die_shot_arc
+      uniforms:
+        u_note1: &sung {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+        u_level1: {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+        u_note2: &bass {tune: input/uni/dilacerante-003-bass.mp3, part: note, low: 24, high: 48}
+        u_level2: {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+        u_note3: {voice: {track: 1}, k: 0, part: pitch}          # the track with no name
+        u_level3: {voice: {track: 1}, k: 0, part: level, release: 0.08}
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_play: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_key: 1                    # C#
+        u_steps: {groove: &kicks {track: drums (arc), notes: [36]}, part: steps}
+        u_kicks: {groove: *kicks}
+        u_snares: {groove: &snares {track: drums (arc), notes: [38]}}
+        u_hats: {groove: &hats {track: drums (arc), notes: [42]}}
+        u_kick_t: {since: *kicks}
+        u_snare_t: {since: *snares}
+        u_hat_t: {since: *hats}
+        u_hat_n: {count: *hats, per: song}
+        u_crash: {hits: {track: drums (arc), notes: [49]}, envelope: 1.2}
+        u_glow: {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}
+        u_busy: &shaken {feature: level, audio: input/uni/dilacerante-006-percussion.mp3, attack: 0.01, release: 0.12, gain: 2.5, clip: [0, 1]}
+        u_bar: {bar: {steady: true}}
+        u_beats: 4
+        u_high: 0.42
+    - source: meters
+      title: The chip that plays
+      subtitle: a track for each note · in front, the bar's drums
+      lanes:
+        - {label: "voice -> middle track", knob: *sung, range: [47, 66]}
+        - {label: "bass -> wide tracks", knob: *bass, range: [28, 48]}
+        - {label: chord -> outer wires & sheets, chords: *score}
+        - {label: kick -> first row & walls, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> second row & white ring, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
+        - {label: hat -> third row & lamps, knob: {hits: *hats, envelope: 0.18}, range: [0, 1]}
+        - {label: guitar -> chord's current, knob: *guitar, range: [0, 1]}

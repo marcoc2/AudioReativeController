@@ -835,6 +835,51 @@ def test_the_squiggles_are_the_tunes_they_sang():
     assert diff(run(u_lens=1.0), rest) > 0.3
 
 
+def test_the_chip_sends_each_note_down_its_own_track():
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/die_shot_arc", 220
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    sh = load(path)
+
+    def run(before=None, frames=60, at_end=None, **now):                  # two bars; ``before`` until a beat ago
+        toy = _toy(sh["image"], size=(size, size), buffers={b: sh.get(b) for b in BUFFERS}, common=sh["common"],
+                   channels=sh["channels"], extra=tuple(knobs))
+        for i in range(frames):
+            kw = {**knobs, "u_chord": pack_chord([48, 52, 55]), "u_bar": 8 + (i - frames) / 60, "u_lens": 0.0,
+                  "u_level1": 0.0, "u_level2": 0.0, "u_play": 0.0, **now}
+            if before and i < frames - 15:
+                kw.update(before)
+            if at_end and i >= frames - 4:
+                kw.update({k: (i - frames + 4) / 30 for k in at_end})
+            out = toy.render(i / 30, 1 / 30, **kw)
+        return out.astype(int)
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    rest = run()
+    assert rest.std() > 15 and np.array_equal(rest, run())
+
+    def hour(img):                                                        # where round the wall it got brighter, in hours
+        ys, xs = np.mgrid[:size, :size]
+        x, y = xs - size / 2 + 0.5, size / 2 - 0.5 - ys
+        ring = (np.hypot(x, y) > 0.12 * size) & (np.hypot(x, y) < 0.33 * size)
+        w = np.clip(img.max(axis=2) - rest.max(axis=2), 0, None) * ring
+        return (np.degrees(np.arctan2((w * x).sum(), (w * y).sum())) / 30) % 12
+    for part in ("1", "2", "3"):                                          # C on top, G at one o'clock, F at eleven, A at three
+        for note, at in ((60, 0), (67, 1), (65, 11), (69, 3)):
+            off = abs(hour(run(**{f"u_note{part}": float(note), f"u_level{part}": 1.0})) - at)
+            assert min(off, 12 - off) < 0.9, (part, note)
+    # what was played before is still on its way; the chord has its wires, and gives the sheets their colours
+    assert diff(run(before=dict(u_level1=1.0)), rest) > 0.1 and diff(run(u_play=1.0), rest) > 0.5
+    assert diff(run(u_chord=pack_chord([50, 54, 57])), rest) > 3
+    for name, other in (("u_kicks", 0.0), ("u_snares", 0.0), ("u_hats", 0.0), ("u_steps", 12.0), ("u_glow", 1.0), ("u_busy", 1.0)):
+        assert diff(run(**{name: other}), rest) > 0.1, name
+    for drum in ("u_kick_t", "u_snare_t", "u_hat_t"):
+        assert run(at_end=[drum]).mean() > rest.mean() + 0.3, drum
+    assert diff(run(at_end=["u_hat_t"], u_hat_n=5.0), run(at_end=["u_hat_t"])) > 0.1        # other lamps
+    assert run(u_crash=1.0).mean() > rest.mean() + 8 and diff(run(u_lens=1.0), rest) > 0.3
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})
