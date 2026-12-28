@@ -194,7 +194,22 @@ out vec4 o_colour;
 uniform sampler2D u_light;
 uniform vec2 u_size;
 uniform int u_ss;
-uniform float u_bloom;
+uniform float u_bloom, u_edge;
+
+// the lens at the top and the bottom of the picture: out of focus, and red and blue apart
+vec3 smeared(vec2 uv, float much) {
+    vec3 c = vec3(0.0), all = vec3(0.0);
+    float lod = log2(max(0.0018 * much * u_size.y * float(u_ss), 1.0)), out_ = sign(uv.y - 0.5);
+    for (int i = 0; i < 24; i++) {
+        float a = 2.39996 * float(i), r = sqrt((float(i) + 0.5) / 24.0), l = (float(i) + 0.5) / 24.0;
+        vec2 d = vec2(cos(a) * u_size.y / u_size.x, sin(a)) * r * 0.005 * much + vec2(0.0, out_ * (l - 0.5) * 0.012 * much);
+        vec3 w = max(1.0 - abs(l - vec3(0.85, 0.5, 0.15)) * 2.6, 0.0), s = textureLod(u_light, uv + d, lod).rgb;
+        c += w * s / (1.0 + 0.25 * max(s.r, max(s.g, s.b)));
+        all += w;
+    }
+    return c / all;
+}
+
 void main() {
     vec2 at = vec2(gl_FragCoord.x, u_size.y - gl_FragCoord.y), uv = at / u_size;           // numpy's rows
     vec3 c = vec3(0.0), glow = vec3(0.0);
@@ -204,6 +219,10 @@ void main() {
         c += s / (1.0 + 0.25 * max(s.r, max(s.g, s.b)));                 // each sample on film: edges stay smooth
     }
     c /= float(u_ss * u_ss);
+    if (u_edge > 0.0) {
+        float much = u_edge * smoothstep(0.32, 0.50, abs(uv.y - 0.5));
+        if (much > 0.02) c = mix(c, smeared(uv, much), smoothstep(0.02, 0.15, much));
+    }
     float top = log2(u_size.y * float(u_ss) / 960.0), w = 0.0;
     for (int k = 2; k < 8; k++) {
         vec2 e = exp2(float(k) + top) / (u_size * float(u_ss));
@@ -255,8 +274,9 @@ class Traced:
         self._normals.write(four(normals))
         self._boxes.write(tree.tobytes())
 
-    def draw(self, values: dict, bloom: float) -> np.ndarray:
-        """Trace with these uniforms and develop: uint8 H x W x 3 (call it inside ``with self.ctx``)."""
+    def draw(self, values: dict, bloom: float, edge: float = 0.0) -> np.ndarray:
+        """Trace with these uniforms and develop: uint8 H x W x 3 (call it inside ``with self.ctx``).
+        ``edge``: how far the lens blurs the top and the bottom, and parts their colours."""
         size = (float(self.W * self.ss), float(self.H * self.ss))
         for name, v in dict(values, u_size=size, u_boxes=0, u_points=1, u_normals=2, u_film=3).items():
             if name in self._trace:
@@ -268,7 +288,7 @@ class Traced:
         self._light.build_mipmaps()
         self._out.use()
         self._light.use(0)
-        for name, v in dict(u_light=0, u_size=(float(self.W), float(self.H)), u_ss=self.ss, u_bloom=bloom).items():
+        for name, v in dict(u_light=0, u_size=(float(self.W), float(self.H)), u_ss=self.ss, u_bloom=bloom, u_edge=edge).items():
             self._develop[name].value = v
         self._vaos[1].render(self._mgl.TRIANGLE_STRIP)
         data = self._out.read(components=3, alignment=1)

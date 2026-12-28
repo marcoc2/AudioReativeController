@@ -63,6 +63,7 @@ NATIVE = {
     "mud":         ("core.video.mud", "MudLayer", "Organic & particles", ()),
     "refracta":    ("core.video.refracta", "RefractaLayer", "Colour", ()),
     "jellyfish":   ("core.video.jellyfish", "JellyfishLayer", "Organic & particles", ()),
+    "spinor":      ("core.video.spinor", "SpinorLayer", "Colour", ()),
     "ferrofluid":  ("core.video.layers", "FerrofluidLayer", "Organic & particles", ()),
     "sam_cutout":  ("core.video.sam_cutout", "SamCutout", "Figures", ()),
     "eyes":        ("core.video.layers", "EyesLayer", "Faces", ()),

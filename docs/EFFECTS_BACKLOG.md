@@ -120,6 +120,9 @@ Pedido do Marco (28/12/2026): a casca é o vidro da `refracta`, e ela pulsa semp
 ### 6d. [x] `hex_city_arc`: cidade hexagonal de neon → `shaders/shadertoy/hex_city_arc/`, `examples/uni_hex_city.yaml` (Uni)
 Pedido do Marco (28/12/2026), a partir de um reel do uon.visuals. O raio vai de coluna em coluna e cruza os tubos em ordem, então cada quina é uma linha exata. As dobras são deformações do espaço que valem o plano em 0 (inversão para a esfera, enrolar para o túnel, espelho para o teto), por isso uma vira a outra sem corte.
 
+### 6e. [x] `spinor`: núcleo que gira preso por seis cabos de vidro → `core/spinor.py`, `core/video/spinor.py`, `examples/uni_spinor.yaml` (Uni)
+Pedido do Marco (28/12/2026), a partir de um reel do uon.visuals. Sem física: o espaço em volta do núcleo é uma cebola de cascas, cada uma girada inteira por uma fórmula exata (truque do cinto), então os cabos nunca se tocam e tudo fecha em 720°. O vidro é o de `core/glass.py`, com refração calculada dentro de cada anel e as luzes compridas abertas em arco-íris. O que cada instrumento toca sai pelo cabo dele, um anel por semicolcheia.
+
 ### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
 Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.

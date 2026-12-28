@@ -1,0 +1,45 @@
+# Uni (Dilacerante), the spinor (core/video/spinor.py) alone, full frame: a white core that turns for ever, held by six
+# cables of dark iridescent glass. After one turn they are wound the other way, after the second as they were: four bars.
+# Each cable plays an instrument: its light leaves the core and goes out a ring every sixteenth note, so a cable shows the
+# bar that has just been played. A kick swells the rings from the core out, a snare makes the core flare, a hat is a spark
+# on a ring's edge (the bar, left to right), a crash opens the iridescence. The voice is also how bright the core is, and
+# the chord the colours. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_spinor.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_spinor.mp4
+video:
+  layers:                           # no clips: the cables make the whole picture
+    - source: spinor
+      round: 4
+      cables:
+        - &sung {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}                      # up
+        - &bass {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}                        # down
+        - &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        - &organ {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.02, release: 0.2, gain: 6.0, clip: [0, 1]}
+        - &skins {hits: {track: drums (arc), notes: [36, 38]}, envelope: 0.12}
+        - &hats {hits: {track: drums (arc), notes: [42, 49]}, envelope: 0.10}
+      parts: [note, root, third, fifth, white, white]
+      wave: &kicks {track: drums (arc), notes: [36]}
+      flash: &snares {track: drums (arc), notes: [38]}
+      glint: {track: drums (arc), notes: [42]}
+      burst: {track: drums (arc), notes: [49]}
+      note: &tune {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+      level: *sung
+      harmony: &score {score: input/uni/harmony, snap: "off"}
+      key: 1                        # C#
+      place: 0.65                   # above the strip
+      floor: 0.35
+    - source: meters
+      title: Spinor
+      subtitle: two turns of the core, and it is as it was
+      lanes:
+        - {label: "voice -> the cable above, and the core", knob: *sung, range: [0, 1]}
+        - {label: "bass -> the cable below", knob: *bass, range: [0, 1]}
+        - {label: "guitar -> the cable at the near right", knob: *guitar, range: [0, 1]}
+        - {label: "organ -> the cable at the far left", knob: *organ, range: [0, 1]}
+        - {label: chord -> the colours, chords: *score}
+        - {label: kick -> the rings swell, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> the core flares, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
