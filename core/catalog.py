@@ -108,7 +108,7 @@ SHADER_CATEGORIES = {
     "diamond_dust": "Patterns & tunnels", "diamond_dust_arc": "Patterns & tunnels",
     "bloom_arc": "Colour & light",
     "marbles_arc": "Organic & particles", "chord_molecule_arc": "Organic & particles", "metaballs_arc": "Organic & particles", "ising_domains_arc": "Organic & particles", "comb_marbling_arc": "Organic & particles",
-    "vocal_cathedral_arc": "Stage", "die_shot_arc": "Stage", "doyle_spiral_arc": "Fractals", "fractal_ribbons_arc": "Fractals", "squiggles_arc": "Faces",
+    "vocal_cathedral_arc": "Stage", "die_shot_arc": "Stage", "strings_arc": "Stage", "doyle_spiral_arc": "Fractals", "fractal_ribbons_arc": "Fractals", "squiggles_arc": "Faces",
     "fluxo_cromatico_arc": "Time & trails", "milkdrop_arc": "Time & trails",
     "arc_lente_kick": "Lens & distortion", "droste_arc": "Lens & distortion",
     "hiperbolico_arc": "Lens & distortion", "domain_warp_arc": "Lens & distortion",

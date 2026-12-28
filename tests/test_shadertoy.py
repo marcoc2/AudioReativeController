@@ -1021,6 +1021,58 @@ def test_the_comb_marbling_keeps_every_stroke():
     assert diff(combed, plain) > 4
 
 
+def test_the_strings_move_as_they_are_played():
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/strings_arc", 360
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    sh = load(path)
+    still = dict(u_level1=0.0, u_level2=0.0, u_level3=0.0, u_chord=0.0, u_guitar=0.0, u_organ=0.0, u_lens=0.0,
+                 u_kick_t=9.0, u_snare_t=9.0, u_hat_t=9.0, u_crash_t=9.0, u_strum_t=9.0, u_bass_t=9.0)
+
+    def run(frames=20, start=4.0, clocks=(), early=None, notes=None, **now):
+        toy = _toy(sh["image"], size=(size, size), buffers={b: sh.get(b) for b in BUFFERS}, common=sh["common"],
+                   channels=sh["channels"], extra=tuple(knobs))
+        for i in range(frames):
+            kw = {**knobs, **still, "u_bar": start + i / 57, **now, **{c: i / 30 for c in clocks}}
+            if notes:
+                kw["u_note2"] = notes[i]
+            if early and i < frames - 8:
+                kw.update(early)
+            out = toy.render(i / 30, 1 / 30, **kw)
+        return out.astype(int)
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    colour = lambda a: (a.max(2) - a.min(2))                              # noqa: E731
+    where = lambda a: (colour(a).sum(1) * np.arange(size)).sum() / colour(a).sum()     # noqa: E731  the row it moves in
+    rest = run()
+    assert rest.std() > 10 and np.array_equal(rest, run()) and colour(rest).mean() < 3        # at rest: steel and lacquer
+    # a note is a string: the higher, the further up; the louder, the wider it swings
+    rows = [where(run(u_note1=n, u_level1=0.9)) for n in (45.0, 52.0, 59.0, 66.0)]
+    assert all(a > b + 15 for a, b in zip(rows, rows[1:]))
+    assert abs(where(run(u_note2=45.0, u_level2=0.9)) - rows[0]) < 12                         # the bass's, the same string
+    lit = lambda a: (colour(a) > 60).mean()                               # noqa: E731
+    soft, loud = run(u_level1=0.3), run(u_level1=1.0)
+    assert lit(loud) > 1.5 * lit(soft) > 0
+    # it rings on a little after the note, then lies still
+
+    assert diff(run(frames=40, early=dict(u_level1=0.9)), rest) > 0.3 and diff(run(frames=130, start=4.0, early=None), run(frames=130)) == 0
+    assert diff(run(u_level1=0.0, u_level3=0.9, u_note3=52.0), rest) > 0.5                    # the third voice takes the bow
+    # a jump from one note to another leaves the strings between them alone
+    leap = lambda notes: run(frames=20, u_level2=0.9, notes=notes)        # noqa: E731
+    far, slid = leap([34.0] * 10 + [44.0] * 10), leap([34.0] * 10 + [36.5, 39.0, 41.5] + [44.0] * 7)
+    middle = slice(*sorted(int(where(run(u_note2=n, u_level2=0.4))) for n in (41.0, 37.0)))
+    assert np.abs(far - slid)[middle].mean() < 2 and lit(slid[middle]) <= lit(far[middle]) + 0.01
+    # a strum: six strings, one after another
+    chord = dict(u_chord=pack_chord([48, 52, 55]), u_guitar=0.9)
+    first, all_ = run(frames=2, clocks=["u_strum_t"], **chord), run(frames=12, clocks=["u_strum_t"], **chord)
+    assert lit(all_) > 1.7 * lit(first) > 0
+    assert diff(all_, run(frames=12, clocks=["u_strum_t"], u_chord=pack_chord([50, 54, 57]), u_guitar=0.9)) > 1
+    assert diff(run(u_organ=0.9, **chord), run(**chord)) > 1
+    for drum in ("u_kick_t", "u_snare_t", "u_hat_t", "u_crash_t"):
+        assert diff(run(frames=6, clocks=[drum]), run(frames=6)) > 0.05, drum
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})
