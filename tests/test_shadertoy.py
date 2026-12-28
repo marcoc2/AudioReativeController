@@ -1458,7 +1458,7 @@ def test_the_hive_lights_a_chord_as_three_cells_and_tears_its_lids():
     assert diff(shot(u_cut=4.0, u_bar=11.99), shot(u_cut=4.0, u_bar=12.01)) > 10      # another camera every u_cut bars
 
 
-@pytest.mark.parametrize("name", ["hive_arc"])
+@pytest.mark.parametrize("name", ["hive_arc", "hex_city_arc"])
 def test_the_map_of_the_notes_holds_on_both_sides_of_its_middle(name):
     # GLSL leaves % undefined below 0, so what the GPU says is what counts
     code = load(f"shaders/shadertoy/{name}")["common"] + """
@@ -1466,3 +1466,86 @@ def test_the_map_of_the_notes_holds_on_both_sides_of_its_middle(name):
     got = _toy(code, size=(64, 64)).render(0.0)[::-1, :, 0].astype(int)
     y, x = np.mgrid[-32:32, -32:32]
     assert (got == (7 * x + 4 * y) % 12).all()
+
+
+def _hex_city(size=(180, 320)):
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path = "shaders/shadertoy/hex_city_arc"
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    knobs.update(u_chord=pack_chord([48, 52, 55]), u_chord1=pack_chord([48, 52, 55]), u_bar=5.3, u_form=0.0, u_fine=1.0, u_voice=0.0)
+    sh = load(path)
+
+    def toy(swap=("", "")):
+        parts = {b: sh.get(b) for b in BUFFERS}
+        assert swap[0] in parts["a"]
+        parts["a"] = parts["a"].replace(*swap) if swap[0] else parts["a"]
+        return _toy(sh["image"], size=size, extra=tuple(knobs), common=sh["common"], channels=sh["channels"], buffers=parts)
+
+    def draw(t, time=1.0, **kw):
+        assert set(kw) <= set(knobs)
+        t.render(time, 1 / 30, **{**knobs, **kw})                        # what it remembers is read a frame later
+        return t.render(time, 1 / 30, **{**knobs, **kw}).astype(int)
+    return toy, draw
+
+
+def test_the_hex_city_folds_without_a_cut_or_a_seam():
+    toy, draw = _hex_city()
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    shapes = [draw(toy(), u_form=float(f)) for f in range(4)]
+    assert all(im.std() > 12 for im in shapes)
+    assert min(diff(a, b) for i, a in enumerate(shapes) for b in shapes[i + 1:]) > 8
+    # it leaves each shape, and comes into the next, little by little: also from the ball to the ground
+    for f in range(4):
+        assert diff(draw(toy(), u_form=f + 0.002), shapes[f]) < 6, f
+        assert diff(draw(toy(), u_form=f + 0.998), shapes[(f + 1) % 4]) < 6, f
+    # the tube closes on itself: where the ground meets its other edge makes no difference
+    roll = "th = atan(x, w);"
+    elsewhere = draw(toy((roll, roll + " if (th < -1.0) th += 6.2831853;")), u_form=2.0)
+    assert np.abs(elsewhere - shapes[2]).max() < 30 and diff(elsewhere, shapes[2]) < 0.1
+    # by the phrases: four bars each, and the change takes u_melt bars
+    by = lambda bar, **kw: draw(toy(), u_bar=bar, u_form=-1.0, **kw)      # noqa: E731
+    assert diff(by(6.5), draw(toy(), u_bar=6.5, u_form=1.0)) == 0
+    assert diff(by(4.5), draw(toy(), u_bar=4.5, u_form=0.5)) < 0.01
+
+
+def test_the_hex_city_plays_the_band():
+    from core.video.layers import pack_chord
+    toy, draw = _hex_city()
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    calm = draw(toy())
+    # the chord gives the colours, and each column changes in its turn
+    d = dict(u_chord=pack_chord([50, 54, 57]))
+    new = draw(toy(), **d)
+    assert diff(new, calm) > 5
+    assert diff(draw(toy(), u_chord_t=0.0, **d), calm) < 1.0 and 1 < diff(draw(toy(), u_chord_t=0.12, **d), new) < diff(calm, new)
+    # each drum, in every shape of the world
+    for form in range(4):
+        still = draw(toy(), u_form=form)
+        for hit in (dict(u_kick_t=0.10), dict(u_snare_t=0.02), dict(u_hat_t=0.02), dict(u_crash_t=0.05)):
+            assert (np.abs(draw(toy(), u_form=form, **hit) - still).max(axis=2) > 25).mean() > 0.002, (form, hit)
+    # a hat strikes further right as the bar goes
+    side = lambda bar: (lambda e: float((e.sum(axis=(0, 2)) * np.arange(e.shape[1])).sum() / e.sum()))(      # noqa: E731
+        np.abs(draw(toy(), u_bar=bar, u_hat_t=0.0) - draw(toy(), u_bar=bar)))
+    assert side(5.15) + 20 < side(5.85)
+    # bass and guitar move the city
+    assert diff(draw(toy(), u_relief=0.0), draw(toy(), u_relief=1.0)) > 5 and diff(draw(toy(), u_rings=0.0), draw(toy(), u_rings=1.0)) > 5
+
+
+def test_the_voice_draws_a_trail_in_the_hex_city():
+    toy, draw = _hex_city()
+
+    def sung(note):
+        """Where across the picture two bars of a held note light it, and how much of that is left four bars later."""
+        a, b, out = toy(), toy(), []
+        for i in range(180):
+            bar = 5.0 + i / 30
+            on, off = (draw(t, 1.0, u_bar=bar, u_voice=v if i < 60 else 0.0, u_note=note, u_low=50.0, u_top=70.0) for t, v in ((a, 0.9), (b, 0.0)))
+            if i in (59, 179):
+                out.append(np.abs(on - off).astype(float))
+        first = out[0].sum(axis=(0, 2))
+        return float((first * np.arange(len(first))).sum() / first.sum()), out[0].mean(), out[1].mean()
+    low, high = sung(53), sung(67)
+    assert low[0] + 25 < high[0] and min(low[1], high[1]) > 0.5
+    assert high[2] < 0.1 * high[1]

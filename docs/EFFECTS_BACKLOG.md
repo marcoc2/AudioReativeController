@@ -117,6 +117,9 @@ Pedido do Marco (28/12/2026), a partir do primeiro vídeo do post "Refracta" (@m
 ### 6c. [x] `jellyfish`: água-viva de vidro iridescente → `core/jellyfish.py`, `core/video/jellyfish.py`, `examples/uni_jellyfish.yaml` (Uni)
 Pedido do Marco (28/12/2026): a casca é o vidro da `refracta`, e ela pulsa sempre, subindo. O traçador de raios comum às duas virou `core/glass.py`. Sino, 26 tentáculos e 6 braços são uma malha só, então os tentáculos se veem refratados pelo sino. A contração vai do topo à borda e segue pelos tentáculos; qualquer quadro se desenha sozinho.
 
+### 6d. [x] `hex_city_arc`: cidade hexagonal de neon → `shaders/shadertoy/hex_city_arc/`, `examples/uni_hex_city.yaml` (Uni)
+Pedido do Marco (28/12/2026), a partir de um reel do uon.visuals. O raio vai de coluna em coluna e cruza os tubos em ordem, então cada quina é uma linha exata. As dobras são deformações do espaço que valem o plano em 0 (inversão para a esfera, enrolar para o túnel, espelho para o teto), por isso uma vira a outra sem corte.
+
 ### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
 Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.

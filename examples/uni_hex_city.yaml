@@ -1,0 +1,51 @@
+# Uni (Dilacerante), the hex city (shaders/shadertoy/hex_city_arc) alone, full frame: a flight over a city without end of
+# hollow hexagonal columns with neon rims, and the world folds with the phrases: ground, a second city hanging from above,
+# a tube, a ball seen from inside, four bars each. A column is a note, so a chord is three columns that touch: they rise and
+# shine, and its notes are the colours. The voice draws a trail of columns ahead (the higher, the further right); the bass is
+# how hilly the city is; the guitar slides the tubes. A kick is a wave of light that lifts the columns, a snare a column that
+# blazes and lights the ones round it, a hat panes that light up (the bar, left to right), a crash every rim.
+# The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_hex_city.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_hex_city.mp4
+video:
+  layers:                           # no clips: the city makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/hex_city_arc
+      uniforms:
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_chord1: {struck: *score, ago: 1}
+        u_chord_t: {struck: *score, part: since}
+        u_voice: &sung {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+        u_note: &tune {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+        u_low: 53                   # what is sung here lies between these two
+        u_top: 63
+        u_relief: &bass {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+        u_rings: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_kick_t: {since: &kicks {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: &snares {track: drums (arc), notes: [38]}}
+        u_snare_t1: {since: *snares, nth: 1}
+        u_snare_n: {count: *snares, per: song}
+        u_hat_t: {since: {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_bar: {bar: {steady: true}}
+        u_bar_s: 1.89
+        u_cut: 4
+        u_from: 0
+        u_key: 1                    # C#
+        u_core: 0.7
+        u_high: 0.42
+    - source: meters
+      title: Hex city
+      subtitle: a chord is three columns that touch
+      lanes:
+        - {label: "melody -> the trail, higher to the right", knob: *tune, range: [53, 63]}
+        - {label: "voice -> how bright the trail is", knob: *sung, range: [0, 1]}
+        - {label: "bass -> how hilly the city is", knob: *bass, range: [0, 1]}
+        - {label: "guitar -> the tubes slide", knob: *guitar, range: [0, 1]}
+        - {label: chord -> its columns and the colours, chords: *score}
+        - {label: kick -> a wave of light, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> a column blazes, knob: {hits: *snares, envelope: 0.25}, range: [0, 1]}
