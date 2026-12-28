@@ -634,6 +634,47 @@ def test_the_op_art_room_winds_its_ring_with_the_phrase():
     assert diff(shot(u_chord=pack_chord([50, 54, 57])), rest) > 5         # other notes, other triangles
 
 
+def test_the_stained_glass_lets_the_sun_in_through_the_notes_of_the_chord():
+    from core.shadertoy import uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/stained_glass_arc.glsl", 240
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    toy = _toy(load(path)["image"], size=(size, size), extra=tuple(knobs))
+    base = dict(u_chord=pack_chord([48, 52, 55]), u_chord_t=9.0, u_voice=0.0, u_hat_t=9.0, u_bar=0.0)
+    shot = lambda **kw: toy.render(1.0, **{**knobs, **base, **kw}).astype(int)    # noqa: E731
+
+    def at(img, turn, radius):                                            # the mean of a patch, turn in twelfths from the top
+        ro = np.array([0.42 * np.sin(0.4), -0.20, -3.1])                  # the camera at u_bar 0
+        f = -ro / np.linalg.norm(ro)
+        r = np.cross([0.0, 1.0, 0.0], f)
+        r /= np.linalg.norm(r)
+        a = turn / 12 * 2 * np.pi
+        v = np.array([radius * np.sin(a), radius * np.cos(a), 0.0]) - ro
+        x, y = (2.75 * v @ e / (v @ f) * size / 2 + size / 2 for e in (r, np.cross(f, r)))
+        y = size - y
+        return img[int(y) - 3:int(y) + 4, int(x) - 3:int(x) + 4].max(axis=2).mean()
+    petals = lambda img: [at(img, k, 0.55) for k in range(12)]            # noqa: E731
+    brightest = lambda img: set(np.argsort(petals(img))[-3:].tolist())    # noqa: E731
+    rest = shot()
+    assert brightest(rest) == {0, 1, 4}                                   # C, G and E on the circle of fifths
+    assert brightest(shot(u_chord=pack_chord([50, 54, 57]))) == {2, 3, 6}         # D, A, F#
+    assert brightest(shot(u_key=7.0)) == {11, 0, 3}                       # the key's tonic at the top: G
+    # the chord before stays in the small petals
+    was = shot(u_chord_was=pack_chord([50, 54, 57]))
+    assert at(was, 6, 0.27) > at(rest, 6, 0.27) + 20
+    assert sum(petals(shot(u_play=1.0))) > sum(petals(shot(u_play=0.0))) + 60
+    assert at(shot(u_kick=1.0), 0, 0.0) > at(rest, 0, 0.0) + 60           # the kick lights the eye
+    assert min(petals(shot(u_crash=1.0))) > min(petals(rest)) + 60        # the crash, every petal
+    hat = [at(shot(u_hat_n=n, u_hat_t=0.0), 5.5, 0.80) for n in (11.0, 12.0)]     # the 12th hat, the 12th roundel
+    assert hat[1] > hat[0] + 60
+    lead = lambda img: np.abs(np.diff(img.sum(axis=2), axis=1)).mean()    # noqa: E731
+    full = dict(u_crash=1.0, u_bar=0.9)
+    whole, once, twice = (lead(shot(u_split=n, **full)) for n in (0.0, 1.0, 2.0))
+    assert whole < once < twice                                           # each snare, more lead
+    assert shot(u_voice=1.0).mean() > rest.mean() + 2                     # dust shows the shafts
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})
