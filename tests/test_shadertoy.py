@@ -1117,3 +1117,44 @@ def test_marbles_light_hop_and_glass_follow_the_music():
     assert np.abs(hop.astype(int) - calm).mean() > 1              # mid-hop the marbles are off the floor
     assert np.abs(minor.astype(int) - calm).mean() > 0.5          # smoky glass in minor
     assert np.abs(tense.astype(int) - calm).mean() > 0.2          # dispersion splits the glass's edges
+
+
+
+def test_the_cubes_write_the_chord_before_it_sounds():
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/voxel_glyph_arc", 360
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    sh = load(path)
+    toy = _toy(sh["image"], size=(size, size), buffers={b: sh.get(b) for b in BUFFERS}, common=sh["common"],
+               channels=sh["channels"], extra=tuple(knobs))
+    still = dict(u_since=5.0, u_next=0.0, u_next_t=-1000.0, u_bar=2.0, u_level1=0.0, u_level2=0.0, u_guitar=0.0, u_organ=0.0,
+                 u_lens=0.0, u_kick_t=9.0, u_snare_t=9.0, u_hat_t=9.0, u_crash_t=9.0)
+    run = lambda **now: toy.render(0.0, 1 / 60, **{**knobs, **still, **now}).astype(int)      # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    a, dm7, bb = pack_chord([57, 61, 64]), pack_chord([50, 53, 57, 60]), pack_chord([58, 62, 65])
+    swarm, word = run(u_chord=0.0), run(u_chord=a)
+    bright = lambda f: (f.min(2) > 150).mean()                            # noqa: E731
+    assert np.array_equal(word, run(u_chord=a)) and bright(word) > 0.08 > 0.01 > bright(swarm)   # no chord: no word
+    # the same chord however it is voiced; another chord, another word; flats when asked
+    assert diff(run(u_chord=pack_chord([57, 64, 69, 73])), word) < 25 and diff(run(u_chord=dm7), word) > 10
+    assert diff(run(u_chord=bb, u_flats=1.0), run(u_chord=bb)) > 5 and np.array_equal(run(u_flats=1.0, u_chord=a), word)
+    # the word that comes stands complete as it sounds, is on its way before that, and has not begun long before
+    ahead = lambda t: run(u_chord=a, u_since=4.0, u_next=dm7, u_next_t=-t)     # noqa: E731
+    assert np.array_equal(ahead(2.0), word)
+    sounds = run(u_chord=dm7)
+    letters = lambda f: f.min(2) > 150                                    # noqa: E731
+    same = lambda f, g: (letters(f) & letters(g)).sum() / max(1, (letters(f) | letters(g)).sum())   # noqa: E731
+    assert same(ahead(0.001), sounds) > 0.7 > 0.4 > same(ahead(0.35), sounds)
+    # kick, snare, the bar's steps, crash, voice, bass, organ, guitar: each does something to it
+    assert diff(run(u_chord=a, u_kick_t=0.04), word) > 3 and diff(run(u_chord=a, u_snare_t=0.1, u_snare_n=1.0), word) > 3
+    assert diff(run(u_chord=a, u_snare_t=9.0, u_snare_n=4.0), word) < 0.5                     # four quarters: round again
+    on = [np.abs(run(u_chord=a, u_kicks=float(1 << k), u_bar=2.0 + (k + 0.6) / 16)
+                 - run(u_chord=a, u_bar=2.0 + (k + 0.6) / 16)).sum((0, 2)) for k in (0, 15)]
+    where = [(c * np.arange(size)).sum() / c.sum() for c in on]
+    assert where[0] < size * 0.42 and where[1] > size * 0.58                                   # the first step is on the left
+    assert same(run(u_chord=a, u_crash_t=0.12), word) < 0.4
+    low, high = (np.abs(run(u_chord=a, u_level1=1.0, u_note1=n) - word).sum((1, 2)) for n in (50.0, 76.0))
+    assert (low * np.arange(size)).sum() / low.sum() > (high * np.arange(size)).sum() / high.sum() + 40
+    assert all(diff(run(u_chord=a, **{k: 0.9}), word) > 0.5 for k in ("u_level2", "u_organ", "u_guitar"))
