@@ -57,6 +57,7 @@ NATIVE = {
     "chladni":     ("core.video.layers", "ChladniLayer", "Organic & particles", ()),
     "orbiters":    ("core.video.layers", "OrbitersLayer", "Organic & particles", ()),
     "particles":   ("core.video.layers", "ParticlesLayer", "Organic & particles", ()),
+    "ink":         ("core.video.ink", "InkLayer", "Organic & particles", ()),
     "ferrofluid":  ("core.video.layers", "FerrofluidLayer", "Organic & particles", ()),
     "sam_cutout":  ("core.video.sam_cutout", "SamCutout", "Figures", ()),
     "eyes":        ("core.video.layers", "EyesLayer", "Faces", ()),

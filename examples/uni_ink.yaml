@@ -1,0 +1,57 @@
+# Uni (Dilacerante), ink in water (core/video/ink.py) alone, full frame: a simulated fluid, and the song's parts
+# let their ink into it, each from its own side: the voice from above, moving with the melody, the bass
+# from below, the guitar's chord from the right, the organ's from the left. Colour by note. A kick is a drop of black
+# ink that drives the rest outwards, a snare a blade of clean water across, a hat a small drop along the top (the bar, left to right), a crash
+# stirs the tank. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_ink.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_ink.mp4
+video:
+  layers:                           # no clips: the tank makes the whole picture
+    - source: ink
+      inks:
+        - note: {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+          level: &sung {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+          from: top
+          force: 1.4
+          amount: 1.3
+          low: 52
+          high: 72
+        - note: {tune: input/uni/dilacerante-003-bass.mp3, part: note, low: 24, high: 48}
+          level: &bass {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+          from: bottom
+          low: 28
+          high: 44
+          width: 1.6
+          force: 1.5
+        - chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+          level: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+          from: right
+          amount: 1.2
+        - chord: {struck: *score}
+          level: &organ {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}
+          from: left
+          amount: 1.2
+      drop: &kicks {track: drums (arc), notes: [36]}
+      cut: &snares {track: drums (arc), notes: [38]}
+      sprinkle: {track: drums (arc), notes: [42]}
+      stir: {track: drums (arc), notes: [49]}
+      harmony: *score
+      tint: *organ
+      key: 1                        # C#
+      floor: 0.32                   # above the strip ...
+      ceiling: 0.085                # ... and below the title
+    - source: meters
+      title: Ink in water
+      subtitle: each part lets its ink in from its own side
+      lanes:
+        - {label: "voice -> from above", knob: *sung, range: [0, 1]}
+        - {label: "bass -> from below", knob: *bass, range: [0, 1]}
+        - {label: "guitar -> from the right", knob: *guitar, range: [0, 1]}
+        - {label: "organ -> from the left", knob: *organ, range: [0, 1]}
+        - {label: chord -> which inks, chords: *score}
+        - {label: kick -> a black drop, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> a blade of clean water, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
