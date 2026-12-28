@@ -444,6 +444,100 @@ def test_bars_window_and_a_transparent_scene_over_the_layers_below(fake_blender)
     assert layer.frame_at_over(below, 10 / FPS) is None             # outside its bars: nothing
 
 
+def _surfaces(h, w, normal, kind=1, gloss=0.0, metal=0.0, depth=3.0):
+    """What the bridge's out_data holds, the same all over (cv2's channel order)."""
+    n = np.asarray(normal, float) / np.abs(normal).sum()
+    o = n[:2] if n[2] >= 0 else (1 - np.abs(n[1::-1])) * np.where(n[:2] >= 0, 1, -1)
+    q = np.rint((o * 0.5 + 0.5) * 1023).astype(int)
+    out = np.zeros((h, w, 3), np.uint16)
+    out[..., 2] = q[0] * 64 + round(gloss * 63)
+    out[..., 1] = q[1] * 64 + round(metal * 7) * 8 + kind
+    out[..., 0] = round(depth / 32 * 65535)
+    return out
+
+
+def test_a_shader_lights_the_players_from_where_its_lamps_are(tmp_path):
+    pytest.importorskip("moderngl")
+    from core.video.blender_layer import Lamps
+    w, h = 96, 96
+    base = {"u_band": 3, "u_lens": 28, "u_eye_x": 0.65, "u_eye_y": -5, "u_eye_z": 1.5, "u_to_x": 0.65, "u_to_y": 0,
+            "u_to_z": 1.5, "u_voice": 1, "u_play": 1, "u_bar": 1.3}
+    try:
+        lamps = Lamps({"file": "shaders/shadertoy/led_stage_arc.glsl", "uniforms": base}, [], w, h, None, None, None)
+    except Exception as e:                                                  # no GPU here
+        pytest.skip(str(e))
+    skin = np.full((h, w, 4), 255, np.uint8)
+    skin[..., :3] = (60, 110, 190)
+    skin[:, : w // 2, 3] = 0                                                # nobody on the left half
+    none, no_data = np.zeros((h // 2, w // 2, 4), np.uint8), np.zeros((h // 2, w // 2, 3), np.uint16)
+    below = np.full((h, w, 3), 40, np.uint8)
+    shot = lambda data, **k: (lamps.knobs.update({n: (lambda t, v=v: v) for n, v in k.items()})       # noqa: E731
+                              or lamps.light(below, 0.0, skin, data, none, no_data).astype(int))
+    front, top = _surfaces(h, w, (0, -1, 0), kind=2), _surfaces(h, w, (0, 0, 1), kind=2)
+    quiet = shot(front, u_kick_t=9, u_snare_t=9)
+    assert (quiet[:, : w // 2 - 2] == 40).all()                             # the stage is left as it was
+    here = np.s_[30:60, 60:90]
+    gain = lambda data, **k: (shot(data, **{"u_kick_t": 9, "u_snare_t": 9, **k})[here]                 # noqa: E731
+                              - shot(data, u_kick_t=9, u_snare_t=9)[here]).mean()
+    assert gain(top, u_snare_t=0) > gain(front, u_snare_t=0) + 5            # a snare's lamps hang above
+    assert gain(front, u_kick_t=0) > 5                                      # a kick's lasers stand before them
+    edges = []
+    for how in ({"gloss": 0.95, "metal": 1.0}, {}):                         # a drum's curve: chrome, then felt
+        curve = np.concatenate([_surfaces(h, 1, (np.sin(a), -np.cos(a), 0.45), **how)
+                                for a in np.linspace(-1.3, 1.3, w)], axis=1)
+        lit = shot(curve, u_kick_t=9, u_snare_t=9)[here]
+        edges.append(np.abs(np.diff(lit, axis=1)).max())
+    assert edges[0] > 2 * edges[1]                                          # the screens' own edges show in it
+
+
+def test_the_floor_shows_the_players_mirrored():
+    pytest.importorskip("moderngl")
+    from core.video.blender_layer import Lamps
+    w, h = 96, 96
+    base = {"u_band": 3, "u_lens": 28, "u_eye_x": 0.65, "u_eye_y": -5, "u_eye_z": 1.8, "u_to_x": 0.65, "u_to_y": 0, "u_to_z": 0.3}
+    try:
+        lamps = Lamps({"file": "shaders/shadertoy/led_stage_arc.glsl", "uniforms": base}, [], w, h, None, None, None)
+    except Exception as e:
+        pytest.skip(str(e))
+    nobody, no_data = np.zeros((h, w, 4), np.uint8), np.zeros((h, w, 3), np.uint16)
+    red = np.zeros((h // 2, w // 2, 4), np.uint8)
+    red[..., 2] = red[..., 3] = 255
+    below = np.full((h, w, 3), 20, np.uint8)
+    plain = lamps.light(below, 0.0, nobody, no_data, np.zeros_like(red), no_data[::2, ::2])
+    wet = lamps.light(below, 0.0, nobody, no_data, red, _surfaces(h // 2, w // 2, (0, -1, 0), depth=5.5))
+    assert (plain == 20).all()
+    assert (wet[:10] == 20).all() and (wet[60, 48].astype(int) - 20)[0] > 15   # on the floor, not in the air
+
+
+def test_a_lit_scene_asks_blender_for_surfaces_and_a_mirror(fake_blender, monkeypatch):
+    from core.video import blender_layer
+    blend, calls = fake_blender
+
+    class Fake:
+        mirror = 0.5
+
+        def __init__(self, *a):
+            pass
+
+        def light(self, below, t, *pics):
+            assert len(pics) == 4
+            return below + 1
+    monkeypatch.setattr(blender_layer, "Lamps", Fake)
+    spec = {"file": str(blend), "transparent": True, "lit": {"file": "x.glsl", "surfaces": {"Skin": {"skin": True}}}}
+    make = lambda: blender_layer.BlenderLayer(spec, [], 64, 36, FPS, grid=_grid(), span=(5.0, 5.2))    # noqa: E731
+    layer = make()
+    job = calls[0]
+    assert job["surfaces"] == {"Skin": {"skin": True}} and job["mirror"]["scale"] == 0.5
+    assert layer.missing() == layer.frames                                   # the surfaces are not there yet
+    for k in layer.frames:
+        for kind in "gmn":
+            cv2.imwrite(str(layer.extra_path(kind, k)), np.zeros((4, 4, 3), np.uint16))
+    assert layer.missing() == []
+    make()
+    assert len(calls) == 1
+    assert (layer.frame_at_over(np.zeros((36, 64, 3), np.uint8), 152 / FPS) == 1).all()
+
+
 def test_a_screen_is_painted_through_the_map(fake_blender):
     from core.video.blender_layer import BlenderLayer
     blend, calls = fake_blender

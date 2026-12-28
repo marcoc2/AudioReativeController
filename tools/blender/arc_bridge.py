@@ -23,6 +23,12 @@ would never end). A job is JSON:
      "out": "C:/.../b_{frame:06d}.png",# render: where each picture goes
      "out_uv": "C:/.../u_{frame:06d}.png",   # render: optional, the screens' map (below)
      "screens": ["painel"],            # render: the ARC_screen_<name> materials, in this order
+     "out_data": "C:/.../g_{frame:06d}.png", # render: optional, each picture's surfaces (below)
+     "surfaces": {"Material": {"gloss": 0.9, "metal": 1, "skin": true, "thin": ["Ear.L"]}},
+                                       # out_data: what the materials do not say themselves (thin:
+                                       # shape keys, the skin they move is thin: an ear)
+     "mirror": {"out": "C:/.../m_{frame:06d}.png", "out_data": "...", "scale": 0.5},  # render:
+                                       # optional, the scene as the ground (z = 0) mirrors it
      "resolution": [480, 854],         # render: the picture's size
      "camera": "Camera_9x16",          # render: optional, the scene's camera otherwise
      "view_layer": "ViewLayer",        # render: optional, the active one otherwise (only it renders)
@@ -47,6 +53,14 @@ material swapped, in memory, for a flat colour: a screen (a material ``ARC_scree
 shows its texture coordinates (red = u, green = v, blue = (its index + 1) / 16), everything
 else is cut out (alpha 0), so what stands in front of a screen hides it. 16-bit, no colour
 transform: ARC paints its own layers onto the screens through it.
+
+The surfaces: with ``out_data``, the same render also writes, for each pixel, which way the
+surface there faces, how far it is and what it is made of, so that ARC can light the picture
+itself. 16-bit, three channels: red = the normal's first octahedral coordinate (10 bits, high)
+and the gloss (6 bits), green = its second one (10), the metal (3) and the kind (3: 0 ink or
+nothing, 1 a surface, 2..7 skin, thicker to thinner), blue = the distance along the camera's
+axis over ``DEPTH`` metres. ``mirror`` renders once more from under the ground, the camera
+mirrored in it, the picture turned back upright: what a wet floor shows at the same pixel.
 
 The motion (ARC computes every value; this only puts them in place):
 
@@ -123,6 +137,8 @@ import json
 import math
 import os
 import sys
+import shutil
+import tempfile
 import time
 import types
 from pathlib import Path
@@ -1218,6 +1234,208 @@ def map_settings(scene):
     return restore
 
 
+DEPTH = 32.0                    # metres the blue of ``out_data`` spans
+SURFACE = "ARC_surface"         # the render pass the materials say their gloss, metal and kind on
+
+
+THIN = "arc_thin"
+
+
+def paint_thin(obj, keys):
+    """How thin the skin is (0..1) at each vertex: how far the shape ``keys`` move it."""
+    import numpy as np
+    blocks = obj.data.shape_keys.key_blocks
+    n = len(obj.data.vertices)
+    thin = np.zeros(n)
+    for name in keys:
+        if name in blocks:
+            far = np.linalg.norm((_coords(blocks[name], n) - _coords(blocks[name].relative_key, n)).reshape(-1, 3), axis=1)
+            thin = np.maximum(thin, far / max(far.max(), 1e-9))
+    obj.data.attributes.new(THIN, "FLOAT", "POINT").data.foreach_set("value", thin.astype(np.float32))
+
+
+def _coords(block, n):
+    import numpy as np
+    out = np.zeros(3 * n, np.float32)
+    block.data.foreach_get("co", out)
+    return out
+
+
+def surface_passes(layer, surfaces):
+    """``layer`` also renders its normals, its places and what its surfaces are (``SURFACE``, a
+    colour: gloss, metal, kind / 8); returns what puts it back."""
+    kept = {k: getattr(layer, k) for k in ("use_pass_normal", "use_pass_position")}
+    for k in kept:
+        setattr(layer, k, True)
+    aov = layer.aovs.add()
+    aov.name, aov.type = SURFACE, "COLOR"
+    made, painted = [], []
+    for mat in bpy.data.materials:
+        if mat.node_tree is None:
+            continue
+        tree, say_ = mat.node_tree, surfaces.get(mat.name)
+        node = next((n for n in tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        if say_ is None and node is None:
+            continue                                                    # flat colours: ink, a drawn eye
+        say_ = say_ or {}
+        new = lambda kind: made.append((tree, tree.nodes.new(kind))) or made[-1][1]      # noqa: E731
+        comb, out = new("ShaderNodeCombineXYZ"), new("ShaderNodeOutputAOV")
+        out.aov_name = SURFACE
+        tree.links.new(comb.outputs[0], out.inputs["Color"])
+        for i, (key, socket) in enumerate((("gloss", "Roughness"), ("metal", "Metallic"))):
+            if key in say_ or node is None:
+                comb.inputs[i].default_value = float(say_.get(key, 0.0))
+                continue
+            source = node.inputs[socket]
+            turn = new("ShaderNodeMath")                                # gloss = 1 - roughness
+            turn.operation, turn.use_clamp = "MULTIPLY_ADD", True
+            turn.inputs[1].default_value, turn.inputs[2].default_value = (-1.0, 1.0) if key == "gloss" else (1.0, 0.0)
+            if source.links:
+                tree.links.new(source.links[0].from_socket, turn.inputs[0])
+            else:
+                turn.inputs[0].default_value = source.default_value
+            tree.links.new(turn.outputs[0], comb.inputs[i])
+        comb.inputs[2].default_value = (2.0 if say_.get("skin") else 1.0) / 8.0
+        if say_.get("skin") and say_.get("thin"):
+            for obj in bpy.data.objects:
+                if obj.type == "MESH" and mat.name in obj.data.materials and obj.data.shape_keys \
+                        and THIN not in obj.data.attributes:
+                    paint_thin(obj, say_["thin"])
+                    painted.append(obj.data)
+            thin, turn = new("ShaderNodeAttribute"), new("ShaderNodeMath")
+            thin.attribute_name = THIN
+            turn.operation, turn.use_clamp = "MULTIPLY_ADD", True
+            turn.inputs[1].default_value, turn.inputs[2].default_value = 5.0 / 8.0, 2.0 / 8.0
+            tree.links.new(thin.outputs["Fac"], turn.inputs[0])
+            tree.links.new(turn.outputs[0], comb.inputs[2])
+
+    def restore():
+        for mesh in painted:
+            mesh.attributes.remove(mesh.attributes[THIN])
+        for tree, n in made:
+            tree.nodes.remove(n)
+        layer.aovs.remove(aov)
+        for k, v in kept.items():
+            setattr(layer, k, v)
+    return restore
+
+
+def pack_surfaces(exr, png, layer, camera, flip=False):
+    """The passes of a multilayer ``exr`` packed into the 16-bit ``png`` of ``out_data``."""
+    import numpy as np
+    import OpenImageIO as oiio
+    src = oiio.ImageInput.open(exr)
+    want, found, i = {}, {}, 0
+    while src.seek_subimage(i, 0):
+        spec = src.spec()
+        names = list(spec.channelnames)
+        for key, tails in (("n", ("Normal.X", "Normal.Y", "Normal.Z")), ("p", ("Position.X", "Position.Y", "Position.Z")),
+                           ("s", (SURFACE + ".R", SURFACE + ".G", SURFACE + ".B"))):
+            at = [next((j for j, c in enumerate(names) if c.endswith(t) and (layer + ".") in c), None) for t in tails]
+            if key not in found and None not in at:
+                data = src.read_image(i, 0, 0, spec.nchannels, "float")
+                found[key] = data[..., at]
+        want[i] = names
+        i += 1
+    src.close()
+    if len(found) < 3:
+        raise RuntimeError(f"no surfaces in the render: {want}")
+    n, p, s = found["n"], found["p"], np.clip(found["s"], 0.0, 1.0)
+    m = np.array(camera.matrix_world)
+    depth = np.clip((p - m[:3, 3]) @ -m[:3, 2] / DEPTH, 0.0, 1.0)
+    there = np.abs(n).sum(-1)
+    o = n / np.maximum(there, 1e-6)[..., None]
+    over = (1.0 - np.abs(o[..., 1::-1])) * np.where(o[..., :2] >= 0, 1.0, -1.0)
+    o = np.where(o[..., 2:] < 0, over, o[..., :2]) * 0.5 + 0.5
+    step = lambda a, top: np.rint(np.clip(a, 0.0, 1.0) * top).astype(np.uint16)          # noqa: E731
+    kind = np.minimum(np.rint(s[..., 2] * 8.0), 7).astype(np.uint16)
+    out = np.stack([step(o[..., 0], 1023) * 64 + step(s[..., 0], 63),
+                    step(o[..., 1], 1023) * 64 + step(s[..., 1], 7) * 8 + kind, step(depth, 65535)], -1)
+    out[(there < 1e-4) | (kind == 0)] = 0
+    if flip:
+        out = out[::-1]
+    write_png(png, np.ascontiguousarray(out), "uint16")
+
+
+def write_png(path, pixels, kind):
+    import OpenImageIO as oiio
+    h, w, c = pixels.shape
+    spec = oiio.ImageSpec(w, h, c, kind)
+    spec.attribute("oiio:UnassociatedAlpha", 1)
+    spec.attribute("png:compressionLevel", 6)
+    dst = oiio.ImageOutput.create(str(path))
+    if dst is None or not dst.open(str(path), spec) or not dst.write_image(pixels):
+        raise RuntimeError(f"cannot write {path}")
+    dst.close()
+
+
+def upright(png):
+    """Turn a picture upside down in place (a mirrored camera's comes out so)."""
+    import numpy as np
+    import OpenImageIO as oiio
+    src = oiio.ImageInput.open(png, oiio.ImageSpec())
+    config = oiio.ImageSpec()
+    config.attribute("oiio:UnassociatedAlpha", 1)
+    src.close()
+    src = oiio.ImageInput.open(png, config)
+    data = src.read_image("uint8")
+    src.close()
+    write_png(png, np.ascontiguousarray(data[::-1]), "uint8")
+
+
+def render_with_surfaces(scene, frames, out, out_data, label, layer, mirror=False):
+    """Each frame's picture and its surfaces, both from one render."""
+    import mathutils
+    t0, r = time.perf_counter(), scene.render
+    camera, below = scene.camera, None
+    if mirror:                                                          # a camera of its own: nothing animates it
+        below = bpy.data.objects.new("ARC_mirror_camera", camera.data)
+        scene.collection.objects.link(below)
+    passes = Path(tempfile.mkdtemp(prefix="arc_surfaces_"))
+    # the other view layers off, rather than ``layer=``: that one keeps the last frame's passes
+    # beside the new ones, and a multilayer file with two of a name is not written
+    used = {v.name: v.use for v in scene.view_layers}
+    for v in scene.view_layers:
+        v.use = v.name == layer.name
+    try:
+        for i, f in enumerate(frames):
+            check_stop()
+            scene.camera = camera
+            scene.frame_set(f)
+            if mirror:
+                m = camera.matrix_world
+                below.matrix_world = (mathutils.Matrix.Diagonal((1.0, 1.0, -1.0, 1.0)) @ m
+                                      @ mathutils.Matrix.Diagonal((1.0, -1.0, 1.0, 1.0)))
+                scene.camera = below
+            bpy.ops.render.render(write_still=False)
+            result, png = bpy.data.images["Render Result"], out.format(frame=f)
+            exr = str(passes / f"{f}.exr")
+            result.save_render(png, scene=scene)
+            kept = (r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.color_depth)
+            if hasattr(r.image_settings, "media_type"):                 # Blender 5: asked for first
+                r.image_settings.media_type = "MULTI_LAYER_IMAGE"
+            r.image_settings.file_format = "OPEN_EXR_MULTILAYER"
+            r.image_settings.color_depth = "32"
+            try:
+                result.save_render(exr, scene=scene)
+            finally:
+                if hasattr(r.image_settings, "media_type"):
+                    r.image_settings.media_type = "IMAGE"
+                r.image_settings.file_format, r.image_settings.color_mode, r.image_settings.color_depth = kept
+            pack_surfaces(exr, out_data.format(frame=f), layer.name, scene.camera, flip=mirror)
+            Path(exr).unlink(missing_ok=True)
+            if mirror:
+                upright(png)
+            say(f"{label} {f} {i + 1}/{len(frames)} {time.perf_counter() - t0:.1f}s")
+    finally:
+        scene.camera = camera
+        if below is not None:
+            bpy.data.objects.remove(below)
+        for v in scene.view_layers:
+            v.use = used[v.name]
+        shutil.rmtree(passes, ignore_errors=True)
+
+
 # ----------------------------------------------------------------------------- modes
 
 def set_rate(scene, fps):
@@ -1308,7 +1526,28 @@ def render(job, scene):
 
 
 def render_pictures(job, scene, frames, vl):
-    if job.get("out"):
+    if job.get("out_data"):
+        layer, r, m = scene.view_layers[vl], scene.render, job.get("mirror")
+        back = surface_passes(layer, job.get("surfaces") or {})
+        size, lines = (r.resolution_x, r.resolution_y), []
+        try:
+            if m:                                                       # first: a frame is done when its picture is
+                r.resolution_x, r.resolution_y = (max(2, int(round(v * float(m.get("scale", 0.5))))) for v in size)
+                for o in scene.objects:                                 # its drawn lines would not be seen
+                    if o.type == "GREASEPENCIL" and not o.hide_render:
+                        o.hide_render = True
+                        lines.append(o)
+                render_with_surfaces(scene, frames, m["out"], m["out_data"], "mirror", layer, mirror=True)
+                r.resolution_x, r.resolution_y = size
+                while lines:
+                    lines.pop().hide_render = False
+            render_with_surfaces(scene, frames, job["out"], job["out_data"], "frame", layer)
+        finally:
+            r.resolution_x, r.resolution_y = size
+            for o in lines:
+                o.hide_render = False
+            back()
+    elif job.get("out"):
         render_frames(scene, frames, job["out"], "frame", vl)
     if job.get("out_uv"):
         screens = list(job.get("screens") or [])

@@ -11,6 +11,7 @@
         level: 0.6               # picture below them: their own light (a number or a knob: hits:, ...),
         spill: 0.5               # how much of the colour behind them falls on them,
         rim: 0.8                 # and how much shines round their edges
+      # lit: {file: .., uniforms: {..}, surfaces: {..}, mirror: 0.5}: a shader lights them instead (below)
       scale: 1.0                 # of the render's size, what Blender renders at (0.5: softer, ~4x faster)
       samples: 0                 # EEVEE samples (0: the scene's own)
       performers:                # who plays: core/blender/drummer.py, core/blender/guitarist.py
@@ -45,6 +46,15 @@ each screen is (its texture coordinates, and what stands in front of it), and th
 layer is drawn and laid onto it through the map. Changing a screen's layer costs no Blender
 render. A screen does not light the scene.
 
+With ``lit: {file: ...}`` a shader lights them, from the places its own lights are at: Blender
+gives, with each picture, which way every point faces, how far it is and how it shines
+(``out_data`` in tools/blender/arc_bridge.py), and the scene as the ground mirrors it, at
+``mirror`` of the size. The shader (written as a Shadertoy one, ``uniforms:`` as there) gets the
+picture below as ``iChannel0`` and these as ``u_band_rgba``, ``u_band_data``,
+``u_mirror_rgba`` and ``u_mirror_data``, and paints the whole result; changing its lights costs
+no Blender render. ``surfaces:`` says of a material what it does not say itself
+(``{gloss: 0..1, metal: 0..1, skin: true, thin: [shape keys of the ears]}``).
+
 ``python blender_perform.py`` (same arguments as clip_generator.py) writes the performance
 into the .blend itself, with the song and the bars on its timeline, for the scene to be
 opened in Blender and seen playing.
@@ -65,6 +75,7 @@ from core.blender import run
 
 CACHE = Path("render_output") / "blender"
 ID_STEPS = 16.0                 # a screen's blue in the map (tools/blender/arc_bridge.py)
+SURFACES_VERSION = 1            # what the bridge writes for ``lit: {file: ..}`` (the frame cache's key)
 FRAMING = ("hide", "lens", "shift")     # what of the scene shows, and through which lens
 MOTION_MARGIN = 1.5             # seconds of motion either side of the frames shown
 
@@ -111,6 +122,10 @@ class BlenderLayer:
             if not self.transparent:
                 raise ValueError("blender: lit: needs transparent: true (the light is the picture below)")
             from core.video.layers import _music_knob
+        self.lamps = None
+        if spec.get("lit") and spec["lit"].get("file"):
+            self.lamps = Lamps(spec["lit"], notes, self.W, self.H, features_at, onset_loader, grid)
+        elif spec.get("lit"):
             self.lit = {k: _music_knob(k, spec["lit"].get(k, d), notes, features_at, onset_loader, grid)
                         for k, d in (("level", 0.6), ("spill", 0.5), ("rim", 0.8))}
         self.screen_names = list((spec.get("screens") or {}).keys())
@@ -135,6 +150,8 @@ class BlenderLayer:
     def _static_key(self) -> str:
         spec = self.spec
         framing = {k: spec[k] for k in FRAMING if spec.get(k)}     # only when asked: older keys stay
+        if self.lamps is not None:
+            framing["surfaces"] = [SURFACES_VERSION, spec["lit"].get("surfaces") or {}, self.lamps.mirror]
         key = json.dumps({**framing, "blend": _sha1_file(self.blend), "bridge": run.render_version(), "size": [self.rw, self.rh],
                           "camera": spec.get("camera"), "view_layer": spec.get("view_layer"),
                           "transparent": self.transparent, "samples": int(spec.get("samples", 0) or 0),
@@ -153,6 +170,10 @@ class BlenderLayer:
     def map_path(self, k: int) -> Path:
         return self.folder / f"u_{k:06d}.png"
 
+    def extra_path(self, kind: str, k: int) -> Path:
+        """What a shader lights frame ``k`` by: g surfaces, m mirrored picture, n its surfaces."""
+        return self.folder / f"{kind}_{k:06d}.png"
+
     def missing(self) -> List[int]:
         """The frames shown whose picture (or map) is not there for the motion they have now."""
         if self.motion is None:
@@ -166,6 +187,8 @@ class BlenderLayer:
             ok = have.get(str(k)) == self._digests[k] and self.picture_path(k).is_file()
             if ok and self.screen_names:
                 ok = have.get(f"u{k}") == self._digests[k] and self.map_path(k).is_file()
+            if ok and self.lamps is not None:
+                ok = all(self.extra_path(kind, k).is_file() for kind in "gmn")
             if not ok:
                 out.append(k)
         return out
@@ -188,14 +211,19 @@ class BlenderLayer:
         if self.screen_names:
             job["out_uv"] = str((self.folder / "u_{frame:06d}.png").resolve())
             job["screens"] = self.screen_names
+        if self.lamps is not None:
+            path = lambda kind: str((self.folder / (kind + "_{frame:06d}.png")).resolve())    # noqa: E731
+            job["out_data"], job["surfaces"] = path("g"), spec["lit"].get("surfaces") or {}
+            job["mirror"] = {"out": path("m"), "out_data": path("n"), "scale": self.lamps.mirror}
         have = self._manifest()
         run.status(f"blender: {len(todo)} frames of {self.blend.name} to render")
 
         def heard(line: str):
             parts = line.split()
-            if len(parts) >= 3 and parts[0] in ("frame", "map") and parts[1].isdigit():
+            if len(parts) >= 3 and parts[0] in ("frame", "map", "mirror") and parts[1].isdigit():
                 k = int(parts[1])
-                have[str(k) if parts[0] == "frame" else f"u{k}"] = self._digests.get(k)
+                if parts[0] != "mirror":                     # (a mirror comes before its frame)
+                    have[str(k) if parts[0] == "frame" else f"u{k}"] = self._digests.get(k)
                 if parts[2].split("/")[0] == parts[2].split("/")[-1] or int(parts[2].split("/")[0]) % 24 == 0:
                     run.status(f"blender: {parts[0]} {parts[2]} ({parts[3] if len(parts) > 3 else ''})")
                     self._save(have)
@@ -293,6 +321,11 @@ class BlenderLayer:
         return rgb, alpha
 
     def frame_at_over(self, below: np.ndarray, t: float) -> Optional[np.ndarray]:
+        if self.lamps is not None:
+            k = int(round(t * self.fps))
+            pics = [cv2.imread(str(p), cv2.IMREAD_UNCHANGED) for p in
+                    (self.picture_path(k), *(self.extra_path(kind, k) for kind in "gmn"))]
+            return None if any(p is None for p in pics) else self.lamps.light(below, t, *pics)
         got = self._frame(t)
         if got is None:
             return None
@@ -321,6 +354,55 @@ class BlenderLayer:
         black = np.zeros((self.H, self.W, 3), np.uint8)
         out = self.frame_at_over(black, t)
         return black if out is None else out
+
+
+class Lamps:
+    """The shader of ``lit: {file: ..}``: the characters under the lights it draws."""
+
+    TEXTURES = ("u_band_rgba", "u_band_data", "u_mirror_rgba", "u_mirror_data")
+
+    def __init__(self, spec: dict, notes, width: int, height: int, features_at, onset_loader, grid):
+        from core.shader_pass import ShaderPass
+        from core.shadertoy import load, wrap
+        from core.video.layers import _music_knob
+        self.mirror = float(spec.get("mirror", 0.5))
+        self.knobs = {k: _music_knob(k, how, notes, features_at, onset_loader, grid)
+                      for k, how in (spec.get("uniforms") or {}).items()}
+        shader = load(spec["file"])
+        self.sys = ShaderPass(wrap(shader["image"], tuple(self.knobs), shader.get("common", "")), width, height,
+                              supersample=1)
+        missing = [n for n in self.TEXTURES[:2] if n not in self.sys.prog]
+        if missing:
+            raise ValueError(f"blender: lit: {spec['file']} does not read {', '.join(missing)}")
+        self.tex: dict = {}
+
+    def _put(self, unit: int, img: np.ndarray, exact: bool = False):
+        """``img`` (cv2's order) as texture ``unit``, bottom row first; ``exact``: numbers, not a picture."""
+        order = [2, 1, 0] + ([3] if img.shape[2] == 4 else [])
+        img = np.ascontiguousarray(img[::-1, :, order])
+        size, n = (img.shape[1], img.shape[0]), img.shape[2]
+        mgl, tex = self.sys._mgl, self.tex.get(unit)
+        if tex is None or tex.size != size or tex.components != n:
+            tex = self.tex[unit] = self.sys.ctx.texture(size, n, dtype="f4" if exact else "f1", alignment=1)
+            tex.filter = (mgl.NEAREST, mgl.NEAREST) if exact else (mgl.LINEAR_MIPMAP_LINEAR, mgl.LINEAR)
+            tex.repeat_x = tex.repeat_y = False
+        tex.write((img.astype(np.float32) if exact else img).tobytes())
+        if not exact:
+            tex.build_mipmaps()
+        return tex
+
+    def light(self, below: np.ndarray, t: float, picture, surfaces, mirrored, mirrored_surfaces) -> np.ndarray:
+        alpha = mirrored[..., 3:].astype(np.uint16)                      # blurred later: colour times alpha
+        mirrored = np.concatenate([(mirrored[..., :3] * alpha // 255).astype(np.uint8), mirrored[..., 3:]], -1)
+        with self.sys.ctx:
+            textures = {1: self._put(1, below[..., ::-1]), 2: self._put(2, picture), 3: self._put(3, surfaces, True),
+                        4: self._put(4, mirrored), 5: self._put(5, mirrored_surfaces, True)}
+            return self.sys.draw(textures, iResolution=(float(self.W), float(self.H), 1.0), iTime=float(t), iChannel0=1,
+                                 **{n: i + 2 for i, n in enumerate(self.TEXTURES)},
+                                 **{k: float(f(t)) for k, f in self.knobs.items()})
+
+    W = property(lambda self: self.sys.W)
+    H = property(lambda self: self.sys.H)
 
 
 def under_light(rgb: np.ndarray, alpha: np.ndarray, below: np.ndarray, level: float, spill: float,

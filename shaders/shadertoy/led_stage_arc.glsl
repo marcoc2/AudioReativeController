@@ -35,6 +35,10 @@
 //          u_high       how far up the frame the stage sits, in half its short side
 //          u_band       a band on the stage (a Blender layer between two of these): 1 what is behind it, 2 what is before it
 //                       (lasers, beams, smoke, crowd) over channel0: frame; the booth is then the front of the stage. 0: no band
+//                       3: the band itself, lit by the stage: only as the lit: {file: ..} of a Blender layer, which gives it
+//                       what it reads (core/video/blender_layer.py)
+//          u_own        with u_band 3: the band's own light, as drawn; u_light how strong the stage's falls on it, u_shine
+//                       what its drums and cymbals mirror, u_through light through the skin, u_wet the floor's mirror
 //          u_eye_x      with u_lens, the band's own camera ({shot: .., part: x}), in metres of its Blender scene
 //          u_eye_y      its y
 //          u_eye_z      its height
@@ -77,6 +81,12 @@ uniform float u_to_x = 0.65;
 uniform float u_to_y = 0.0;
 uniform float u_to_z = 1.8;
 uniform float u_lens = 0.0;
+uniform float u_own = 0.24;
+uniform float u_light = 1.0;
+uniform float u_shine = 1.0;
+uniform float u_through = 1.0;
+uniform float u_wet = 1.0;
+uniform sampler2D u_band_rgba, u_band_data, u_mirror_rgba, u_mirror_data;   // given by the Blender layer (lit: {file: ..})
 
 const int AA = 2;             // samples a pixel, each way
 const int N = 19;             // screens on one side: 16 steps, then rows of lamps
@@ -436,8 +446,156 @@ void camera(out vec3 ro, out vec3 to, out float lens) {
     else { ro = vec3(-1.15 + 0.25 * in_, 0.30, -2.2); to = vec3(0.35, 1.30, -0.1); lens = 1.15; }
 }
 
+// ---- u_band 3: the band itself under these lights, and its reflection on the floor
+
+vec3 glow[16];                // what each screen sends out, on average
+
+void measure() {
+    for (int i = 0; i < 16; i++) {
+        glow[i] = vec3(0.0);
+        for (int k = 0; k < 4; k++) glow[i] += 0.25 * show(i, vec2(k % 2 == 0 ? -0.5 : 0.5, k < 2 ? -0.5 : 0.5), 1.0, 0.10);
+    }
+}
+
+struct Point { vec3 n; float gloss, metal, kind, depth; };
+
+Point pointAt(sampler2D data, vec2 uv) {
+    vec3 v = floor(texelFetch(data, ivec2(uv * vec2(textureSize(data, 0))), 0).rgb + 0.5);
+    Point P;
+    vec2 o = floor(v.xy / 64.0) / 1023.0 * 2.0 - 1.0, low = v.xy - floor(v.xy / 64.0) * 64.0;
+    vec3 n = vec3(o, 1.0 - abs(o.x) - abs(o.y));
+    if (n.z < 0.0) n.xy = (1.0 - abs(n.yx)) * vec2(n.x >= 0.0 ? 1.0 : -1.0, n.y >= 0.0 ? 1.0 : -1.0);
+    P.n = normalize(n).xzy;                                               // Blender's up is z
+    P.gloss = low.x / 63.0; P.metal = floor(low.y / 8.0) / 7.0; P.kind = mod(low.y, 8.0);
+    P.depth = v.z / 65535.0 * 32.0 * BAND;
+    return P;
+}
+
+// the point at a pixel, turned as its neighbours on the same surface are (a mesh's seams shine otherwise)
+Point smoothPoint(sampler2D data, vec2 uv) {
+    Point P = pointAt(data, uv);
+    if (P.kind < 0.5) return P;
+    vec3 n = P.n;
+    vec2 e = iResolution.y / 960.0 / vec2(textureSize(data, 0));
+    for (int i = 0; i < 8; i++) {
+        float a = float(i) * 0.785398;
+        Point Q = pointAt(data, clamp(uv + e * (i % 2 == 0 ? 1.0 : 2.0) * vec2(cos(a), sin(a)), 0.001, 0.999));
+        if (Q.kind > 0.5 && abs(Q.depth - P.depth) < 0.02 && abs(Q.metal - P.metal) < 0.3) n += Q.n;
+    }
+    P.n = normalize(n);
+    return P;
+}
+
+// a drawn light: steps with soft edges
+float steps(float x) {
+    float s = 0.0, at = 0.10;
+    for (int i = 0; i < 5; i++) { s += at * 0.9 * smoothstep(at * 0.92, at * 1.08, x); at *= 2.0; }
+    return mix(s, x, 0.25);
+}
+
+vec3 linear(vec3 c) { return pow(c, vec3(2.2)); }
+
+// base (as drawn, linear) at p, seen along rd
+vec3 litBand(vec3 base, Point P, vec3 p, vec3 rd, float px) {
+    float skin = step(1.5, P.kind), thin = clamp((P.kind - 2.0) / 5.0, 0.0, 1.0) * skin * u_through;
+    vec3 n = P.n, air = cC * (0.03 + 0.10 * u_haze) + mix(cA, cB, 0.5) * (0.05 * kick + 0.20 * crash) + 0.05 * snare;
+    if (P.kind < 0.5) return base * (u_own + u_light * air);
+    if (dot(n, rd) > 0.0) n = normalize(n - rd * dot(n, rd) * 1.05);
+    vec3 r = reflect(rd, n), wrap = 0.05 + skin * u_through * vec3(0.38, 0.12, 0.06), sum = air, back = vec3(0.0), spark = vec3(0.0), round_ = vec3(0.0);
+    float side_ = 1.0 - clamp(-dot(n, rd), 0.0, 1.0);
+    float sharp = mix(6.0, 260.0, P.gloss * P.gloss);
+    for (int i = 1; i < 16; i++) for (int m = 0; m < 2; m++) {
+        vec3 mir = vec3(m == 0 ? 1.0 : -1.0, 1.0, 1.0), c = pc[i] * mir, u = pu[i] * mir, v = pv[i], q = p - c;
+        c += 0.6 * (u * clamp(dot(q, u) / dot(u, u), -1.0, 1.0) + v * clamp(dot(q, v) / dot(v, v), -1.0, 1.0));
+        vec3 l = c - p;
+        float d2 = dot(l, l);
+        l /= sqrt(d2);
+        float e = abs(dot(normalize(cross(u, v)), l)) * 4.0 * length(u) * length(v) / (d2 + 0.10);
+        sum += glow[i] * e * max((dot(n, l) + wrap) / (1.0 + wrap), 0.0);
+        back += glow[i] * e * max(dot(-n, l), 0.0);
+        round_ += glow[i] * e * max(dot(n, l) + 0.25, 0.0);
+    }
+    for (int i = 0; i < 6; i++) {                                         // the truss on a snare, the lasers' feet on a kick
+        vec3 at, c;
+        if (i < 4) { at = vec3((float(i) - 1.5) * 0.62, 2.14, -0.16); c = vec3(1.0, 0.98, 0.95) * snare * 1.6; }
+        else { at = vec3(i == 4 ? 1.12 : -1.12, 0.24, lip + 0.04); c = mix(i == 4 ? cA : cB, vec3(1.0), 0.10) * kick * 1.7; }
+        vec3 l = at - p;
+        float d2 = dot(l, l);
+        l /= sqrt(d2);
+        c /= d2 + 0.25;
+        sum += c * max((dot(n, l) + wrap) / (1.0 + wrap), 0.0);
+        back += c * max(dot(-n, l), 0.0);
+        spark += c * pow(max(dot(r, l), 0.0), sharp) * P.gloss * 2.5;
+    }
+    float most = max(sum.r, max(sum.g, sum.b));
+    sum *= steps(most) / max(most, 1e-4);
+    // a drawn fur is one colour: some of the light comes back as it is, or blue on orange would be black
+    vec3 gives = mix(base, vec3(dot(base, vec3(0.30, 0.55, 0.15))) + 0.02, 0.28);
+    vec3 col = (base * u_own + gives * u_light * 2.6 * sum) * (1.0 - 0.6 * P.metal);
+    col += (base + 0.05) * vec3(3.6, 1.0, 0.6) * back * thin * u_light;           // an ear against the light
+    // the screens behind it, round its edges: a drawn line of light on the side they are on
+    col += (gives * 1.5 + 0.10) * round_ * smoothstep(0.50, 0.66, side_) * (1.0 - P.metal) * 3.4 * u_light;
+    // what it mirrors: the screens themselves, softer the rougher it is
+    int w; vec2 g; float s; vec3 h;
+    float t = stage(p + n * 0.01, r, w, g, s, h), rough = 1.0 - P.gloss;
+    vec3 seen = (w >= 0 ? show(w, g, s, t * (0.012 + 0.55 * rough * rough)) : vec3(0.0)) + h * 0.7 + air * 0.6;
+    float edge = pow(1.0 - clamp(-dot(n, rd), 0.0, 1.0), 3.0), f0 = mix(0.10 * P.gloss, 1.0, P.metal);
+    vec3 tint = mix(vec3(1.0), base * 1.5 + 0.06, P.metal);
+    col += (seen * (f0 + (1.0 - f0) * edge * mix(0.75, 0.9, P.gloss)) * mix(0.60, 1.0, smoothstep(0.1, 0.6, P.gloss)) + spark) * tint * u_shine;
+    return col;
+}
+
+vec3 developed(vec3 c) { return pow(clamp(1.35 * c / (1.0 + 0.28 * max(c.r, max(c.g, c.b))), 0.0, 1.0), vec3(1.0 / 2.2)); }
+
+void bandImage(out vec4 fragColor, in vec2 fragCoord) {
+    vec2 uv = fragCoord / iResolution.xy;
+    vec3 below = texture(iChannel0, uv).rgb, ro, to;
+    vec4 band = texture(u_band_rgba, uv);
+    float lens;
+    camera(ro, to, lens);
+    vec3 f = normalize(to - ro), r = normalize(cross(vec3(0.0, 1.0, 0.0), f)), up = cross(f, r);
+    float half_ = 0.5 * min(iResolution.x, iResolution.y), px = 1.4 / (half_ * lens);
+    vec2 q = (fragCoord - 0.5 * iResolution.xy) / half_ - vec2(0.0, u_high);
+    vec3 ray = f + (r * q.x + up * q.y) / lens, rd = normalize(ray), under = vec3(1.0, -1.0, 1.0);
+    bool ready = false;
+    float t = rd.y < 0.0 ? (deck - ro.y) / rd.y : 1e3;
+    vec3 fp = ro + rd * t;
+    if (band.a < 0.999 && fp.z > lip && fp.z < 0.6 && t < 1e2 && u_wet > 0.0) {
+        float bump = (noise(fp.xz * vec2(60.0, 14.0)) - 0.5);              // the floor's own waves
+        vec2 at = uv + vec2(bump * 0.005, bump * 0.012) * min(1.0 / t, 1.0);
+        Point M = pointAt(u_mirror_data, clamp(at, 0.001, 0.999));
+        float far = M.kind > 0.5 ? M.depth * length(ray) - t : 0.35;       // from the floor to what it shows
+        float wide = 0.0015 + 0.016 * clamp(far, 0.0, 1.2);
+        vec4 sum = vec4(0.0);
+        for (int i = 0; i < 14; i++) {
+            float a = float(i) * 2.399963, rad = sqrt(float(i) / 14.0) * wide * lens * 0.5 / max(t, 0.5) * 2.0;
+            vec2 u = at + rad * vec2(cos(a), sin(a) * 1.6) * vec2(iResolution.y / iResolution.x, 1.0) * 0.5;
+            if (any(lessThan(u, vec2(0.0))) || any(greaterThan(u, vec2(1.0)))) continue;
+            vec4 c = textureLod(u_mirror_rgba, u, clamp(log2(rad * iResolution.y * 0.5), 0.0, 4.0));
+            if (c.a < 0.01) continue;
+            if (!ready) { measure(); ready = true; }
+            Point P = pointAt(u_mirror_data, u);
+            vec2 z = (u - 0.5) * iResolution.xy / half_ - vec2(0.0, u_high);
+            vec3 way = (f + (r * z.x + up * z.y) / lens) * under, p = vec3(ro.x, 2.0 * deck - ro.y, ro.z) + way * P.depth;
+            sum += vec4(litBand(linear(c.rgb / c.a), P, p, normalize(way), px) * c.a, c.a);
+        }
+        sum /= 14.0;
+        if (sum.a > 0.0) {
+            float k = u_wet * (0.34 + 0.60 * pow(1.0 - abs(rd.y), 3.0)) * exp(-max(far, 0.0) * 0.55);
+            below = mix(below, developed(sum.rgb / sum.a * k), sum.a * 0.92);
+        }
+    }
+    if (band.a > 0.002) {
+        if (!ready) measure();
+        Point P = smoothPoint(u_band_data, uv);
+        below = mix(below, developed(litBand(linear(band.rgb), P, ro + ray * P.depth, rd, px)), band.a);
+    }
+    fragColor = vec4(below, 1.0);
+}
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     build();
+    if (u_band > 2.5) { bandImage(fragColor, fragCoord); return; }
     vec3 ro, to;
     float lens;
     camera(ro, to, lens);
