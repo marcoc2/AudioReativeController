@@ -1,0 +1,48 @@
+# Uni (Dilacerante), the op-art room (shaders/shadertoy/opart_room_arc.glsl) alone, full frame: a
+# chequered room and, hanging in it, a square ring held by a rainbow clasp. The clasp winds the
+# ring one full turn more at each bar, and when a new phrase of four bars begins it lets it all go:
+# how twisted it is, is how far into the phrase the song is. Behind it hang three triangles
+# of light, the chord's notes: the lower the bigger, each in its colour on the circle of fifths (C# red,
+# a fifth up a twelfth further, as in uni_iris_reactor.yaml); at a new chord each goes to its next
+# note. The kick makes the room lunge, the snare swaps its black and white from the back to the front,
+# the hat lights its edges and swells the dots, the crash floods it with the chord's colour. The bass is how thick the
+# ring is, the guitar the light of the triangles, the voice the light of the back wall. The strip at the
+# bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as uni_iris_reactor.yaml: phrases begin at 17, 21, 25 and 29.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_opart_room.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_opart_room.mp4
+video:
+  layers:                           # no clips: the room makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/opart_room_arc.glsl
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_phrase: 4
+        u_phrase_at: 16             # bar 17, counted from 0
+        u_kick: &kick {hits: {track: drums (arc), notes: [36]}, envelope: 0.3}
+        u_snare_n: {count: &snares {track: drums (arc), notes: [38]}, per: song}
+        u_snare_t: {since: *snares}
+        u_hat: &hat {hits: {track: drums (arc), notes: [42]}, envelope: 0.18}
+        u_crash: &crash {hits: {track: drums (arc), notes: [49]}, envelope: 1.2}
+        u_bass: &bass {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.03, release: 0.18, gain: 1.7, bias: -0.45, clip: [0, 1]}
+        u_voice: &voice {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.04, release: 0.25, gain: 1.7, clip: [0, 1]}
+        u_play: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_chord_was: {struck: *score, ago: 1}
+        u_chord_t: {struck: *score, part: since}
+        u_key: 1                    # C#
+        u_high: 0.42
+    - source: meters
+      title: Op-art room
+      subtitle: the ring winds a turn a bar, lets go every 4 · a triangle a note of the chord
+      lanes:
+        - {label: chord -> triangles & back wall, chords: *score}
+        - {label: kick -> the room lunges, knob: *kick, range: [0, 1]}
+        - {label: snare -> black for white, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
+        - {label: hat -> edges & dots, knob: *hat, range: [0, 1]}
+        - {label: bass -> ring thicker, knob: *bass, range: [0, 1]}
+        - {label: voice -> back wall, knob: *voice, range: [0, 1]}
+        - {label: guitar -> triangles lit, knob: *guitar, range: [0, 1]}

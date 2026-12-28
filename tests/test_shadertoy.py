@@ -595,6 +595,45 @@ def test_the_iris_reactor_moves_a_tooth_a_hit():
     assert before.std() > 60                                              # hard black and white
 
 
+def test_the_op_art_room_winds_its_ring_with_the_phrase():
+    from core.shadertoy import uniforms_of
+    from core.video.layers import pack_chord
+    path, w, h = "shaders/shadertoy/opart_room_arc.glsl", 216, 216
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    toy = _toy(load(path)["image"], size=(w, h), extra=tuple(knobs))
+    base = dict(u_chord=pack_chord([48, 52, 55]), u_chord_t=9.0, u_gloss=0.0, u_hat=0.0, u_voice=0.3)
+    shot = lambda **kw: toy.render(1.0, **{**knobs, **base, **kw}).astype(int)    # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    # the clasp winds at the bar's start, then holds: a later bar of the phrase is more twisted
+    # (more edges on the ring), and a new phrase is as loose as the first
+
+    def changes(bar):                                                     # how often the face seen changes, round the ring
+        import cv2
+        img = shot(u_bar=bar, u_phrase_at=0.0, u_play=0.0, u_voice=0.0, u_bass=1.0).astype(np.uint8)
+        hsv = cv2.cvtColor(img, cv2.COLOR_RGB2HSV)
+        lit = ((hsv[..., 1] > 170) & (hsv[..., 2] > 60)).astype(np.uint8)
+        n, _, stats, _ = cv2.connectedComponentsWithStats(lit)
+        return int((stats[1:, cv2.CC_STAT_AREA] > 60).sum())
+    loose, tight, again = changes(0.6), changes(3.6), changes(8.6)
+    assert tight > loose and tight > again
+    # no jump at a barline, nor where a phrase ends: the winding goes on from where it stood
+    for bar in (2.0, 4.0):
+        assert diff(shot(u_bar=bar - 1e-3), shot(u_bar=bar + 1e-3)) < (3.0 if bar == 2.0 else 40.0)
+    rest = shot()
+    assert diff(shot(u_kick=1.0), rest) > 10                              # the room lunges
+    # a snare swaps the walls' black and white, and it stays so until the next
+    odd = shot(u_snare_n=1.0)
+    assert diff(odd, rest) > 25 and diff(shot(u_snare_n=2.0), rest) < 0.5
+    early = shot(u_snare_n=1.0, u_snare_t=0.05)                           # .. from the back to the front
+    assert diff(early, rest) > 2 and diff(early, odd) > 2
+    red = lambda img: (img[..., 0] - img[..., 1:].max(axis=2)).clip(0).mean()     # noqa: E731
+    assert red(shot(u_crash=1.0)) > red(rest) + 15                        # the root's colour floods it (C: red)
+    assert shot(u_voice=1.0).mean() > rest.mean() + 1
+    assert shot(u_play=1.0).mean() > shot(u_play=0.0).mean() + 3
+    assert diff(shot(u_chord=pack_chord([50, 54, 57])), rest) > 5         # other notes, other triangles
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})
