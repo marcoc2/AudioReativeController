@@ -99,6 +99,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `me_diz_escape` | Um fractal 2D por compasso; o órgão segurando o acorde vira Julia, a tônica escolhe qual, a caixa acende os fios |
 | `me_diz_tunel` | Voo pelo túnel de Mandelbulbs: o kick empurra, o acorde dá os bulbs por anel e a potência, o órgão torce |
 | `me_diz_ring_maze` | Mergulho em labirintos de ouro: a cada volta ao Mi a câmera pousa no labirinto seguinte, o da pupila; a distância do acorde até Mi na roda das quintas desalinha as portas, e antes de cada chegada uma luz corre pelo caminho do labirinto à frente |
+| `me_diz_opart_corridor` | Corredor de op-art que é o próprio compasso: um portal por tempo e a bateria escrita no chão, cada laje acendendo na linha branca quando soa; o bumbo empurra as paredes, a caixa manda uma onda de negativo, o acorde dá a cor, a finura e o número de molduras; a cada 8 compassos, uma esquina |
 
 Opções de clipe usadas nessas cenas:
 - `bars_per_clip: N`: troca de clipe a cada N compassos;

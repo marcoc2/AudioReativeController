@@ -475,6 +475,40 @@ def test_every_op_art_pattern_is_its_own_and_goes_grey_when_too_fine(tmp_path):
             assert np.abs(shot(i, ph=1.0) - img).mean() < 4 < np.abs(shot(i, ph=0.5) - img).mean()
 
 
+def test_the_op_art_corridor_is_the_bar_seen_in_perspective():
+    from core.shadertoy import uniforms_of
+    path, w, h = "shaders/shadertoy/opart_corridor_arc.glsl", 180, 320
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    toy = _toy(load(path)["image"], size=(w, h), extra=tuple(knobs))
+    quiet = dict(u_kicks=0.0, u_kicks_next=0.0, u_snares=0.0, u_snares_next=0.0, u_hats=0.0, u_hats_next=0.0)
+    shot = lambda **kw: toy.render(1.0, **{**knobs, **quiet, **kw}).astype(int)    # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    rest = shot(u_travel=17.5, u_corner=0.0)
+    assert diff(shot(u_travel=17.6, u_corner=0.0), rest) > 10             # the camera flies
+    # no seam at the barline, where the next bar's hits become this bar's; nor where a corner's end
+    # hands over to the next corner
+    before = shot(u_travel=17.9999, u_kicks_next=1.0, u_hats_next=21845.0)
+    assert diff(before, shot(u_travel=18.0, u_kicks=1.0, u_hats=21845.0)) < 1.0
+    ring = [shot(u_travel=16.0 + x) for x in np.arange(0.0, 1.0, 0.02)]
+    steps = [diff(a, b) for a, b in zip(ring, ring[1:])]
+    assert max(steps) < 3.0 * np.median(steps)
+    # a tile is written where its step sounds: step 4's kick is at the now line a quarter in, and
+    # further up the floor (higher in the frame) before that
+    row = lambda tr: np.nonzero((np.abs(shot(u_travel=tr, u_corner=0.0, u_kicks=16.0)                # noqa: E731
+                                        - shot(u_travel=tr, u_corner=0.0)).sum(axis=2) > 90).any(axis=1))[0].mean()
+    assert row(17.0) + 5 < row(17.1) and row(17.1) + 5 < row(17.2) and row(17.2) + 5 < row(17.25)
+    left = np.abs(shot(u_travel=17.0, u_corner=0.0, u_kicks=16.0) - shot(u_travel=17.0, u_corner=0.0)).sum(axis=(0, 2))
+    right = np.abs(shot(u_travel=17.0, u_corner=0.0, u_hats=16.0) - shot(u_travel=17.0, u_corner=0.0)).sum(axis=(0, 2))
+    x = np.arange(w)
+    assert (left * x).sum() / left.sum() < w / 2 < (right * x).sum() / right.sum()                   # kick lane left, hat right
+    # the bar's beats make the cross-section; the snare swaps black and white; the chord colours
+    assert diff(shot(u_travel=17.5, u_corner=0.0, u_steps=12.0), rest) > 15
+    assert diff(shot(u_travel=17.5, u_corner=0.0, u_snare=0.6), rest) > 5
+    assert diff(shot(u_travel=17.5, u_corner=0.0, u_hue=0.1), rest) > 10
+    assert diff(shot(u_travel=15.9), shot(u_travel=15.9, u_corner=0.0)) > 10                         # a corner at bar 16
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})

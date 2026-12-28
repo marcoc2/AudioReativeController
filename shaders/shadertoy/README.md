@@ -191,6 +191,7 @@ um está em `examples/me_diz_*.yaml`.
 | `escape_arc.glsl` | Mandelbrot, Phoenix, Burning Ship e Multibrot z⁴; a trama leva cada um a um Julia; contagem suave, fios de orbit trap e relevo metálico |
 | `tunel_arc.glsl` | Voo por um túnel forrado de Mandelbulbs, anel após anel; setores, potência e torção pela música |
 | `ring_maze_arc.glsl` | Mergulho em labirintos de anéis de ouro, cada um na pupila do anterior: a câmera atravessa um a cada `u_travel` (`progress:` nas voltas à tônica); a distância do acorde até a tônica (roda das quintas) desalinha as portas, e na tônica um caminho reto vai da borda ao olho |
+| `opart_corridor_arc.glsl` | Voo por um corredor de op-art que é o compasso visto em perspectiva: um portal por tempo (o do tempo 1 maior e listrado), o chão é uma bateria eletrônica (bumbo, caixa e chimbal, uma laje por semicolcheia) com este compasso e o próximo escritos à frente (`groove:`, `ago: -1`), e cada laje chega à linha branca quando soa; a seção tem a simetria do compasso, e de tempos em tempos o corredor dobra uma esquina. Preto e branco é o ritmo, o arco-íris é o acorde. Cena: `examples/me_diz_opart_corridor.yaml` |
 
 Um shader só responde a um `uniforms:` se o usar: para ligar um botão num shader
 baixado, salve a cópia `_arc` e troque uma constante pelo uniform.
