@@ -71,10 +71,11 @@ class Meters:
     """Post-op: see the module docstring."""
 
     def __init__(self, spec: dict, notes: Sequence, width: int, height: int, fps: float,
-                 features_at=None, onset_loader=None, grid=None, cuts=None):
+                 features_at=None, onset_loader=None, grid=None, cuts=None, show_cuts: bool = True):
         from core.video.layers import _layer_events, _music_knob
         self.W, self.H = int(width), int(height)
         self.grid, self._cuts = grid, cuts
+        self.show_cuts = bool(show_cuts)       # no: a scene with nothing to cut, where the knobs take every bar for one
         self.title = str(spec.get("title", ""))
         self.subtitle = str(spec.get("subtitle", ""))
         self.past, self.future = float(spec.get("past", 2.5)), float(spec.get("future", 0.8))
@@ -113,7 +114,7 @@ class Meters:
         return ImageFont.load_default(size=size)
 
     def _cut_times(self, t: float) -> np.ndarray:
-        if self._cuts is None:
+        if self._cuts is None or not self.show_cuts:
             return np.zeros(0)
         if t + 600.0 > self._known[0]:
             self._known = (t + 3600.0, np.asarray(self._cuts(t + 3600.0), dtype=float))

@@ -51,3 +51,10 @@ def test_a_lane_needs_a_kind_and_a_roll_needs_notes():
         Meters({"lanes": [{"label": "x"}]}, [], W, H, FPS)
     with pytest.raises(ValueError, match="no notes"):
         Meters({"lanes": [{"label": "x", "roll": {"notes": [99]}}]}, _kick([1.0]), W, H, FPS)
+
+
+def test_bars_are_not_marked_as_cuts_where_there_is_nothing_to_cut():
+    draw = lambda **how: Meters({"lanes": [{"label": "x", "knob": 0.5}]}, [], W, H, FPS, grid=RhythmGrid(bpm=120.0),       # noqa: E731
+                                cuts=lambda until: np.array([1.0]), **how).process(np.zeros((H, W, 3), np.uint8), 1.0).astype(int)
+    red = lambda f: int(((f[..., 0] - f[..., 1]) > 120).sum())                                                            # noqa: E731
+    assert red(draw()) > 0 and red(draw(show_cuts=False)) == 0

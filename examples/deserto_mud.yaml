@@ -1,0 +1,42 @@
+# Deserto de lama, a plain of mud that dries (core/video/mud.py) alone, full frame.
+# It begins as soft mud and is a desert by bar 27, where the guitar solo comes in and draws a river through it.
+# The camera goes on at an even pace, so the ground is the song written down: a line at every bar, and the hits between.
+# A kick breaks the ground, a snare (and its ghost notes) sends a wave through it, the ride is drops and then pocks, left to
+# right with the bar, and the bass is the mud below: bubbles that burst on its notes (under a crust, they light the cracks
+# there) and the light in the cracks. The organ gives the colours. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 19-31: three in 5/4, five in 6/4 (22-26), five in 5/4. The lines on the ground are further apart in 6/4.
+#
+#   python clip_generator.py --file input/deserto_de_lama/deserto_de_lama.mp3 --midi input/deserto_de_lama/deserto_de_lama_ep.mid \
+#       --meter 22:6/4,27:5/4 --midi-offset 0.028 --scene examples/deserto_mud.yaml --start-time 41.57 --bars 13 \
+#       --resolution 1080x1920 --fps 60 --output render_output/deserto_mud.mp4
+video:
+  layers:                           # no clips: the plain makes the whole picture
+    - source: mud
+      kick: &kicks {track: drums (midi), notes: [36]}
+      snare: &snares {track: drums (midi), notes: [38, 39]}
+      tick: &ride {track: drums (midi), notes: [51]}
+      bass: &attacks {audio: input/deserto_de_lama/stems/deserto-003.mp3, threshold: 0.2, min_gap: 0.12}
+      glow: &bass {tune: input/deserto_de_lama/stems/deserto-003.mp3, part: level, low: 28, high: 55}
+      haze: &organ {feature: level, audio: input/deserto_de_lama/stems/deserto-004.mp3, attack: 0.03, release: 0.25, gain: 5, clip: [0, 1]}
+      harmony: &keys {track: orgao}
+      note: &tune {tune: input/deserto_de_lama/stems/deserto-002.mp3, part: note, low: 48, high: 90, bias: 0.3}      # the recording is 0.3 of a semitone flat
+      level: &solo {tune: input/deserto_de_lama/stems/deserto-002.mp3, part: level, low: 48, high: 90}
+      scale: [4, 6, 7, 9, 11, 0, 2]  # E minor
+      low: 50
+      high: 83
+      dries: [19, 28]               # soft mud at the first bar, desert at the second
+      key: 4                        # E ...
+      hue: 0.5                      # ... in cyan: the light and the water stand out from the orange of the desert
+      horizon: 0.74                 # high: the strip covers the bottom of the picture
+    - source: meters
+      title: Mud
+      subtitle: soft at first, a desert when the solo comes in
+      lanes:
+        - {label: "solo's note -> where the river runs", knob: *tune, range: [50, 83]}
+        - {label: "solo -> how wide it is", knob: *solo, range: [0, 1]}
+        - {label: "bass -> the light under the crust", knob: *bass, range: [0, 1]}
+        - {label: "bass's attacks -> bubbles, then flares", knob: {hits: *attacks, envelope: 0.2}, range: [0, 1]}
+        - {label: kick -> the ground breaks, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> a wave through it, knob: {hits: *snares, envelope: 0.15}, range: [0, 1]}
+        - {label: ride -> drops and pocks, knob: {hits: *ride, envelope: 0.1}, range: [0, 1]}
