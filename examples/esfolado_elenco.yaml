@@ -177,7 +177,7 @@ video:
           role: background
           fit: cover
           loop: true
-          file: C:\Users\marco\Videos\ltx2\published\2026-09-18_DdcQGX3mdDe_09__LTX23_multifram_api_08166_.mp4
+          file: C:\Users\marco\Videos\ltx2\curadoria\setembro\1\LTX23_multifram_api_08166_.mp4
           blocks:
             - {bars: [34, 34]}
           lane_row: 0
