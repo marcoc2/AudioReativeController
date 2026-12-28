@@ -47,7 +47,7 @@ Mesma parede, cada célula com lábios, dentes, língua e saliva.
 - Deps: 0
 - Música alvo: qualquer uma com voz forte; par natural com `eyes` numa mesma cena (alternar por `bars:`)
 
-### 2. [ ] `flay`: esfolar
+### 2. [cancelado em 27/12/2026] `flay`: esfolar
 Superfície de pele que rasga a cada ataque, mostra músculo e fibras, e cicatriza.
 | Papel musical | Gesto |
 |---|---|
@@ -59,7 +59,8 @@ Superfície de pele que rasga a cada ataque, mostra músculo e fibras, e cicatri
 - Deps: 0
 - Música alvo: **Esfolado**
 
-### 3. [ ] `hive`: colmeia / casulos
+### 3. [x] `hive_arc`: colmeia / casulos
+- **Feito:** `shaders/shadertoy/hive_arc/`, cena `examples/enxame_hive.yaml` (Enxame). O favo é um mapa das notas (quinta à direita, terça maior acima), então o acorde são três células vizinhas. As abelhas seguem a gravação do enxame que há na música.
 Favo hexagonal de cera com larvas se mexendo sob o opérculo.
 | Papel musical | Gesto |
 |---|---|
@@ -87,7 +88,7 @@ Líquido preto espelhado que forma espinhos sob um campo magnético.
 - Deps: —
 - Por que primeiro: maior impacto visual, fica fotorrealista, lê o grave de forma óbvia
 
-### 5. [ ] `ink`: tinta na água
+### 5. [x] `ink`: tinta na água → `core/ink.py`, `core/video/ink.py`, `examples/uni_ink.yaml`
 Simulação de fluido 2D; cada trilha injeta tinta da sua cor.
 | Papel musical | Gesto |
 |---|---|
@@ -98,7 +99,8 @@ Simulação de fluido 2D; cada trilha injeta tinta da sua cor.
 - Tarefas: Navier-Stokes estável (advecção semi-lagrangiana + projeção de pressão, Jacobi) em texturas float · tinta com absorção (Beer-Lambert) sobre fundo claro, para parecer tinta e não luz · mapeamento trilha → cor/posição no YAML
 - Deps: —
 
-### 6. [ ] `mud`: lama rachando
+### 6. [x] `mud`: lama rachando → `core/mud.py`, `core/video/mud.py`, `examples/deserto_mud.yaml` (Deserto de lama)
+Feito sem simulação: o chão de cada instante sai dos golpes que levou, então qualquer quadro se desenha sozinho (a prévia pode pular). A mais: caixa = onda que faz as placas pularem, condução = pingos/furos, linha no chão a cada compasso, solo = rio que a guitarra desenha, órgão = cores. A umidade é `dries: [compasso, compasso]` ou um knob `dry`.
 Crosta que seca e racha em polígonos; lama borbulha embaixo.
 | Papel musical | Gesto |
 |---|---|
@@ -108,7 +110,8 @@ Crosta que seca e racha em polígonos; lama borbulha embaixo.
 - Deps: —
 - Música alvo: **Deserto de lama** (lembrar do `--meter 22:6/4,27:5/4`)
 
-### 7. [ ] `murmuration`: revoada de estorninhos
+### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
+Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.
 | Papel musical | Gesto |
 |---|---|
@@ -124,7 +127,8 @@ Centenas de milhares de pássaros com comportamento de bando.
 
 ## Família "a partitura vira objeto"
 
-### 8. [ ] `strings`: cordas vibrando
+### 8. [x] `strings`: cordas vibrando → `shaders/shadertoy/strings_arc/`, `examples/uni_strings.yaml` (Uni)
+Feito como shader. A altura vem dos stems (`tune:`) e do acorde (`struck:`), então a força do golpe é o volume do stem, não a velocity. O material muda pelo grave e agudo (as 20 mais graves são encapadas), não por trilha.
 Um instrumento imaginário com uma corda física para cada nota tocada.
 | Papel musical | Gesto |
 |---|---|

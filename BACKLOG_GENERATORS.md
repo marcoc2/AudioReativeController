@@ -18,18 +18,18 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` feito
 | 4 | `[ ]` | `mycelium` | `Organic & particles` | Multipass `.glsl` (Buffer A/B) | `chord:`, `voice:`, `mask` |
 | 5 | `[ ]` | `shadertoy:lightning_cage_arc` | `Organic & particles` | `.glsl` SDF + `mask_distance` | `voice:`, `adsr:`, `figure:` |
 | 6 | `[ ]` | `shadertoy:origami_arc` | `Patterns & tunnels` | `.glsl` (`takes_input=True`) | `bar:`, `chord: mode`, `hits:` |
-| 7 | `[ ]` | `shadertoy:stained_glass_arc` | `Colour` | `.glsl` (`takes_input=True`) | `chord:`, `voice:`, `hits:` |
-| 8 | `[ ]` | `shadertoy:harmonograph_arc` | `Fractals` | `.glsl` SDF 3D | `chord:`, `hits:`, `centroid` |
-| 9 | `[ ]` | `shadertoy:ising_domains_arc` | `Organic & particles` | Multipass `.glsl` (Buffer A) | `subbands.bass`, `flux`, `harmony:` |
-| 10 | `[ ]` | `vocal_cathedral` | `Stage` | Layer GPU + `core/voice.py` | `voice` ($F_1/F_2$), `grid`, `chord:` |
+| 7 | `[x]` | `shadertoy:stained_glass_arc` | `Colour` | `.glsl` (`takes_input=True`) | `chord:`, `voice:`, `hits:` |
+| 8 | `[x]` | `shadertoy:harmonograph_arc` | `Fractals` | `.glsl` SDF 3D | `chord:`, `hits:`, `centroid` |
+| 9 | `[x]` | `shadertoy:ising_domains_arc` | `Organic & particles` | Multipass `.glsl` (Buffer A) | `subbands.bass`, `flux`, `harmony:` |
+| 10 | `[x]` | `shadertoy:vocal_cathedral_arc` | `Stage` | Layer GPU + `core/voice.py` | `voice` ($F_1/F_2$), `grid`, `chord:` |
 | 11 | `[x]` | `shadertoy:marbles_arc` | `Organic & particles` | `.glsl` raytrace de esferas (`takes_input=True`) | `voice:`, `before:`, `hits:`, `chord:` |
-| 12 | `[ ]` | `squiggles` | `Faces` | Layer GPU (splines + `sin()`) | `voice:`, `groove:`, `before:`, `mask` |
-| 13 | `[ ]` | `shadertoy:die_shot_arc` | `Stage` | `.glsl` camadas de trilhas | `groove:`, `bar:`, `voice:`, `chord:` |
+| 12 | `[x]` | `shadertoy:squiggles_arc` | `Faces` | Layer GPU (splines + `sin()`) | `voice:`, `groove:`, `before:`, `mask` |
+| 13 | `[x]` | `shadertoy:die_shot_arc` | `Stage` | `.glsl` camadas de trilhas | `groove:`, `bar:`, `voice:`, `chord:` |
 | 14 | `[x]` | `kaleido_canon` | `Time & trails` (FX) | Post-op numpy + GPU, anel de quadros | `grid`, `bar:`, `chord: size`, `hits:` |
-| 15 | `[ ]` | `shadertoy:doyle_spiral_arc` | `Fractals` | `.glsl` empacotamento de círculos | `grid` (fórmula de compasso), `chord:` |
+| 15 | `[x]` | `shadertoy:doyle_spiral_arc` | `Fractals` | `.glsl` empacotamento de círculos | `grid` (fórmula de compasso), `chord:` |
 | 16 | `[x]` | `shadertoy:moire_led_arc` | `Patterns & tunnels` | `.glsl` duas grades de pontos | `voice:` (intervalo), `chord: tension` |
-| 17 | `[ ]` | `shadertoy:fractal_ribbons_arc` | `Fractals` | `.glsl` tubos em dobras KIFS | stems (loudness), `pitch:`, `bar:` |
-| 18 | `[ ]` | `shadertoy:sphere_stage_arc` | `Stage` | `.glsl` cúpula de LED (`takes_input=True`) | `bar:`, `hits:`, `chord:` |
+| 17 | `[x]` | `shadertoy:fractal_ribbons_arc` | `Fractals` | `.glsl` tubos em dobras KIFS | stems (loudness), `pitch:`, `bar:` |
+| 18 | `[x]` | `shadertoy:sphere_stage_arc` | `Stage` | `.glsl` cúpula de LED (`takes_input=True`) | `bar:`, `hits:`, `chord:` |
 | 19 | `[x]` | `shadertoy:metaballs_arc` | `Organic & particles` | `.glsl` raymarch de campo implícito (`takes_input=True`) | `adsr:` (por classe de nota), `chord:`, `before:`, `hits:` |
 
 Os itens 11–18 vieram do perfil [@uon.visuals](https://www.instagram.com/uon.visuals/) (Mike V, arte matemática psicodélica em HDR), amostrado em 21/10/2026: o que se tirou de lá é o motivo visual; o que a música faz com ele é nosso.
@@ -112,7 +112,8 @@ Simula o fundo de uma piscina iluminada pelo sol, onde ondas estacionárias do a
 
 ---
 
-## 7. [ ] `stained_glass_arc`: Vitral Gótico de Chumbo e Luz Volumétrica
+## 7. [x] `stained_glass_arc`: Vitral Gótico de Chumbo e Luz Volumétrica
+* **Feito:** [`shaders/shadertoy/stained_glass_arc.glsl`](shaders/shadertoy/stained_glass_arc.glsl), cena `examples/uni_stained_glass.yaml` (Uni). Cada pétala é uma nota fixa na roda das quintas, em vez de a rosácea inteira trocar de cor: dá para ver quais notas ficam e quais mudam entre dois acordes.
 * **Categoria:** `Colour` (`.glsl` Voronoi simétrico + *God Rays*, `takes_input=True`)
 * **Conceito:** Uma rosácea catedralícia com calhas de chumbo escuro separando cacos de vidro colorido translúcido (com bolhas e estrias internas), atravessados por feixes de luz volumétrica. Com `u_video > 0`, o clipe é visto através dos cacos de vidro.
 
@@ -124,7 +125,8 @@ Simula o fundo de uma piscina iluminada pelo sol, onde ondas estacionárias do a
 
 ---
 
-## 8. [ ] `harmonograph_arc`: Harmonógrafo 3D / Fita de Osciloscópio Vetorial
+## 8. [x] `harmonograph_arc`: Harmonógrafo 3D / Fita de Osciloscópio Vetorial
+* **Feito:** [`shaders/shadertoy/harmonograph_arc.glsl`](shaders/shadertoy/harmonograph_arc.glsl), cena `examples/uni_harmonograph.yaml` (Uni). As notas são lidas na ordem em que ficam acima da tônica, para dois acordes maiores não darem a mesma figura. A caixa, o chimbal e as paredes com os intervalos são acréscimos ao plano.
 * **Categoria:** `Fractals` (`.glsl` SDF 3D de curva paramétrica com brilho de fósforo ou fita metálica)
 * **Conceito:** Três pêndulos ortogonais amortecidos traçam nós e fitas de Lissajous tridimensionais no espaço: $x(t) = \sum A_i e^{-\lambda_i t} \sin(\omega_{x,i} t + \phi_{x,i})$.
 
@@ -136,7 +138,8 @@ Simula o fundo de uma piscina iluminada pelo sol, onde ondas estacionárias do a
 
 ---
 
-## 9. [ ] `ising_domains_arc`: Domínios Magnéticos de Ising & Birrefringência
+## 9. [x] `ising_domains_arc`: Domínios Magnéticos de Ising & Birrefringência
+* **Feito:** [`shaders/shadertoy/ising_domains_arc/`](shaders/shadertoy/ising_domains_arc/), cena `examples/uni_magnetic_domains.yaml` (Uni). A harmonia não gira só a cor: cada nota do acorde é um ímã que fecha as faixas em anéis.
 * **Categoria:** `Organic & particles` (Multipass `.glsl` com `buffer_a`)
 * **Conceito:** Filme magnético de granada sob luz polarizada (efeito Faraday) / cristal líquido nemático: faixas labirínticas que se repelem, nucleiam bolhas magnéticas e exibem cores de birrefringência iridescentes.
 
@@ -148,7 +151,8 @@ Simula o fundo de uma piscina iluminada pelo sol, onde ondas estacionárias do a
 
 ---
 
-## 10. [ ] `vocal_cathedral`: Arquitetura Acústica Esculpida pelos Formantes da Voz
+## 10. [x] `vocal_cathedral_arc`: Arquitetura Acústica Esculpida pelos Formantes da Voz
+* **Feito:** [`shaders/shadertoy/vocal_cathedral_arc/`](shaders/shadertoy/vocal_cathedral_arc/), cena `examples/uni_vocal_cathedral.yaml` (Uni). É shader, não camada nativa: os formantes chegam por um sinal novo, `mouth:`, que serve a qualquer efeito. A nave se afasta da câmera em vez de a câmera entrar nela, para a boca de agora estar sempre na frente.
 * **Categoria:** `Stage` (Camada nativa GPU em `core/` usando [`core/voice.py`](core/voice.py))
 * **Conceito:** Transforma o trato vocal numa galeria arquitetônica 3D por onde a câmera viaja: uma nave de arcos, abóbadas e colunas cuja seção transversal em cada profundidade $Z$ é a função de área do trato vocal ($F_1, F_2$) naquele instante da música.
 
@@ -182,7 +186,8 @@ Motivos recorrentes do perfil: esferas de vidro e cromo com luz dentro, criatura
 
 ---
 
-## 12. [ ] `squiggles`: Bichinhos de Spline
+## 12. [x] `squiggles_arc`: Bichinhos de Spline
+* **Feito:** [`shaders/shadertoy/squiggles_arc/`](shaders/shadertoy/squiggles_arc/), cena `examples/uni_squiggles.yaml` (Uni). A melodia da voz e do baixo é lida dos stems por um sinal novo, `tune:`. **Falta:** esconder os bichos atrás das figuras (`mask`).
 * **Categoria:** `Faces` (Layer GPU)
 * **Referência:** ["squiggly creatures" feitas só com splines e `sin()`](https://www.instagram.com/uon.visuals/reel/DePbIBsRtLX/).
 * **Conceito:** Vermes de tubo neon com carinha, deslizando sobre um chão xadrez espelhado.
@@ -196,7 +201,8 @@ Motivos recorrentes do perfil: esferas de vidro e cromo com luz dentro, criatura
 
 ---
 
-## 13. [ ] `die_shot_arc`: O Silício que Toca
+## 13. [x] `die_shot_arc`: O Silício que Toca
+* **Feito:** [`shaders/shadertoy/die_shot_arc/`](shaders/shadertoy/die_shot_arc/), cena `examples/uni_die_shot.yaml` (Uni). É um túnel, como na referência, e não um chip plano; as trilhas são as 12 notas, e dentro de cada uma há um fio por instrumento.
 * **Categoria:** `Stage` (`.glsl` com camadas de trilhas em profundidade)
 * **Referência:** [6 camadas animadas a partir de diagramas de uma CPU AMD de 1982](https://www.instagram.com/uon.visuals/reel/Dd7oPxTh_g1/).
 * **Conceito:** Trilhas de circuito procedurais em várias camadas de metal; pulsos de sinal correm pelas trilhas.
@@ -225,7 +231,8 @@ Motivos recorrentes do perfil: esferas de vidro e cromo com luz dentro, criatura
 
 ---
 
-## 15. [ ] `doyle_spiral_arc`: Espiral de Doyle
+## 15. [x] `doyle_spiral_arc`: Espiral de Doyle
+* **Feito:** [`shaders/shadertoy/doyle_spiral_arc/`](shaders/shadertoy/doyle_spiral_arc/), cena `examples/uni_doyle_spiral.yaml` (Uni). A espiral é (1, n), com n = semicolcheias do compasso: um braço só, uma volta por compasso. **Falta:** música que muda de fórmula no meio (o 6/4 do Deserto de lama): hoje o n vale para o render inteiro.
 * **Categoria:** `Fractals` (`.glsl`, empacotamento de círculos autossimilar)
 * **Referência:** as espirais de discos arco-íris do perfil.
 * **Conceito:** Espiral de Doyle: cada círculo tangente a seis vizinhos, com zoom infinito que fecha o loop (como `mandelbox`).
@@ -252,7 +259,8 @@ Motivos recorrentes do perfil: esferas de vidro e cromo com luz dentro, criatura
 
 ---
 
-## 17. [ ] `fractal_ribbons_arc`: Fitas Fractais
+## 17. [x] `fractal_ribbons_arc`: Fitas Fractais
+* **Feito:** [`shaders/shadertoy/fractal_ribbons_arc/`](shaders/shadertoy/fractal_ribbons_arc/), cena `examples/uni_fractal_ribbons.yaml` (Uni). A dobra é por tempo (quatro por compasso em 4/4), não uma por compasso.
 * **Categoria:** `Fractals` (`.glsl`, tubos de vidro luminoso em dobras KIFS)
 * **Referência:** ["Fractal Ribbons" no Sphere](https://www.instagram.com/spherevegas/reel/DYFqFpwP5sA/).
 * **Conceito:** Fitas de luz grossas, uma por stem, dobradas no espaço KIFS sem parar. Difere de `harmonograph_arc` (curvas de pêndulo, sem dobras).
@@ -265,7 +273,8 @@ Motivos recorrentes do perfil: esferas de vidro e cromo com luz dentro, criatura
 
 ---
 
-## 18. [ ] `sphere_stage_arc`: A Cúpula na Cidade
+## 18. [x] `sphere_stage_arc`: A Cúpula na Cidade
+* **Feito:** [`shaders/shadertoy/sphere_stage_arc.glsl`](shaders/shadertoy/sphere_stage_arc.glsl), cena `examples/uni_sphere_stage.yaml` (Uni). Sem clipe, a cúpula é um olho com a íris do acorde. A cidade tem um gesto por peça da bateria: bumbo nas janelas e na água, caixa em janelas brancas e feixes, chimbal nos telhados, crash em fogos.
 * **Categoria:** `Stage` (`.glsl`, `takes_input=True`)
 * **Referência:** os posts fixados do perfil, na cúpula do Sphere em Las Vegas.
 * **Conceito:** A camada de baixo projetada numa cúpula gigante de LED à noite, com reflexo na água e prédios em volta.
