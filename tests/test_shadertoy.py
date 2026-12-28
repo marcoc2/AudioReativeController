@@ -1263,3 +1263,57 @@ def test_each_stem_totem_lives_only_by_its_own_stem():
         assert int(np.argmax(seen)) == bar, (bar, seen)
     assert diff(shot(**every, u_tour=1.0, u_bar=0.2), shot(**every, u_tour=1.0, u_bar=8.2)) < 0.01
     assert diff(shot(**every, u_tour=1.0, u_bar=7.9999), shot(**every, u_tour=1.0, u_bar=8.0)) < 3        # no jump
+
+
+def test_the_sphere_shows_the_clip_and_the_city_answers_the_drums():
+    from core.shadertoy import uniforms_of
+    from core.video.layers import pack_chord
+    path, w, h = "shaders/shadertoy/sphere_stage_arc.glsl", 240, 320
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    toy = _toy(load(path)["image"], size=(w, h), extra=tuple(knobs), channels={"image": {0: "frame"}})
+    base = dict(u_kick_t=9.0, u_snare_t=9.0, u_hat_t=9.0, u_crash_t=9.0, u_video=1.0, u_bar=0.5, u_chord=pack_chord([48, 52, 55]))
+    black = np.zeros((h, w, 3), np.uint8)
+    shot = lambda frame=black, **kw: toy.render(1.0, frame=frame, **{**knobs, **base, **kw}).astype(int)      # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    calm = shot()
+    # the clip's middle square is on the sphere, the right way up and round; what is beside it is not
+    clip, edge = black.copy(), (h - w) // 2
+    clip[edge:h // 2, :w // 2], clip[edge:h // 2, w // 2:] = (255, 0, 0), (0, 255, 0)
+    clip[h // 2:h - edge, :w // 2], clip[h // 2:h - edge, w // 2:] = (0, 0, 255), (255, 255, 0)
+    on = shot(clip)
+    ys, xs = np.where((on - calm).max(axis=2) > 60)
+    ys, xs = ys[ys < h * 0.55], xs[ys < h * 0.55]                         # the sphere, not its image in the water
+    y0, y1, x0, x1 = ys.min(), ys.max(), xs.min(), xs.max()
+    at = lambda v, u: on[int(y0 + (y1 - y0) * v), int(x0 + (x1 - x0) * u)]      # noqa: E731
+    assert [int(np.argmax(at(0.25, u))) for u in (0.35, 0.65)] == [0, 1]
+    assert int(np.argmax(at(0.85, 0.3))) == 2 and at(0.85, 0.7)[2] < at(0.85, 0.7)[:2].min()
+    beside = clip.copy()
+    beside[:edge - 3], beside[h - edge + 3:] = 255, 255
+    assert diff(shot(beside), on) < 1.0
+    # the line climbs it once a bar
+    middle = (x0 + x1) // 2
+    line = [int(np.argmax(shot(u_bar=8.0 + f, u_cut=0.0)[y0 - 3:y1 - 3, middle - 6:middle + 6].sum(axis=(1, 2)))) for f in (0.15, 0.4, 0.65, 0.9)]
+    assert line == sorted(line, reverse=True) and line[0] - line[-1] > 0.4 * (y1 - y0)
+    # without a clip, an eye in the chord's colours; u_video takes it over from its foot up
+    eye = shot(clip, u_video=0.0)
+    half = shot(clip, u_video=0.4)
+    low, high = slice(y1 - 8, y1 - 2), slice(y0 + 3, y0 + 12)
+    across = slice(middle - 15, middle + 15)
+    assert diff(half[low, across], on[low, across]) < 6 and diff(half[high, across], eye[high, across]) < 6
+    assert diff(eye, shot(clip, u_video=0.0, u_chord=pack_chord([50, 54, 57]))) > 3
+    assert diff(eye[y0:y1, x0:x1], shot(clip, u_video=0.0, u_sing=1.0)[y0:y1, x0:x1]) > 2
+    # the city: a kick in the root's colour (C: red), a snare white, a hat, fireworks
+    town = np.ones((h, w), bool)
+    town[:, x0 - 6:x1 + 6] = False
+    gain = lambda img: (img - calm)[town & (np.abs(img - calm).sum(axis=2) > 60)]           # noqa: E731
+    kick, snare = gain(shot(u_kick_t=0.06)), gain(shot(u_snare_t=0.02))
+    assert len(kick) > 100 and kick.mean(axis=0)[0] > kick.mean(axis=0)[1:].max() + 30
+    assert len(snare) > 100 and np.ptp(snare.mean(axis=0)) < 0.35 * snare.mean(axis=0).max()
+    assert diff(calm, shot(u_hat_t=0.01)) > 0.1 and diff(calm, shot(u_crash_t=0.5)) > 1.0
+    # voice, guitar, bass and organ
+    assert shot(clip, u_voice=1.0)[y0:y1, x0:x1].mean() > shot(clip, u_voice=0.0)[y0:y1, x0:x1].mean() + 15
+    assert shot(u_play=1.0)[town].mean() > shot(u_play=0.0)[town].mean() + 1
+    assert diff(shot(clip, u_bass=0.0)[y1 + 12:], shot(clip, u_bass=1.0)[y1 + 12:]) > 1
+    assert shot(u_haze=1.0)[:y0].mean() > shot(u_haze=0.0)[:y0].mean() + 3
+    assert diff(shot(clip, u_bar=3.999), shot(clip, u_bar=4.001)) > 10    # another camera every u_cut bars

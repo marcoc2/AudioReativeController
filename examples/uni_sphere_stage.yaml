@@ -1,0 +1,46 @@
+# Uni (Dilacerante), the sphere stage (shaders/shadertoy/sphere_stage_arc.glsl) alone, full frame: a giant dome of LEDs by
+# the water in a city at night. It shows Uni's own animated clip (scenes/uni_capivara.yaml, rendered to
+# render_output/uni/uni_capivara.mp4: the same minute, so it plays in time with the song); in bars 25-28 it is an eye, whose
+# iris is the chord and which looks where the voice goes. A line climbs the dome once a bar. The city answers the drums:
+# the kick runs out through its windows and over the water, the snare lights others white and throws beams up, the hat
+# blinks on the roofs, the crash is fireworks. The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes; the camera moves elsewhere every 4 bars.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_sphere_stage.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_sphere_stage.mp4
+video:
+  layers:
+    - source: footage               # what the dome shows: the middle square of the picture
+      file: render_output/uni/uni_capivara.mp4
+      cues: [[22.696, 0, 60.4]]     # it starts at bar 13
+    - source: shadertoy
+      file: shaders/shadertoy/sphere_stage_arc.glsl
+      channel0: frame
+      uniforms:
+        u_video: {lfo: pulse, period: 16/1, width: 0.75, phase: 0.25}    # the clip; the eye in bars 25-28 of every 16
+        u_bar: {bar: {steady: true}}
+        u_kick_t: {since: &kicks {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: &snares {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: &hats {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
+        u_voice: &voice {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+        u_sing: {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81, gain: 0.0417, bias: -2.1, clip: [0, 1]}
+        u_bass: &bass {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+        u_play: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_haze: &organ {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}
+        u_high: 0.42
+    - source: meters
+      title: Sphere stage
+      subtitle: a dome of LEDs that shows the clip, and a city that answers the drums
+      lanes:
+        - {label: kick -> windows and water, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> white windows and beams, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
+        - {label: hat -> roofs, knob: {hits: *hats, envelope: 0.18}, range: [0, 1]}
+        - {label: voice -> the dome shines, knob: *voice, range: [0, 1]}
+        - {label: guitar -> lit windows, knob: *guitar, range: [0, 1]}
+        - {label: organ -> clouds, knob: *organ, range: [0, 1]}
+        - {label: chord -> sky and kick, chords: *score}
