@@ -114,6 +114,9 @@ Crosta que seca e racha em polígonos; lama borbulha embaixo.
 ### 6b. [x] `refracta`: fita de vidro iridescente → `core/refracta.py`, `core/video/refracta.py`, `examples/uni_refracta.yaml` (Uni)
 Pedido do Marco (28/12/2026), a partir do primeiro vídeo do post "Refracta" (@marterium). Raios traçados de verdade dentro do vidro (BVH de forma fixa, refeita a cada quadro), 36 comprimentos de onda para a dispersão e a película calculada pela interferência (tabela espessura × ângulo). Qualquer quadro se desenha sozinho. Outros vídeos do mesmo post que a base alcança: vidro claro, fita de fios coloridos.
 
+### 6c. [x] `jellyfish`: água-viva de vidro iridescente → `core/jellyfish.py`, `core/video/jellyfish.py`, `examples/uni_jellyfish.yaml` (Uni)
+Pedido do Marco (28/12/2026): a casca é o vidro da `refracta`, e ela pulsa sempre, subindo. O traçador de raios comum às duas virou `core/glass.py`. Sino, 26 tentáculos e 6 braços são uma malha só, então os tentáculos se veem refratados pelo sino. A contração vai do topo à borda e segue pelos tentáculos; qualquer quadro se desenha sozinho.
+
 ### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
 Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.

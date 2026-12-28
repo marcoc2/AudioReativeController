@@ -1,0 +1,40 @@
+# Uni (Dilacerante), a jellyfish (core/video/jellyfish.py) alone, full frame: its bell is the dark iridescent glass of
+# refracta, and it swims up through deep water, a stroke a bar, without end. The bass is how deep a stroke is.
+# A kick is a ring of light from the crown down the tentacles, a snare a lamp that sweeps over the bell while the sun flares,
+# a hat plankton that flashes (the bar, left to right), a crash lights everything. The voice is a light on the
+# tentacles, nearer the bell as it sings higher, and the heart; the guitar trembles in the tentacles; the chord is the colours.
+# The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 17-32 of the MIDI, as the other Uni scenes.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_jellyfish.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_jellyfish.mp4
+video:
+  layers:                           # no clips: the sea makes the whole picture
+    - source: jellyfish
+      stroke: 1
+      force: &bass {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+      run: &kicks {track: drums (arc), notes: [36]}
+      flash: &snares {track: drums (arc), notes: [38]}
+      glint: {track: drums (arc), notes: [42]}
+      burst: {track: drums (arc), notes: [49]}
+      note: &tune {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+      level: &sung {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+      low: 53                       # what is sung here lies between these two
+      high: 63
+      tremor: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+      harmony: &score {score: input/uni/harmony, snap: "off"}
+      key: 1                        # C#
+      place: 0.70                   # above the strip
+    - source: meters
+      title: Jellyfish
+      subtitle: a stroke a bar, always up
+      lanes:
+        - {label: "melody -> the light on the tentacles", knob: *tune, range: [53, 63]}
+        - {label: "voice -> the heart", knob: *sung, range: [0, 1]}
+        - {label: "bass -> how deep the stroke is", knob: *bass, range: [0, 1]}
+        - {label: "guitar -> trembles in the tentacles", knob: *guitar, range: [0, 1]}
+        - {label: chord -> the colours, chords: *score}
+        - {label: kick -> a ring of light runs down, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> a lamp and the sun, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}

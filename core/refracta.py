@@ -22,8 +22,11 @@ import math
 
 import numpy as np
 
+from core.glass import COLOURS, FILM_GLSL, FILM_MAX, NOISE_GLSL, TRACE_GLSL, TREE_GLSL, Traced, film_table, order, spectrum, weights  # noqa: F401
+from core.glass import boxes as _tree
+
 NU, NV = 1024, 128                      # cells along the ribbon and round it (powers of two)
-FILM_MAX = 1400.0                       # nanometres the film's table spans
+_IU, _IV = order(NU, NV)
 
 
 # ----------------------------------------------------------------------------- the shape
@@ -69,85 +72,12 @@ def normals_of(p: np.ndarray) -> np.ndarray:
     return -n if np.einsum("ijk,ijk->", n, p - mid) < 0 else n
 
 
-def _order():
-    """The cells in the tree's order: halved along the ribbon first, then each way in turn."""
-    bu, bv = int(math.log2(NU)), int(math.log2(NV))
-    leaf = np.arange(NU * NV)
-    iu, iv, at, first = np.zeros_like(leaf), np.zeros_like(leaf), bu + bv - 1, bu - bv
-    ku, kv = bu - 1, bv - 1
-    while at >= 0:
-        if ku >= 0 and (first > 0 or ku >= kv):
-            iu |= ((leaf >> at) & 1) << ku
-            ku, first = ku - 1, first - 1
-        else:
-            iv |= ((leaf >> at) & 1) << kv
-            kv -= 1
-        at -= 1
-    return iu, iv
-
-
-_IU, _IV = _order()
-
-
 def boxes(p: np.ndarray) -> np.ndarray:
-    """The tree: node i's children are 2i and 2i + 1, the root 1; two texels a node (least corner and
-    greatest; a leaf's fourth numbers are its cell)."""
-    n = NU * NV
-    corners = np.stack([p[_IU, _IV], p[_IU + 1, _IV], p[_IU, (_IV + 1) % NV], p[_IU + 1, (_IV + 1) % NV]])
-    out = np.zeros((2 * n, 2, 4), np.float32)
-    lo, hi = corners.min(0) - 1e-5, corners.max(0) + 1e-5
-    out[n:, 0, :3], out[n:, 1, :3], out[n:, 0, 3], out[n:, 1, 3] = lo, hi, _IU, _IV
-    while n > 1:
-        n //= 2
-        lo, hi = np.minimum(lo[::2], lo[1::2]), np.maximum(hi[::2], hi[1::2])
-        out[n:2 * n, 0, :3], out[n:2 * n, 1, :3] = lo, hi
-    return out
-
-
-# ----------------------------------------------------------------------------- colour from light
-
-def _xyz(lam):
-    """The eye's response at ``lam`` nanometres (Wyman, Sloan, Shirley's fit of CIE 1931)."""
-    g = lambda m, a, b: np.exp(-0.5 * ((lam - m) * np.where(lam < m, a, b)) ** 2)      # noqa: E731
-    return np.stack([1.056 * g(599.8, 0.0264, 0.0323) + 0.362 * g(442.0, 0.0624, 0.0374) - 0.065 * g(501.1, 0.0490, 0.0382),
-                     0.821 * g(568.8, 0.0213, 0.0247) + 0.286 * g(530.9, 0.0613, 0.0322),
-                     1.217 * g(437.0, 0.0845, 0.0278) + 0.681 * g(459.0, 0.0385, 0.0725)], -1)
-
-
-_RGB = np.array([[3.2406, -1.5372, -0.4986], [-0.9689, 1.8758, 0.0415], [0.0557, -0.2040, 1.0570]])
-
-
-def weights(lam) -> np.ndarray:
-    """What each of these wavelengths adds to red, green and blue; together they are white."""
-    w = _xyz(np.asarray(lam, float)) @ _RGB.T
-    return w / w.sum(0)
-
-
-def film_table(film=1.85, glass=1.52, size=(256, 512)) -> np.ndarray:
-    """What a film on glass throws back, linear RGB: rows the angle's cosine, columns the thickness
-    0 .. ``FILM_MAX`` (Airy's sum over both polarisations)."""
-    lam = np.arange(390.0, 731.0, 5.0)
-    cos0 = np.linspace(0.02, 1.0, size[0])[:, None]
-    d = np.linspace(0.0, FILM_MAX, size[1])[None, :]
-    c1 = np.sqrt(1.0 - (1.0 - cos0 ** 2) / film ** 2)
-    c2 = np.sqrt(1.0 - (1.0 - cos0 ** 2) / glass ** 2)
-    out = np.zeros(size + (3,))
-    for w, k in zip(weights(lam), lam):
-        turn = np.exp(2j * (2.0 * math.pi * film * d * c1 / k))
-        back = 0.0
-        for r01, r12 in (((cos0 - film * c1) / (cos0 + film * c1), (film * c1 - glass * c2) / (film * c1 + glass * c2)),
-                         ((film * cos0 - c1) / (film * cos0 + c1), (glass * c1 - film * c2) / (glass * c1 + film * c2))):
-            back = back + 0.5 * np.abs((r01 + r12 * turn) / (1.0 + r01 * r12 * turn)) ** 2
-        out += back[..., None] * w
-    return out.astype(np.float32)
+    """The ribbon's tree of boxes (core/glass.py)."""
+    return _tree(np.stack([p[_IU, _IV], p[_IU + 1, _IV], p[_IU, (_IV + 1) % NV], p[_IU + 1, (_IV + 1) % NV]]), _IU, _IV)
 
 
 # ----------------------------------------------------------------------------- the picture
-
-_VS = """#version 330
-in vec2 in_pos; void main(){ gl_Position = vec4(in_pos, 0.0, 1.0); }"""
-
-COLOURS = 9                             # wavelengths traced through the glass
 
 _TRACE_FS = """#version 330
 out vec4 o_colour;
@@ -164,75 +94,18 @@ uniform vec2 u_glint[6];                // the hats': where along the ribbon, ho
 uniform vec3 u_w[%(N)d * 4];                // what each wavelength adds to the picture
 uniform float u_ior[%(N)d * 4];     // four sets, one for each point of a pixel's four
 const int N = %(N)d, NU = %(NU)d, NV = %(NV)d;
+const int LEAVES = NU * NV;
 const float PI = 3.14159265;
 
-struct Hit { float t; vec2 g; };        // how far, and where on the ribbon (cells)
+//TREE//
+vec3 point(int u, int v) { return texelFetch(u_points, ivec2(v, u), 0).xyz; }
+int beside(int u, int v) { return (v + 1) %% NV; }
 
-vec4 node(int i, int k) { int j = i * 2 + k; return texelFetch(u_boxes, ivec2(j %% 1024, j / 1024), 0); }
-
-float box(int i, vec3 ro, vec3 inv, float far) {
-    vec3 a = (node(i, 0).xyz - ro) * inv, b = (node(i, 1).xyz - ro) * inv, lo = min(a, b), hi = max(a, b);
-    float n = max(max(lo.x, lo.y), max(lo.z, 0.0)), f = min(min(hi.x, hi.y), min(hi.z, far));
-    return n <= f ? n : 1e9;
-}
-
-void triangle(vec3 a, vec3 b, vec3 c, vec2 ga, vec2 gb, vec2 gc, vec3 ro, vec3 rd, inout Hit h) {
-    vec3 e = b - a, f = c - a, p = cross(rd, f);
-    float det = dot(e, p);
-    if (abs(det) < 1e-12) return;
-    vec3 s = ro - a, q = cross(s, e);
-    float u = dot(s, p) / det, v = dot(rd, q) / det, t = dot(f, q) / det;
-    if (u < 0.0 || v < 0.0 || u + v > 1.0 || t < 1e-4 || t > h.t) return;
-    h.t = t; h.g = ga + (gb - ga) * u + (gc - ga) * v;
-}
-
-vec3 point(int u, int v) { return texelFetch(u_points, ivec2(v %% NV, u), 0).xyz; }
-
-// the nearest wall of glass along a ray (in the piece's own space)
-Hit trace(vec3 ro, vec3 rd) {
-    Hit h = Hit(1e8, vec2(0.0));
-    vec3 inv = 1.0 / (rd + vec3(equal(rd, vec3(0.0))) * 1e-9);
-    int stack[24], n = 0, i = 1;
-    if (box(1, ro, inv, 1e8) > 1e8) return h;
-    for (int k = 0; k < 500; k++) {
-        if (i >= NU * NV) {
-            int u = int(node(i, 0).w + 0.5), v = int(node(i, 1).w + 0.5);
-            vec3 a = point(u, v), b = point(u + 1, v), c = point(u, v + 1), d = point(u + 1, v + 1);
-            vec2 g = vec2(u, v);
-            triangle(a, b, d, g, g + vec2(1, 0), g + vec2(1, 1), ro, rd, h);
-            triangle(a, d, c, g, g + vec2(1, 1), g + vec2(0, 1), ro, rd, h);
-        } else {
-            float l = box(i * 2, ro, inv, h.t), r = box(i * 2 + 1, ro, inv, h.t);
-            if (min(l, r) < 1e8) {
-                bool first = l <= r;
-                if (max(l, r) < 1e8 && n < 24) stack[n++] = first ? i * 2 + 1 : i * 2;
-                i = first ? i * 2 : i * 2 + 1;
-                continue;
-            }
-        }
-        if (n == 0) break;
-        i = stack[--n];
-    }
-    return h;
-}
+//TRACE//
 
 vec3 normalAt(vec2 g) { return normalize(texture(u_normals, vec2((g.y + 0.5) / float(NV), (g.x + 0.5) / float(NU + 1))).xyz); }
 
-float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float noise(vec2 p) {
-    vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + 1.0), f.x), f.y);
-}
-float fbm(vec2 p) { float s = 0.0, a = 0.5; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 11.7; a *= 0.5; } return s; }
-
-// a lamp with a cloth before it: towards c, as wide as half_, its edges soft
-float lamp(vec3 d, vec3 c, vec3 up, vec2 half_, float soft) {
-    vec3 x = normalize(cross(up, c)), y = cross(c, x);
-    float z = dot(d, c);
-    if (z <= 0.02) return 0.0;
-    vec2 q = abs(vec2(dot(d, x), dot(d, y)) / z) - half_;
-    return smoothstep(soft, -soft, q.x) * smoothstep(soft, -soft, q.y);
-}
+//NOISE//
 
 // the studio, as the glass sees it (world directions)
 vec3 studio(vec3 d) {
@@ -294,6 +167,8 @@ vec3 glints(vec2 g) {                                                     // six
     return vec3(1.0, 0.98, 0.94) * sum * 16.0;
 }
 
+//FILM//
+
 // how much of a light the film and the glass under it throw back
 vec3 thrown(vec2 g, float cosine) {
     float s = g.x / float(NU) * 2.0 - 1.0, v = cos(across(g)), side = sin(across(g)) > 0.0 ? 1.0 : -1.0;
@@ -303,15 +178,7 @@ vec3 thrown(vec2 g, float cosine) {
     flow += u_ripple * 0.35 * sin(34.0 * s + 6.0 * v - 14.0 * u_time);
     float nm = u_film_nm + u_film_vary * flow;
     for (int i = 0; i < 4; i++) { float d = (s - u_pulse[i].x) / 0.16; nm += u_pulse[i].z * exp(-d * d); }
-    nm = max(nm, 0.0);
-    vec3 film = texture(u_film, vec2(nm / %(MAX).1f, (cosine - 0.02) / 0.98)).rgb;
-    float plain = 0.043 + 0.957 * pow(1.0 - cosine, 5.0);
-    // a real film is pale: what it does to white is kept, and its colour deepened
-    float grey = dot(film, vec3(0.30, 0.55, 0.15));
-    vec3 deep = max(mix(vec3(grey), film, 2.0), 0.0);
-    deep = deep * (0.75 + 3.2 * deep) * 1.1;                              // darker between the bands
-    deep = deep * mix(0.55, 1.0, cosine) + plain * 0.25;
-    return clamp(mix(vec3(plain), deep, u_film_on), 0.0, 1.0);
+    return filmed(nm, cosine);
 }
 
 // a fold met by a ray that has already been bent or thrown back: its skin alone
@@ -398,76 +265,21 @@ void main() {
     o_colour = vec4(min(max(col, 0.0), vec3(40.0)), 1.0);
 }
 """ % {"N": COLOURS, "NU": NU, "NV": NV, "MAX": FILM_MAX}
-
-_DEVELOP_FS = """#version 330
-out vec4 o_colour;
-uniform sampler2D u_light;
-uniform vec2 u_size;
-uniform int u_ss;
-uniform float u_bloom;
-void main() {
-    vec2 at = vec2(gl_FragCoord.x, u_size.y - gl_FragCoord.y), uv = at / u_size;           // numpy's rows
-    vec3 c = vec3(0.0), glow = vec3(0.0);
-    ivec2 base = ivec2(floor(at)) * u_ss;
-    for (int j = 0; j < u_ss; j++) for (int i = 0; i < u_ss; i++) {
-        vec3 s = texelFetch(u_light, base + ivec2(i, j), 0).rgb;
-        c += s / (1.0 + 0.25 * max(s.r, max(s.g, s.b)));                 // each sample on film: edges stay smooth
-    }
-    c /= float(u_ss * u_ss);
-    float top = log2(u_size.y * float(u_ss) / 960.0), w = 0.0;
-    for (int k = 2; k < 8; k++) {
-        vec2 e = exp2(float(k) + top) / (u_size * float(u_ss));
-        vec3 b = vec3(0.0);
-        for (int j = -1; j < 2; j++) for (int i = -1; i < 2; i++)
-            b += textureLod(u_light, uv + e * 0.7 * vec2(i, j), float(k) + top).rgb / 9.0;
-        glow += max(b - 0.02, 0.0) / float(k);
-        w += 1.0 / float(k);
-    }
-    c += glow / w * u_bloom;
-    c = c * (2.51 * c + 0.03) / (c * (2.43 * c + 0.59) + 0.14);
-    vec2 v = uv - 0.5;
-    c = pow(clamp(c * (1.0 - 0.45 * dot(v, v)), 0.0, 1.0), vec3(1.0 / 2.2));
-    o_colour = vec4(c + (fract(sin(dot(at, vec2(12.9898, 78.233))) * 43758.5453) - 0.5) / 255.0, 1.0);
-}
-"""
+for _mark, _chunk in (("//TREE//", TREE_GLSL), ("//TRACE//", TRACE_GLSL), ("//NOISE//", NOISE_GLSL), ("//FILM//", FILM_GLSL)):
+    _TRACE_FS = _TRACE_FS.replace(_mark, _chunk)
 
 
-class Refracta:
+class Refracta(Traced):
     def __init__(self, width: int, height: int, supersample: int = 2):
-        import moderngl
-        from core.gpu import context
-        self.W, self.H, self.ss = int(width), int(height), max(1, int(supersample))
-        self.ctx, self._mgl = context(), moderngl
-        with self.ctx:
-            quad = self.ctx.buffer(np.array([-1, -1, 1, -1, -1, 1, 1, 1], "f4").tobytes())
-            make = lambda fs: self.ctx.program(vertex_shader=_VS, fragment_shader=fs)                   # noqa: E731
-            self._trace, self._develop = make(_TRACE_FS), make(_DEVELOP_FS)
-            self._vaos = [self.ctx.vertex_array(p, [(quad, "2f", "in_pos")]) for p in (self._trace, self._develop)]
-            tex = lambda size, n, data=None: self.ctx.texture(size, n, data, dtype="f4")                # noqa: E731
-            self._boxes = tex((1024, 4 * NU * NV // 1024), 4)
-            self._points, self._normals = tex((NV, NU + 1), 4), tex((NV, NU + 1), 4)
-            table = film_table()
-            self._film = tex((table.shape[1], table.shape[0]), 3, table.tobytes())
-            self._film.repeat_x = self._film.repeat_y = self._normals.repeat_y = False
-            for t in (self._boxes, self._points):
-                t.filter = (moderngl.NEAREST, moderngl.NEAREST)
-            self._light = self.ctx.texture((self.W * self.ss, self.H * self.ss), 4, dtype="f2")
-            self._light.filter = (moderngl.LINEAR_MIPMAP_LINEAR, moderngl.LINEAR)
-            self._light.repeat_x = self._light.repeat_y = False
-            self._lit = self.ctx.framebuffer([self._light])
-            self._out = self.ctx.simple_framebuffer((self.W, self.H), 3)
+        super().__init__(width, height, _TRACE_FS, NU + 1, NV, NU * NV, supersample)
         self._made = None
 
     def _shape(self, shape: dict) -> None:
         key = tuple(sorted(shape.items()))
-        if key == self._made:
-            return
-        p = ribbon(**shape)
-        four = lambda a: np.concatenate([a, np.zeros(a.shape[:-1] + (1,), np.float32)], -1).astype(np.float32).tobytes()  # noqa: E731
-        self._points.write(four(p))
-        self._normals.write(four(normals_of(p)))
-        self._boxes.write(boxes(p).tobytes())
-        self._made = key
+        if key != self._made:
+            p = ribbon(**shape)
+            self.mesh(p, normals_of(p), boxes(p))
+            self._made = key
 
     def render(self, turn=0.0, tilt=0.12, shape=None, film=1.0, film_thickness=280.0, film_bands=1.0, film_flow=0.0,
                dispersion=1.0, dark=2.0, neon=1.0, lines=1.0, slats=0.75, flash=0.0, bloom=0.22, studio=1.0, time=0.0,
@@ -482,32 +294,15 @@ class Refracta:
         pulses = [tuple(p) for p in pulses][-4:] + [(9.0, 0.0, 0.0)] * (4 - min(4, len(pulses)))
         glints = [tuple(g) for g in glints][-6:] + [(9.0, 0.0)] * (6 - min(6, len(glints)))
         to = to or (0.0, -0.2 + 0.75 * max(self.H / self.W - 1.18, 0.0), 0.0)      # a tall picture sees more floor
-        step = 250.0 / COLOURS
-        lam = np.stack([425.0 + step * (np.arange(COLOURS) + (i + 0.5) / 4) for i in (0, 2, 3, 1)])
-        ior = 1.52 + 0.09 * dispersion * ((550.0 / lam) ** 2 - 1.0) * 2.0
+        w, ior = spectrum(dispersion)
         c, s, k, h = math.cos(turn), math.sin(turn), math.cos(tilt), math.sin(tilt)
         m = np.array([[1, 0, 0], [0, k, -h], [0, h, k]]) @ np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-        values = dict(u_size=(float(self.W * self.ss), float(self.H * self.ss)), u_turn=tuple(m.T.ravel()), u_eye=eye, u_to=to,
+        values = dict(u_turn=tuple(m.T.ravel()), u_eye=eye, u_to=to,
                       u_lens=lens, u_floor=floor, u_film_on=film, u_film_nm=film_thickness, u_film_vary=110.0 * film_bands,
                       u_film_flow=film_flow, u_dispersion=dispersion, u_dark=dark, u_neon=neon, u_flash=flash, u_lines=lines,
                       u_time=time, u_studio=studio, u_pulse=pulses, u_glint=glints, u_bead=(*bead, 0.0), u_bead_colour=tuple(bead_colour),
                       u_sweep=sweep, u_fill=fill, u_shiver=shiver, u_ripple=ripple, u_slats=slats, u_neon_a=neon_a, u_neon_b=neon_b, u_lamp_a=lamp_a, u_lamp_b=lamp_b,
-                      u_w=[tuple(w) for row in lam for w in weights(row)], u_ior=[float(v) for v in ior.ravel()],
-                      u_boxes=0, u_points=1, u_normals=2, u_film=3)
+                      u_w=w, u_ior=ior)
         with self.ctx:
             self._shape(shape or {})
-            for name, v in values.items():
-                if name in self._trace:
-                    self._trace[name].value = v
-            for i, t in enumerate((self._boxes, self._points, self._normals, self._film)):
-                t.use(i)
-            self._lit.use()
-            self._vaos[0].render(self._mgl.TRIANGLE_STRIP)
-            self._light.build_mipmaps()
-            self._out.use()
-            self._light.use(0)
-            for name, v in dict(u_light=0, u_size=(float(self.W), float(self.H)), u_ss=self.ss, u_bloom=bloom).items():
-                self._develop[name].value = v
-            self._vaos[1].render(self._mgl.TRIANGLE_STRIP)
-            data = self._out.read(components=3, alignment=1)
-        return np.frombuffer(data, np.uint8).reshape(self.H, self.W, 3).copy()
+            return self.draw(values, bloom)
