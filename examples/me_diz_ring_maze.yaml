@@ -1,0 +1,42 @@
+# Me diz, the ring maze (shaders/shadertoy/ring_maze_arc.glsl) alone, full frame: a dive into
+# gold mazes nested one in the pupil of the next. The camera crosses one maze each time the
+# harmony comes home to E (the song is in E minor, the score's key.lab): progress: counts the
+# arrivals at E and glides between them, so it lands in the next maze on each one, slowing
+# into it (ease:) however far apart they fall. The chord's distance from E round the circle of
+# fifths turns the walls apart: on an E chord every door lines up and a straight way runs from
+# the rim to the eye; on B7 (a fifth up) and A7 (a fifth down) it still winds in almost to the
+# eye; G (three fifths down) blocks it halfway, F (five down) at the rim. The walls start
+# turning before the chord sounds (ahead:); for the bar and a half before each arrival a light
+# runs in along the way of the maze ahead (before:) as far as it is open, and on the arrival
+# the way of the maze just landed in flares (hits:). The kick flashes the irises and sends a
+# ring out; the chord's tension makes the meanders finer; the harmony colours the inlays. The
+# dial round each maze is the circle of fifths: the tonic at the entrance, the bead on the
+# chord. The strip at the bottom (source: meters) shows the drivers.
+#
+# events: root_changes, so E:min7 -> E:min6 is not an arrival (only a change into E from
+# another root is). snap: beat, as in me_diz_acorde.yaml (the chords change on beat 3 of the
+# DAW's bars). Commands: see me_diz_acorde.yaml (no --clips: this scene has no clip layer);
+# the render in render_output/me_diz_ring_maze_c18.mp4 is --start-time 35.993 --bars 30.
+video:
+  layers:                           # no clips: the maze makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/ring_maze_arc.glsl
+      uniforms:
+        u_travel: &travel {progress: &tonic {score: input/me_diz/sheetsage, snap: beat, events: root_changes, notes: [4]}, ease: 0.5}
+        u_fifths: &fifths {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: fifths, glide: 0.35, ahead: 0.6}
+        u_light: &light {before: *tonic, window: 1.6}
+        u_arrive: &arrive {hits: *tonic, envelope: 1.2}
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.3}
+        u_tension: &tension {chord: *score, part: tension, glide: 0.3}
+        u_hue: {harmony: *score, glide: 0.8}
+    - source: meters
+      title: Ring maze
+      subtitle: each return to E lands in the next maze · distance from E turns the walls apart · kick flashes the eyes
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: "returns to E -> one maze deeper", knob: *travel, range: window}
+        - {label: "chord's distance from E round the fifths -> walls apart", knob: *fifths, range: [-6, 6]}
+        - {label: an E chord coming -> light runs in, knob: *light, range: [0, 1]}
+        - {label: an E chord arrives -> the way flares, knob: *arrive, range: [0, 1]}
+        - {label: kick -> eye flash & ring, knob: *kick, range: [0, 1]}
+        - {label: chord tension -> finer meanders, knob: *tension, range: [0, 1]}

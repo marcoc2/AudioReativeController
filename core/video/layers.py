@@ -1971,10 +1971,14 @@ class SandLinesLayer:
         return self.sand.render(dt, rings, hue=self.hue, sat=self._sat)
 
 
-def _chord_part(part: str, root: int, quality: str, tones: tuple, tone: int = 0) -> float:
-    """One number about a chord (see ``_music_knob``'s ``chord:``)."""
+def _chord_part(part: str, root: int, quality: str, tones: tuple, tone: int = 0, key: int = 0) -> float:
+    """One number about a chord (see ``_music_knob``'s ``chord:``); ``key`` the tonic, for fifths."""
     if part == "root":
         return float(root)
+    if part == "fifths":
+        # a fifth is 7 semitones and 7 * 7 = 49 is 1 (mod 12), so 7 * (root - key) counts the
+        # steps round the circle of fifths; -6..5, the tritone at -6
+        return float((7 * (root - key) + 6) % 12 - 6)
     if part == "tone":
         return float(tones[tone % len(tones)])
     if part == "size":
@@ -2035,7 +2039,27 @@ def _struck_chords(name: str, spec: dict, notes: Sequence, onset_loader, grid, w
     return out
 
 
-CHORD_PARTS = ("root", "tone", "size", "mode", "tension")
+def _key_of(name: str, how: dict, score, t: float) -> int:
+    """The tonic (0..11) at ``t``: the knob's ``key:`` (E, F#, Bb, E:minor or a number), else the
+    score's key.lab."""
+    from core.score.sheetsage_reader import parse_chord
+    given = how.get("key")
+    if given is not None:
+        if isinstance(given, (int, float)):
+            return int(given) % 12
+        root = parse_chord(str(given))[0]
+        if root is None:
+            raise ValueError(f"uniform {name!r}: key {given!r} (use a note name: E, F#, Bb)")
+        return root
+    span = score.key_at(t) or (score.keys[0] if score.keys else None)
+    root = parse_chord(span.label)[0] if span is not None else None
+    if root is None:
+        raise ValueError(f"uniform {name!r}: chord part fifths needs the key; the score has none "
+                         f"(key.lab), so give one: key: E")
+    return root
+
+
+CHORD_PARTS = ("root", "tone", "size", "mode", "tension", "fifths")
 CUT_PARTS = ("count", "since", "until", "phase")
 
 
@@ -2080,6 +2104,12 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
                                                   the short way round the colour wheel
         {since: <trigger>, nth: 0}                seconds since the latest hit (nth: 1 the one before, ...);
                                                   1000 before there was one
+        {progress: <trigger>, ease: 0}            the hits so far plus the way to the next: 2.5 halfway
+                                                  from the 2nd to the 3rd, a whole number on each hit (from
+                                                  the song's start to the first; on at the last stretch's
+                                                  pace after the last); ease 0..1 slows into each hit and
+                                                  away from it (1 stops on it): a journey that arrives on
+                                                  each hit, however far apart they fall
         {chord: {score: ..., snap: auto}, part: root, glide: 0}   the chord sounding now (held through
                                                   no-chord stretches; the first one before it starts):
                                                   root   its root, 0..11 (C = 0)
@@ -2088,8 +2118,14 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
                                                   size   how many notes (3 a triad, 4 a seventh chord..)
                                                   mode   1 a major third, 0 a minor one, 0.5 neither (sus, 5)
                                                   tension  0 a plain triad, up to 1 (dim/aug, sus, added notes)
-                                                  glide: seconds to slide there (root and tones the short
-                                                  way round the 12); 0 jumps
+                                                  fifths  how far its root is from the key's tonic round
+                                                         the circle of fifths, -6..5: 0 the tonic, 1 the
+                                                         dominant, -1 the subdominant (the key from the
+                                                         score's key.lab, or ``key: E``)
+                                                  glide: seconds to slide there (root, tones and fifths
+                                                  the short way round the 12); 0 jumps
+                                                  ahead: seconds early (the score knows what is coming):
+                                                  the value turns toward a chord before it sounds
         {cut: count, morph: 0}                    the clip cuts (``cuts``: the composer's schedule, so a
                                                   cut is known before it comes): count  cuts so far (0 in
                                                   the first shot; ``morph`` seconds to step up) | since
@@ -2214,6 +2250,25 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
             i = int(np.searchsorted(times, t, side="right")) - 1 - nth
             return float(t - times[i]) if i >= 0 else 1000.0
         return since
+    if isinstance(how, dict) and "progress" in how:
+        times = np.array(sorted(_layer_hits(how["progress"], notes, onset_loader, grid)), dtype=float)
+        if not len(times):
+            raise ValueError(f"uniform {name!r}: progress has no hits to go by")
+        times = np.concatenate([[min(0.0, times[0] - 1.0)], times])    # the song's start: the 0th milestone
+        ease = float(np.clip(how.get("ease", 0.0), 0.0, 1.0))
+        last_leg = max(1e-3, float(times[-1] - times[-2]))
+
+        def progress(t):
+            i = int(np.searchsorted(times, t, side="right")) - 1        # milestones passed
+            if i < 0:
+                return 0.0
+            if i >= len(times) - 1:                                     # past the last: same pace on
+                done, x = divmod((t - times[-1]) / last_leg, 1.0)
+                i += int(done)
+            else:
+                x = (t - times[i]) / (times[i + 1] - times[i])
+            return i + x + ease * (x * x * (3 - 2 * x) - x)
+        return progress
     if isinstance(how, dict) and "bar" in how:
         if grid is None:
             raise ValueError(f"uniform {name!r}: bar needs a rhythm grid (render with --midi)")
@@ -2263,27 +2318,31 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
         part, tone = how.get("part", "root"), int(how.get("tone", 0))
         if part not in CHORD_PARTS:
             raise ValueError(f"uniform {name!r}: chord part {part!r} (use {', '.join(CHORD_PARTS)})")
+        score = load_score(how["chord"], grid)
         times, vals = [], []
-        for span in load_score(how["chord"], grid).chords:
+        for span in score.chords:
             root, quality, tones = parse_chord(span.label)
             if root is not None:                       # a no-chord stretch keeps the last chord
+                key = _key_of(name, how, score, span.start) if part == "fifths" else 0
                 times.append(span.start)
-                vals.append(_chord_part(part, root, quality, tones, tone))
+                vals.append(_chord_part(part, root, quality, tones, tone, key))
         if not vals:
             raise ValueError(f"uniform {name!r}: the score has no chords")
         times, vals = np.array(times), np.array(vals)
-        glide, wheel = float(how.get("glide", 0.0)), part in ("root", "tone")
+        glide, wheel = float(how.get("glide", 0.0)), part in ("root", "tone", "fifths")
+        ahead = float(how.get("ahead", 0.0))
+        low = -6.0 if part == "fifths" else 0.0          # the wheel's numbers: -6..5 or 0..11
         state = {"v": None, "t": None}
 
         def chord(t):
-            target = float(vals[max(0, int(np.searchsorted(times, t, side="right")) - 1)])
+            target = float(vals[max(0, int(np.searchsorted(times, t + ahead, side="right")) - 1)])
             if glide <= 0 or state["v"] is None:
                 state["v"] = target
             else:
                 gap = ((target - state["v"] + 6.0) % 12.0 - 6.0) if wheel else target - state["v"]
                 state["v"] += gap * (1 - math.exp(-max(0.0, t - state["t"]) / glide))
                 if wheel:
-                    state["v"] %= 12.0
+                    state["v"] = (state["v"] - low) % 12.0 + low
             state["t"] = t
             return state["v"]
         return chord

@@ -599,7 +599,7 @@ _TRIG_KNOWN_KEYS = {"notes", "audio", "actions", "until", "min_velocity",
                     "gravity", "threshold", "min_gap", "exclude",
                     "track", "score", "events", "snap", "voice"}
 TRIG_SOURCES = ["notes", "track", "audio", "score"]
-SCORE_EVENTS_UI = ["chord_changes", "section_changes", "melody"]
+SCORE_EVENTS_UI = ["chord_changes", "root_changes", "section_changes", "melody"]
 SCORE_SNAPS_UI = ["auto", "bar", "beat", "off"]
 
 

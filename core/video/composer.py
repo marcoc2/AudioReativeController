@@ -36,7 +36,7 @@ Configured by the ``video:`` section of the scene YAML:
           actions: [next_clip]
         harmony:
           score: input/song/sheetsage  # …or what a transcription says is written
-          events: chord_changes   # chord_changes | section_changes | melody
+          events: chord_changes   # chord_changes | root_changes | section_changes | melody
           snap: auto              # auto | bar | beat | off  (see below)
           notes: [8]              # optional: only changes INTO these roots (8 = G#)
           actions: [next_clip]
@@ -150,7 +150,7 @@ def _default_onset_loader(spec: dict):
     )
 
 
-SCORE_EVENTS = {"chord_changes", "section_changes", "melody"}
+SCORE_EVENTS = {"chord_changes", "root_changes", "section_changes", "melody"}
 SCORE_SNAPS = {"auto", "bar", "beat", "off"}
 
 

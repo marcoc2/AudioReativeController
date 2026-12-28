@@ -78,6 +78,7 @@ referência; não vai para vídeo publicado sem autorização do autor).
                                    # um ângulo que não para: base + rate * (outro botão) por segundo
     u_bar: {bar: {step: 1, morph: 0.35}}                    # sobe 1 a cada compasso, derretendo
     u_since: {since: {track: snare}}                        # segundos desde a última caixa
+    u_trip: {progress: {track: snare}, ease: 0.5}           # caixas já tocadas + o caminho até a próxima
     u_hue: {harmony: {score: input/musica/sheetsage}, glide: 1.2}   # matiz da tônica do acorde
     u_third: {chord: {score: input/musica/sheetsage}, part: tone, tone: 1, glide: 0.5}
                                    # a terça do acorde, 0..11 (C = 0)
@@ -111,9 +112,17 @@ acorde, ele mantém o último. Cada `part` dá um número:
 | `size` | quantas notas (3 tríade, 4 tétrade…) |
 | `mode` | 1 com terça maior, 0 com terça menor, 0.5 sem terça (sus, power chord) |
 | `tension` | 0 numa tríade simples, até 1 (diminuto/aumentado, sus, notas acrescentadas) |
+| `fifths` | a distância da tônica do acorde até a tônica do tom, contada na roda das quintas: -6..5 (0 o acorde do tom, 1 a dominante, -1 a subdominante); o tom vem do `key.lab` da transcrição, ou de `key: E` no knob |
 
-`glide` desliza até o valor novo em segundos. `root` e `tone` deslizam pelo caminho
-mais curto da roda de 12. Com `glide: 0` (o padrão), o valor salta.
+`glide` desliza até o valor novo em segundos. `root`, `tone` e `fifths` deslizam pelo caminho
+mais curto da roda de 12. Com `glide: 0` (o padrão), o valor salta. `ahead: 0.6` olha o
+acorde 0.6 s adiante: o valor começa a ir para o acorde novo antes de ele soar.
+
+**`progress:`** conta os golpes e desliza entre eles: vale 2.5 no meio do caminho entre o 2º e
+o 3º e um número inteiro em cada golpe, por mais longe que um caia do outro. Serve para uma
+viagem que chega a cada golpe (uma sala, um labirinto). `ease: 0..1` freia ao chegar e ao
+partir (1 para em cada golpe). Num trigger de partitura, `events: root_changes` conta só as
+trocas que mudam a tônica do acorde: com `notes: [4]`, E:min7 -> E:min6 não é uma chegada em Mi.
 
 **`cut:`** segue os cortes de clipe. O compositor sabe de antemão onde eles caem: nos
 compassos de `bars_per_clip`, nos compassos fixados em `overrides` e nos triggers com
@@ -181,6 +190,7 @@ um está em `examples/me_diz_*.yaml`.
 | `menger_arc.glsl` | Esponja de Menger com níveis fracionários (o túnel novo vai se abrindo) e torção entre os níveis |
 | `escape_arc.glsl` | Mandelbrot, Phoenix, Burning Ship e Multibrot z⁴; a trama leva cada um a um Julia; contagem suave, fios de orbit trap e relevo metálico |
 | `tunel_arc.glsl` | Voo por um túnel forrado de Mandelbulbs, anel após anel; setores, potência e torção pela música |
+| `ring_maze_arc.glsl` | Mergulho em labirintos de anéis de ouro, cada um na pupila do anterior: a câmera atravessa um a cada `u_travel` (`progress:` nas voltas à tônica); a distância do acorde até a tônica (roda das quintas) desalinha as portas, e na tônica um caminho reto vai da borda ao olho |
 
 Um shader só responde a um `uniforms:` se o usar: para ligar um botão num shader
 baixado, salve a cópia `_arc` e troque uma constante pelo uniform.

@@ -223,6 +223,21 @@ class Score:
                                        channel=SCORE_CHANNEL, duration=s.duration))
         return events
 
+    def root_changes(self) -> List[MidiNote]:
+        """The chord changes that move the root: E:min7 -> E:min6 is not one, so
+        ``notes: [4]`` fires once on each arrival at E and not again while it stays there.
+        A no-chord stretch in between does not count as leaving."""
+        events, last = [], None
+        for i, s in enumerate(self.chords):
+            root, _, _ = parse_chord(s.label)
+            if root is None:
+                continue
+            if i > 0 and root != last:
+                events.append(MidiNote(time=s.start, pitch=root, velocity=CHANGE_VELOCITY,
+                                       channel=SCORE_CHANNEL, duration=s.duration))
+            last = root
+        return events
+
     def section_changes(self) -> List[MidiNote]:
         """One event per change of section; ``pitch`` indexes the section in song order.
 

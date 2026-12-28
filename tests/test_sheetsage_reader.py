@@ -69,6 +69,14 @@ def test_changes_as_trigger_events(folder):
     assert [e.time for e in score.section_changes()] == [4.0]        # the opening section is not a change
 
 
+def test_root_changes_skip_a_new_chord_on_the_same_root(tmp_path):
+    _write(tmp_path, "chord.lab", [(0.0, 2.0, "E:min7"), (2.0, 4.0, "E:min6"), (4.0, 6.0, "B:7"),
+                                   (6.0, 7.0, "N"), (7.0, 8.0, "B:7/5"), (8.0, 10.0, "E:min")])
+    score = read_score(tmp_path)
+    assert [(e.time, e.pitch) for e in score.chord_changes()] == [(2.0, 4), (4.0, 11), (7.0, 11), (8.0, 4)]
+    assert [(e.time, e.pitch) for e in score.root_changes()] == [(4.0, 11), (8.0, 4)]   # leaving for N is not leaving
+
+
 def test_grid_from_transcribed_beats(folder):
     grid = read_score(folder).grid(fps=30)
     assert grid.bpm == pytest.approx(120.0)

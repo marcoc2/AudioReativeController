@@ -32,6 +32,35 @@ def test_chord_parts(score):
         _knob({"chord": score, "part": "colour"})
 
 
+def test_chord_fifths_counts_round_the_circle_from_the_key(score):
+    from pathlib import Path
+    key = Path(score["score"]) / "key.lab"
+    key.write_text("0.0\t12.0\tC:major\n", encoding="utf-8")
+    at = lambda how, t: _knob({"chord": score, "part": "fifths", **how})(t)
+    assert [at({}, t) for t in (3.0, 7.0, 9.0, 11.0)] == [3.0, 0.0, 5.0, 2.0]   # A C B D from C
+    assert [at({"key": k}, 3.0) for k in ("A", "A:minor", 9)] == [0.0, 0.0, 0.0]  # A from A
+    assert at({"key": "D"}, 7.0) == -2.0 and at({"key": "Bb"}, 9.0) == -5.0      # C from D, B from Bb
+    key.unlink()
+    with pytest.raises(ValueError):
+        _knob({"chord": score, "part": "fifths"})                  # no key.lab and no key:
+
+
+def test_chord_ahead_turns_to_a_chord_before_it_sounds(score):
+    root = lambda how, t: _knob({"chord": score, **how})(t)     # noqa: E731
+    assert root({}, 5.5) == 9.0 and root({"ahead": 1.0}, 5.5) == 0.0   # A still; C a second ahead
+
+
+def test_progress_counts_the_hits_and_the_way_to_the_next():
+    hits = [_note(2.0, 0.1), _note(4.0, 0.1), _note(8.0, 0.1)]
+    go = _music_knob("u", {"progress": {"track": "pad"}}, hits)
+    assert [go(t) for t in (1.0, 2.0, 3.0, 6.0)] == [0.5, 1.0, 1.5, 2.5]   # from the song's start on
+    assert go(10.0) == 3.5                                         # past the last: the last stretch's pace
+    eased = _music_knob("u", {"progress": {"track": "pad"}, "ease": 1.0}, hits)
+    assert eased(3.0) == 1.5 and eased(2.5) < 1.25 and eased(3.5) > 1.75   # slow into each hit and out
+    with pytest.raises(ValueError):
+        _music_knob("u", {"progress": {"track": "kick"}}, hits)    # nothing to go by
+
+
 def test_chord_root_glides_the_short_way_round(score):
     root = _knob({"chord": score, "glide": 0.3})
     vals = [root(t) for t in np.arange(5.0, 8.0, 1 / 30)]          # A (9) -> C (0): up through 10, 11

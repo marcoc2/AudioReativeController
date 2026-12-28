@@ -43,6 +43,10 @@ FORMS: dict = {
     "count": {
         "name": "hits so far in the bar", "group": "beat", "label": "hits so far in the bar (or in the song)", "source": "trigger",
         "params": [("per", "bar", ("bar", "song"), "bar: from 0 again at each bar; song: from its start")]},
+    "progress": {
+        "name": "one step per hit, gliding", "group": "beat",
+        "label": "hits so far plus the way to the next (2.5: halfway from the 2nd to the 3rd)", "source": "trigger",
+        "params": [("ease", 0.0, "float", "0..1: slows into each hit and away from it (1 stops on it)")]},
     "random_on": {
         "name": "a random value on each hit", "group": "beat", "label": "a new random value (0..1) on each hit", "source": "trigger",
         "params": [("ease", 0.1, "float", "seconds to slide to it"), ("seed", 0, "int", "which random")]},
@@ -91,13 +95,16 @@ FORMS: dict = {
         "params": [("glide", 1.2, "float", "seconds to slide round the colour wheel"),
                    ("start", 0.6, "float", "the hue before the first chord")]},
     "chord": {
-        "name": "the chord sounding now", "group": "harmony", "label": "the chord sounding now: root, a tone, size, mode, tension",
+        "name": "the chord sounding now", "group": "harmony",
+        "label": "the chord sounding now: root, a tone, size, mode, tension, distance from the tonic",
         "source": "score",
-        "params": [("part", "root", ("root", "tone", "size", "mode", "tension"),
+        "params": [("part", "root", ("root", "tone", "size", "mode", "tension", "fifths"),
                     "root 0..11 · tone: its tone-th note · size: how many notes · mode: 1 major, 0 minor"
-                    " · tension 0..1"),
+                    " · tension 0..1 · fifths: -6..5 from the key's tonic round the circle of fifths"),
                    ("tone", 0, "int", "for part tone: 0 root, 1 third, 2 fifth, 3 seventh"),
-                   ("glide", 0.0, "float", "seconds to slide there (0 jumps)")]},
+                   ("key", "", "text", "for part fifths: the tonic (E, F#, Bb); empty: the score's key"),
+                   ("glide", 0.0, "float", "seconds to slide there (0 jumps)"),
+                   ("ahead", 0.0, "float", "seconds early: turns toward a chord before it sounds")]},
     "cut": {
         "name": "the clip cuts", "group": "cuts", "label": "the clip cuts (known before they come)", "source": None,
         "main": ("cut", "count", ("count", "since", "until", "phase"),

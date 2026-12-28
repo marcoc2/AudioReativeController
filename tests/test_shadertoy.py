@@ -414,6 +414,37 @@ def test_escape_has_four_formulas_each_weaving_into_a_julia_set():
     assert np.abs(halfway - planes[0]).mean() > 1 and np.abs(halfway - planes[1]).mean() > 1
 
 
+def test_the_ring_maze_dives_on_and_opens_on_the_tonic():
+    from core.shadertoy import uniforms_of
+    path, w, h = "shaders/shadertoy/ring_maze_arc.glsl", 180, 320
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    toy = _toy(load(path)["image"], size=(w, h), extra=tuple(knobs))
+    shot = lambda **kw: toy.render(1.0, **{**knobs, **kw}).astype(int)    # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    rest = shot(u_travel=0.4)
+    assert diff(shot(u_travel=0.4, u_fifths=3.0), rest) > 2               # the walls turn apart
+    assert diff(shot(u_travel=0.4, u_turn=1.0), rest) < 1                 # a whole turn: the same maze
+    assert diff(shot(u_travel=0.4, u_arrive=1.0), rest) > 2               # the arrival lights the way
+    # the camera travels, and the end of one maze is the start of the next: the step from 0.98 on
+    # to 1.0 (shown as 0.0) is no bigger than any other step of 0.02
+    assert diff(shot(u_travel=0.7), rest) > 5
+    step = diff(shot(u_travel=0.02), shot(u_travel=0.0))
+    assert diff(shot(u_travel=0.98), shot(u_travel=1.0)) < 1.5 * step + 0.5
+    yy, xx = np.mgrid[:h, :w]
+    radius = np.hypot(xx - (w - 1) / 2, yy - (h - 1) / 2)                # the camera looks at the eye
+
+    def depth(fifths):
+        """How far in the light gets along the maze ahead: its innermost lit pixel, from the eye."""
+        at = dict(u_travel=0.85, u_fifths=fifths)
+        lit = (shot(u_light=1.0, **at) - shot(**at)).sum(axis=2) > 120
+        return radius[lit].min()
+
+    open_, fifth, two, far = depth(0.0), depth(1.0), depth(2.0), depth(5.0)
+    assert open_ < fifth < two < far                            # the tonic through, further off less far
+    assert abs(depth(-2.0) - two) < 0.25 * two                  # either side of the tonic alike
+
+
 def test_an_include_brings_in_the_shared_code(tmp_path, monkeypatch):
     import core.shadertoy as st
     monkeypatch.setattr(st, "LIB", tmp_path)
