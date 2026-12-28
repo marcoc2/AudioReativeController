@@ -105,6 +105,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `uni_stained_glass` | Uni: um vitral de doze pétalas, uma por nota; as do acorde deixam o sol entrar e jogam feixes coloridos na igreja; o bumbo acende o meio, o chimbal anda pela borda, a caixa quebra o vidro em cacos menores |
 | `uni_harmonograph` | Uni: um fio desenhado no ar por três pêndulos afinados nas notas do acorde, com a sombra de cada intervalo numa parede; o bumbo o faz saltar, a caixa o belisca, o chimbal move as contas |
 | `uni_magnetic_domains` | Uni: um labirinto magnético vivo; as notas do acorde são ímãs que o fecham em anéis coloridos, um por tempo; o baixo o derrete em bolhas, a caixa o quebra em grãos |
+| `uni_vocal_cathedral` | Uni: uma catedral esculpida pela voz; a porta é a boca que canta (vogal aberta, alta; fechada, estreita) e a nave atrás é a frase recém-cantada, com o acorde nos vitrais e a bateria no chão, nos arcos e nas velas |
 | `me_diz_chord_molecule` | O acorde do órgão como molécula: cada nota é um átomo, cada intervalo é um bastão com a cor do seu tipo; ao trocar de acorde, as ligações se partem e a molécula antiga fica à deriva no fundo; o bumbo corre como luz da fundamental pelas ligações, a caixa troca preto e branco (começa em 48,564 s, onde o órgão toca) |
 
 Opções de clipe usadas nessas cenas:

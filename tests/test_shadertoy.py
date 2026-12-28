@@ -751,6 +751,48 @@ def test_the_magnetic_film_rings_the_notes_of_the_chord_and_remembers_the_hits()
     assert np.corrcoef(small.ravel(), rest.ravel())[0, 1] > 0.9
 
 
+def test_the_cathedral_is_shaped_by_the_mouth_and_remembers_what_was_sung():
+    from core.shadertoy import BUFFERS, uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/vocal_cathedral_arc", 200
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    sh = load(path)
+
+    def run(before=None, frames=60, at_end=None, **now):                  # two bars; ``before`` until a beat ago
+        toy = _toy(sh["image"], size=(size, size), buffers={b: sh.get(b) for b in BUFFERS}, common=sh["common"],
+                   channels=sh["channels"], extra=tuple(knobs))
+        for i in range(frames):
+            kw = {**knobs, "u_chord": pack_chord([48, 52, 55]), "u_bar": 4 + i / 30, "u_bass": 0.0, **now}
+            if before and i < 54:
+                kw.update(before)
+            if at_end and i >= frames - 4:
+                kw.update({k: (i - frames + 4) / 30 for k in at_end})
+            out = toy.render(i / 30, 1 / 30, **kw)
+        return out.astype(int)
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    rest = run()
+    assert rest.std() > 15 and np.array_equal(rest, run())
+
+    # the door: taller for an open mouth, wider for spread lips (the front is the brightest ring round it)
+    def door(img):
+        lit = img.max(axis=2) > 70
+        half = lit[:int(size * 0.72)]
+        ys, xs = np.nonzero(half)
+        return ys.min(), xs.max() - xs.min()
+    tall, low = door(run(u_open=1.0)), door(run(u_open=0.2))
+    assert tall[0] < low[0] - 15
+    assert door(run(u_wide=1.0))[1] > door(run(u_wide=-1.0))[1] + 10
+    # what was sung before still stands behind the door
+    assert diff(run(before=dict(u_open=1.0, u_wide=1.0)), run(before=dict(u_open=0.1, u_wide=-1.0))) > 2
+    assert diff(run(before=dict(u_level=0.0)), rest) > 2                  # nobody sang: no walls
+    assert diff(run(before=dict(u_chord=pack_chord([50, 54, 57]))), rest) > 1     # its windows keep their chord
+    for drum in ("u_kick_t", "u_snare_t", "u_hat_t"):
+        assert diff(run(at_end=[drum]), rest) > (0.3 if drum == "u_hat_t" else 1.0), drum
+    assert run(u_crash=1.0).mean() > rest.mean() + 5 and run(u_play=1.0).mean() > run(u_play=0.0).mean() + 2
+    assert diff(run(u_bass=1.0), rest) > 0.5
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})

@@ -1,0 +1,46 @@
+# Uni (Dilacerante), the cathedral of the voice (shaders/shadertoy/vocal_cathedral_arc) alone, full
+# frame: a gothic nave shaped by the mouth that sings the voice stem (core/voice.py hears its vowels). The
+# doorway is the mouth now: an open "a" raises it, an "i" spreads it low and round, an "u" draws it into a narrow
+# pointed arch. Each half beat it sets in stone and moves off, so the nave is the phrase just sung,
+# the newest nearest; where nobody sang there are no walls, only ribs and water under the stars.
+# The windows are the chord that sounded then, coloured as in the other Uni scenes. A kick leaves a bar of
+# light on the floor and runs down the nave, a snare a white rib, a hat two candles. The guitar is how bright the
+# windows are, the bass the waves on the water, the crash the sun in all of them. The strip at the bottom
+# (source: meters) shows the drivers.
+#
+# The nave is built as the song plays, so a render starts with none and has it in a few bars.
+# Bars 17-32 of the MIDI, as the other Uni scenes; the voice rests from bar 29 on.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_vocal_cathedral.yaml --start-time 30.255 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_vocal_cathedral.mp4
+video:
+  layers:                           # no clips: the nave makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/vocal_cathedral_arc
+      uniforms:
+        u_open: &open {mouth: input/uni/dilacerante-001-voices.mp3, part: open, smooth: 0.09}
+        u_wide: &wide {mouth: input/uni/dilacerante-001-voices.mp3, part: wide, smooth: 0.09}
+        u_level: &level {mouth: input/uni/dilacerante-001-voices.mp3, part: level, smooth: 0.09}
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_play: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_key: 1                    # C#
+        u_kick_t: {since: &kicks {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: &snares {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: &hats {track: drums (arc), notes: [42]}}
+        u_crash: &crash {hits: {track: drums (arc), notes: [49]}, envelope: 1.2}
+        u_bass: &bass {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.03, release: 0.18, gain: 1.7, bias: -0.45, clip: [0, 1]}
+        u_bar: {bar: {steady: true}}
+        u_beats: 4
+        u_high: 0.30
+    - source: meters
+      title: The cathedral of the voice
+      subtitle: the door is the singing mouth · the nave, what it just sang
+      lanes:
+        - {label: "voice: mouth open -> taller", knob: *open, range: [0, 1]}
+        - {label: "voice: lips wide -> rounder", knob: *wide, range: [-1, 1]}
+        - {label: chord -> windows, chords: *score}
+        - {label: kick -> bar of light, knob: {hits: *kicks, envelope: 0.3}, range: [0, 1]}
+        - {label: snare -> white rib, knob: {hits: *snares, envelope: 0.2}, range: [0, 1]}
+        - {label: hat -> candles, knob: {hits: *hats, envelope: 0.18}, range: [0, 1]}
+        - {label: guitar -> window light, knob: *guitar, range: [0, 1]}
