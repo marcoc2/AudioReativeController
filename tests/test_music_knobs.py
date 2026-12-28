@@ -5,7 +5,7 @@ import pytest
 from core.rhythm.grid import RhythmGrid
 from core.rhythm.midi_reader import MidiNote
 from core.video.composer import ClipComposer
-from core.video.layers import _music_knob
+from core.video.layers import _music_knob, pack_chord
 
 
 def _knob(how, grid=None, cuts=None):
@@ -179,3 +179,88 @@ def test_voice_takes_the_k_th_note_sounding():
     lev = _music_knob("u", {"voice": {"track": "pad"}, "k": 1, "part": "level", "release": 0.5}, chord)
     assert low(1.5) == 60.0 and high(1.5) == 67.0 and lev(1.5) == 1.0
     assert abs(lev(2.25) - 0.5) < 1e-9 and lev(3.0) == 0.0 and high(3.0) == 67.0   # released; pitch held
+
+
+def test_count_over_the_song_needs_no_grid():
+    notes = [MidiNote(pitch=36, time=t, duration=0.1, velocity=100, channel=9, track="kick") for t in (1.0, 2.0, 5.0)]
+    go = _music_knob("u", {"count": {"track": "kick"}, "per": "song"}, notes)
+    assert [go(t) for t in (0.5, 1.0, 4.9, 5.0)] == [0.0, 1.0, 2.0, 3.0]
+    with pytest.raises(ValueError, match="bar or song"):
+        _music_knob("u", {"count": {"track": "kick"}, "per": "beat"}, notes)
+    with pytest.raises(ValueError, match="rhythm grid"):
+        _music_knob("u", {"count": {"track": "kick"}}, notes)
+
+
+def test_struck_finds_the_chords_a_track_plays():
+    note = lambda t, d, p: MidiNote(pitch=p, time=t, duration=d, velocity=100, channel=0, track="organ")   # noqa: E731
+    # a strummed C E G; then a B over a held G; then one note alone
+    notes = [note(1.0, 1.0, 60), note(1.03, 1.0, 64), note(1.07, 3.0, 67), note(2.5, 1.0, 71), note(6.0, 1.0, 50)]
+    at = lambda part, t, **kw: _music_knob("u", {"struck": {"track": "organ"}, "part": part, **kw}, notes)(t)   # noqa: E731
+    assert at("notes", 0.5) == 0.0 and at("since", 0.5) == 1000.0 and at("count", 0.5) == 0.0
+    assert at("notes", 1.5) == pack_chord([60, 64, 67]) == 60 + 128 * 4 + 4096 * 3
+    assert at("notes", 2.6) == pack_chord([67, 71]) and at("size", 2.6) == 2.0       # the G is held through
+    assert at("notes", 2.6, ago=1) == pack_chord([60, 64, 67]) and at("notes", 1.5, ago=1) == 0.0
+    assert [at("count", t) for t in (1.5, 2.6, 6.5)] == [1.0, 2.0, 3.0]
+    assert at("since", 2.75) == pytest.approx(0.25)
+    assert at("level", 4.0) == 1.0 and 0.0 < at("level", 4.2) < 1.0 and at("level", 5.0) == 0.0
+    with pytest.raises(ValueError, match="struck part"):
+        at("colour", 1.0)
+
+
+def test_mouth_reads_the_shape_of_the_singing_mouth(monkeypatch):
+    import core.voice
+    from core.video.layers import _music_knob
+    times = np.arange(0, 2, 0.01)
+    track = core.voice.VoiceTrack(times, (times >= 1).astype(float), np.where(times >= 1, 1.0, -1.0), np.full(len(times), 0.5))
+    monkeypatch.setattr(core.voice, "read_voice", lambda path: track)
+    at = lambda part, t, **kw: _music_knob("u", {"mouth": "voice.mp3", "part": part, **kw}, [])(t)    # noqa: E731
+    assert at("open", 0.5) == 0.0 and at("open", 1.5) == 1.0
+    assert at("wide", 0.5) == -1.0 and at("wide", 1.5) == 1.0 and at("level", 1.0) == pytest.approx(0.5)
+    assert 0.2 < at("open", 1.0, smooth=0.2) < 0.8                               # the mean round now
+    assert at("level", 5.0) == 0.0                                               # past its end, silence
+    with pytest.raises(ValueError, match="mouth part"):
+        at("nose", 0.0)
+
+
+def test_tune_reads_the_melody_of_a_stem(monkeypatch):
+    import core.pitch
+    from core.video.layers import _music_knob
+    times, asked = np.arange(0, 2, 0.01), []
+    track = core.pitch.PitchTrack(times, np.where(times >= 1, 62.0, 50.0), np.full(len(times), 0.5))
+    monkeypatch.setattr(core.pitch, "read_pitch", lambda path, low, high: asked.append((path, low, high)) or track)
+    at = lambda t, **kw: _music_knob("u", {"tune": "bass.mp3", **kw}, [])(t)      # noqa: E731
+    assert at(0.5) == 50 and at(1.5, low=28, high=60) == 62 and asked == [("bass.mp3", 40, 84), ("bass.mp3", 28, 60)]
+    assert 50 < at(1.0, smooth=0.2) < 62                                         # the mean round now
+    assert at(5.0) == 62 and at(5.0, part="level") == 0.0 and at(1.0, part="level") == pytest.approx(0.5)
+    with pytest.raises(ValueError, match="tune part"):
+        at(0.0, part="nose")
+
+
+def test_the_melody_of_a_recording_is_its_notes_held_through_the_rests():
+    from core.pitch import SR, analyse
+    t = np.arange(int(0.6 * SR)) / SR
+    sing = lambda n: sum(np.sin(2 * np.pi * 440 * 2 ** ((n - 69) / 12) * k * t) / k for k in (1, 2, 3))   # noqa: E731
+    track = analyse(np.concatenate([sing(50), sing(57), 0 * t, sing(45)]).astype(np.float32), 40, 70)
+    at = lambda s: float(np.interp(s, track.times, track.note))                  # noqa: E731
+    assert [round(at(s)) for s in (0.3, 0.9, 1.5, 2.1)] == [50, 57, 57, 45]
+    assert np.interp(1.5, track.times, track.level) < 0.05 < 0.5 < np.interp(0.9, track.times, track.level)
+
+
+def test_struck_reads_a_transcription_too(score):
+    at = lambda part, t: _knob({"struck": score, "part": part})(t)               # noqa: E731
+    assert at("notes", 3.0) == pack_chord([57, 60, 64, 67]) and at("size", 7.0) == 3.0
+    assert at("notes", 1.0) == 0.0                                               # nothing struck yet
+    # ago: -1 is the chord that comes: its notes, and the seconds until it, below 0
+    then = lambda part, t: _knob({"struck": score, "part": part, "ago": -1})(t)  # noqa: E731
+    assert then("notes", 1.0) == at("notes", 3.0) and then("notes", 3.0) != at("notes", 3.0)
+    wait = then("since", 3.0)
+    assert -100 < wait < 0 and then("notes", 3.0) == at("notes", 3.0 - wait + 0.01)
+    assert then("level", 3.0) == 0.0
+    assert then("notes", 999.0) == 0.0 and then("since", 999.0) == -1000.0       # nothing comes
+
+
+def test_a_packed_chord_keeps_its_outer_notes_and_fits_a_float():
+    assert pack_chord([]) == 0.0 and pack_chord([64, 64]) == 64.0
+    assert pack_chord([48, 52, 55, 60, 64]) == pack_chord([48, 52, 55, 64])      # the doubling in the middle goes
+    widest = pack_chord([127, 96, 65, 34])
+    assert widest == float(np.float32(widest)) and int(widest) % 128 == 34

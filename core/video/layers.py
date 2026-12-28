@@ -1988,6 +1988,53 @@ def _chord_part(part: str, root: int, quality: str, tones: tuple, tone: int = 0)
     return float(min(1.0, odd + 0.25 * max(0, len(tones) - 3)))
 
 
+STRUCK_PARTS = ("notes", "size", "since", "count", "level")
+
+
+def pack_chord(pitches) -> float:
+    """Up to four MIDI pitches as one number a shader can take in a float uniform: the lowest
+    (0..127) + 128 x the step up to the next (1..31 semitones, 0: no more notes) + 4096 x the
+    next step + 131072 x the last. 0: no notes. Of more than four, octave doublings in the middle
+    go first, then the notes under the top one."""
+    ps = sorted({int(p) for p in pitches})
+    while len(ps) > 4:
+        inner = [p for p in ps[1:-1] if any(q != p and (q - p) % 12 == 0 for q in ps)]
+        ps.remove(inner[-1] if inner else ps[-2])
+    if not ps:
+        return 0.0
+    steps = [min(31, b - a) for a, b in zip(ps, ps[1:])] + [0, 0, 0]
+    return float(max(1, min(127, ps[0])) + 128 * steps[0] + 4096 * steps[1] + 131072 * steps[2])
+
+
+def _struck_chords(name: str, spec: dict, notes: Sequence, onset_loader, grid, within: float) -> list:
+    """(time, end, pitches) of each chord a trigger strikes: its notes starting within ``within``
+    seconds of each other, and those already sounding that are held through; a score's chords are
+    voiced upwards from the root in the octave under middle C."""
+    if "score" in spec:
+        from core.score.sheetsage_reader import parse_chord
+        from core.video.composer import load_score
+        out = []
+        for span in load_score(spec, grid).chords:
+            root, _, tones = parse_chord(span.label)
+            if root is not None:
+                out.append((span.start, span.end, [48 + root + (p - root) % 12 for p in tones]))
+        return out
+    if "audio" in spec:
+        raise ValueError(f"uniform {name!r}: struck needs notes (a MIDI track or a score), not audio")
+    events = _layer_events(spec, notes, onset_loader, grid)
+    end = lambda e: e.time + max(float(getattr(e, "duration", 0.0) or 0.0), 0.05)       # noqa: E731
+    out, i = [], 0
+    while i < len(events):
+        j, t0 = i, events[i].time
+        while j < len(events) and events[j].time - t0 <= within:
+            j += 1
+        new = events[i:j]
+        held = [e for e in events[:i] if end(e) > t0 + within + 0.12]
+        out.append((t0, max(end(e) for e in new + held), [e.pitch for e in new + held]))
+        i = j
+    return out
+
+
 CHORD_PARTS = ("root", "tone", "size", "mode", "tension")
 CUT_PARTS = ("count", "since", "until", "phase")
 
@@ -2021,11 +2068,14 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
                                                   (and every form takes clip: [lo, hi], the value held inside)
                                                   (every form below takes gain and bias too)
         {hits: <trigger>, envelope: 0.25, amount: 1}   1 -> 0 after each hit
-        {count: <trigger>, per: bar}              hits so far in the current bar (0 at the bar's start)
+        {count: <trigger>, per: bar}              hits so far in the current bar (0 at the bar's start);
+                                                  per: song, since the song's start
         {pitch: <trigger>, low: 36, high: 84, glide: 0.1}   the latest note's pitch, low..high -> 0..1
         {rate: 2.0, base: 0.3, from: <any of these>}   keeps adding (base + rate * from) per second
         {bar: {step: 1, offset: 0, morph: 0.35}}  goes up by ``step`` at each bar, over its first
-                                                  ``morph`` seconds (a shape per bar, melting into the next)
+                                                  ``morph`` seconds (a shape per bar, melting into the next);
+                                                  steady: true climbs evenly instead: the song's place in
+                                                  bars (0 at bar 1, 2.5 halfway through bar 3)
         {harmony: {score: ..., snap: auto}, glide: 1.2}   the hue (0..1) of the chord's root, gliding
                                                   the short way round the colour wheel
         {since: <trigger>, nth: 0}                seconds since the latest hit (nth: 1 the one before, ...);
@@ -2067,6 +2117,26 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
                                                   pitch  its MIDI pitch (held after it ends) | level
                                                   1 while it sounds (velocity: true scales it), fading
                                                   over ``release`` after; 0 when there is no k-th note
+        {struck: <trigger>, part: notes, ago: 0}  the chord struck last (notes starting together, within
+                                                  ``within``: 0.1 s, plus those held through it; or the
+                                                  {score: ...}'s chord); ago: 1 the one before it, ...,
+                                                  -1 the one that comes next (its since: seconds, below 0,
+                                                  until it is struck; -1000: none)
+                                                  notes  its (up to 4) pitches in one number
+                                                         (``pack_chord``), 0 when there is none
+                                                  size   how many notes it has (up to 4)
+                                                  since  seconds since it was struck (1000: never)
+                                                  count  chords struck so far
+                                                  level  1 while it is held, fading over ``release``: 0.3
+        {mouth: input/song/voice.mp3, part: open, smooth: 0.06}   the mouth that sings a vocal stem
+                                                  (``core/voice``): open 0..1 how far the jaw drops ("a"
+                                                  wide, "i", "u" little), wide -1..1 lips round ("u",
+                                                  "o") .. spread ("i", "e"), level 0..1 how loud; the
+                                                  mean over ``smooth`` seconds round now
+        {tune: input/song/bass.mp3, part: note, low: 28, high: 60, smooth: 0.05}   the melody of a stem
+                                                  with one voice in it (``core/pitch``): note  the MIDI
+                                                  pitch, held through its rests | level  0..1 how loud;
+                                                  looked for between the notes ``low`` and ``high``
         {figure: largest, part: x, glide: 0.15}   a figure of the mask track (``track``: --masks or the
                                                   layer's track:): largest | second | third, by its share
                                                   of the frame now; x, y its centre (0..1 across, down),
@@ -2088,14 +2158,17 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
         env = EnvelopeOpacity(_layer_hits(how["hits"], notes, onset_loader, grid), float(how.get("envelope", 0.25)))
         return lambda t, k=float(how.get("amount", 1.0)): k * env(t)
     if isinstance(how, dict) and "count" in how:
-        if how.get("per", "bar") != "bar":
-            raise ValueError(f"uniform {name!r}: count per {how.get('per')!r} (only per: bar)")
-        if grid is None:
+        per = how.get("per", "bar")
+        if per not in ("bar", "song"):
+            raise ValueError(f"uniform {name!r}: count per {per!r} (bar or song)")
+        if per == "bar" and grid is None:
             raise ValueError(f"uniform {name!r}: count per bar needs a rhythm grid (render with --midi)")
         times = np.array(sorted(_layer_hits(how["count"], notes, onset_loader, grid)), dtype=float)
         db = getattr(grid, "downbeats", None)
 
         def count(t):
+            if per == "song":
+                return float(np.searchsorted(times, t, side="right"))
             if db is not None and len(db):
                 i = int(np.searchsorted(db, t, side="right")) - 1
                 start = float(db[i]) if i >= 0 else -np.inf
@@ -2148,6 +2221,12 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
         step, offset = float(cfg.get("step", 1.0)), float(cfg.get("offset", 0.0))
         morph = max(1e-3, float(cfg.get("morph", 0.35)))
         db = getattr(grid, "downbeats", None)
+        if cfg.get("steady"):
+            def place(t):
+                i = grid.bar_index(t)
+                start = grid.bar_start(i)
+                return offset + step * (i + (t - start) / max(1e-6, grid.bar_start(i + 1) - start))
+            return place
 
         def bar(t):
             if db is not None and len(db):
@@ -2374,6 +2453,63 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
                 return state["pitch"] if part == "pitch" else float(live[k][1])
             return state["pitch"] if part == "pitch" else 0.0
         return voice
+    if isinstance(how, dict) and "struck" in how:
+        part, ago = how.get("part", "notes"), int(how.get("ago", 0))
+        if part not in STRUCK_PARTS:
+            raise ValueError(f"uniform {name!r}: struck part {part!r} (use {', '.join(STRUCK_PARTS)})")
+        chords = _struck_chords(name, how["struck"], notes, onset_loader, grid, float(how.get("within", 0.1)))
+        starts, release = np.array([c[0] for c in chords], dtype=float), max(1e-3, float(how.get("release", 0.3)))
+        packed = [pack_chord(c[2]) for c in chords]
+        sizes = [float(min(4, len(set(c[2])))) for c in chords]
+
+        def struck(t):
+            n = int(np.searchsorted(starts, t, side="right"))
+            if part == "count":
+                return float(max(0, n - ago))
+            i = n - 1 - ago
+            if i < 0:
+                return 1000.0 if part == "since" else 0.0
+            if i >= len(chords):                       # ago: -1 past the last one: nothing is coming
+                return -1000.0 if part == "since" else 0.0
+            if part == "notes":
+                return packed[i]
+            if part == "size":
+                return sizes[i]
+            if part == "since":
+                return float(t - starts[i])
+            if t < starts[i]:                          # not struck yet
+                return 0.0
+            return float(np.clip(1.0 - (t - chords[i][1]) / release, 0.0, 1.0))
+        return struck
+    if isinstance(how, dict) and "mouth" in how:
+        part = {"open": "jaw", "wide": "spread", "level": "level"}.get(how.get("part", "open"))
+        if part is None:
+            raise ValueError(f"uniform {name!r}: mouth part {how.get('part')!r} (use open, wide, level)")
+        from core.voice import read_voice
+        track, half = read_voice(how["mouth"]), max(0.0, float(how.get("smooth", 0.06))) / 2
+        values = getattr(track, part)
+
+        def mouth(t):
+            if len(track.times) == 0:
+                return 0.0
+            around = np.linspace(t - half, t + half, 7) if half > 0 else np.array([t])
+            return float(np.interp(around, track.times, values, left=0.0, right=0.0).mean())
+        return mouth
+    if isinstance(how, dict) and "tune" in how:
+        part = how.get("part", "note")
+        if part not in ("note", "level"):
+            raise ValueError(f"uniform {name!r}: tune part {part!r} (use note, level)")
+        from core.pitch import read_pitch
+        tune = read_pitch(how["tune"], float(how.get("low", 40)), float(how.get("high", 84)))
+        half_, heard = max(0.0, float(how.get("smooth", 0.05))) / 2, getattr(tune, part)
+
+        def tuned(t):
+            if len(tune.times) == 0:
+                return 0.0
+            around = np.linspace(t - half_, t + half_, 5) if half_ > 0 else np.array([t])
+            ends = {} if part == "note" else {"left": 0.0, "right": 0.0}
+            return float(np.interp(around, tune.times, heard, **ends).mean())
+        return tuned
     if isinstance(how, dict) and "figure" in how:
         if track is None:
             raise ValueError(f"uniform {name!r}: figure needs a mask track (track: <folder>) or the render's --masks")
@@ -2399,7 +2535,7 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
             return float(state["v"])
         return figure
     raise ValueError(f"uniform {name!r}: use a number, a feature path, or {{feature|hits|count|pitch|rate|bar|"
-                     f"harmony|since|chord|cut|groove|relative|adsr|before|lfo|random_on|voice|figure: ...}}")
+                     f"harmony|since|chord|cut|groove|relative|adsr|before|lfo|random_on|voice|struck|mouth|tune|figure: ...}}")
 
 
 class ShadertoyLayer:

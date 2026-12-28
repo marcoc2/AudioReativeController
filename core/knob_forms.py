@@ -41,7 +41,8 @@ FORMS: dict = {
         "name": "seconds since the last hit", "group": "beat", "label": "seconds since the latest hit", "source": "trigger",
         "params": [("nth", 0, "int", "1: since the hit before that, ...")]},
     "count": {
-        "name": "hits so far in the bar", "group": "beat", "label": "hits so far in the bar", "source": "trigger", "params": []},
+        "name": "hits so far in the bar", "group": "beat", "label": "hits so far in the bar (or in the song)", "source": "trigger",
+        "params": [("per", "bar", ("bar", "song"), "bar: from 0 again at each bar; song: from its start")]},
     "random_on": {
         "name": "a random value on each hit", "group": "beat", "label": "a new random value (0..1) on each hit", "source": "trigger",
         "params": [("ease", 0.1, "float", "seconds to slide to it"), ("seed", 0, "int", "which random")]},
@@ -60,6 +61,31 @@ FORMS: dict = {
                    ("part", "pitch", ("pitch", "level"), "pitch: its MIDI pitch; level: 1 while it sounds"),
                    ("release", 0.3, "float", "seconds the level fades after"),
                    ("velocity", False, "bool", "velocity scales the level")]},
+    "struck": {
+        "name": "the chord struck last", "group": "note",
+        "label": "the chord struck last: its notes (for a shader), size, time since, count, level", "source": "trigger",
+        "params": [("part", "notes", ("notes", "size", "since", "count", "level"),
+                    "notes: up to 4 pitches packed in one number · size: how many · since: seconds"
+                    " · count: chords so far · level: 1 while held"),
+                   ("ago", 0, "int", "1: the chord before it, ... · -1: the one that comes next"),
+                   ("within", 0.1, "float", "seconds apart notes may start and still be one chord"),
+                   ("release", 0.3, "float", "for level: seconds it fades after")]},
+    "mouth": {
+        "name": "the mouth that sings", "group": "audio", "source": None,
+        "label": "the mouth that sings a vocal stem: how open, how wide, how loud",
+        "main": ("mouth", "", "text", "the vocal stem's file"),
+        "params": [("part", "open", ("open", "wide", "level"),
+                    "open: 0..1, 'a' wide, 'i' and 'u' little · wide: -1 round lips ('u', 'o') .. 1 spread ('i', 'e')"
+                    " · level: how loud, 0..1"),
+                   ("smooth", 0.06, "float", "seconds it is averaged over")]},
+    "tune": {
+        "name": "the melody of a stem", "group": "audio", "source": None,
+        "label": "the melody of a stem with one voice in it: the note it is on, how loud",
+        "main": ("tune", "", "text", "the stem's file: one voice at a time (a singer, a bass)"),
+        "params": [("part", "note", ("note", "level"), "note: its MIDI pitch, held through rests · level: how loud, 0..1"),
+                   ("low", 40, "float", "the lowest MIDI note it may be"),
+                   ("high", 84, "float", "the highest MIDI note it may be"),
+                   ("smooth", 0.05, "float", "seconds it is averaged over")]},
     "harmony": {
         "name": "the chord's root as a colour", "group": "harmony", "label": "the chord's root as a colour (hue 0..1)", "source": "score",
         "params": [("glide", 1.2, "float", "seconds to slide round the colour wheel"),
@@ -96,7 +122,8 @@ FORMS: dict = {
     "bar": {
         "name": "steps up at each bar", "group": "time", "label": "steps up at each bar (a new shape per bar, melting in)", "source": None,
         "params": [("step", 1.0, "float", "how much a bar adds"), ("offset", 0.0, "float", "the value at bar 1"),
-                   ("morph", 0.35, "float", "seconds to melt into the next")]},
+                   ("morph", 0.35, "float", "seconds to melt into the next"),
+                   ("steady", False, "bool", "climbs evenly through the bar: the song's place in bars")]},
     "rate": {
         "name": "keeps adding every second", "group": "time", "label": "keeps adding (base + rate x from) every second", "source": None,
         "main": ("rate", 2.0, "float", "how much 'from' adds a second"),

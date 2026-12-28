@@ -70,6 +70,7 @@ referência; não vai para vídeo publicado sem autorização do autor).
     u_bass: subbands.bass          # um recurso do áudio
     u_kick: {hits: {track: kick}, envelope: 0.25}           # pulso 1 -> 0 a cada batida
     u_count: {count: {track: kick}, per: bar}               # batidas já tocadas no compasso (0 no início)
+    u_n: {count: {track: kick}, per: song}                  # ... desde o começo da música
     u_note: {pitch: {track: bass}, low: 48, high: 53, glide: 0.08}   # altura da última nota, 0..1
     u_spin: {rate: 4.0, base: 0.3, from: {hits: {track: bass}, envelope: 0.2}}
                                    # um ângulo que não para: base + rate * (outro botão) por segundo
@@ -87,6 +88,7 @@ referência; não vai para vídeo publicado sem autorização do autor).
     u_onda: {lfo: tri, period: 2/1, gain: 0.5, bias: 0.2}   # um oscilador na grade
     u_sorteio: {random_on: {track: snare}, ease: 0.2}       # um valor novo a cada caixa
     u_voz: {voice: {track: organ}, k: 0, part: pitch}       # a nota mais grave soando
+    u_now: {struck: {track: organ}, ago: 0}                 # o último acorde tocado, até 4 notas num número
     u_x: {figure: largest, part: x}                         # o centro da maior figura
 ```
 
@@ -130,6 +132,16 @@ semicolcheia k do compasso (contando do tempo 1) tem batida. Exemplo:
 - `division: 16`: quantos passos cabem numa semibreve (16 dá 16 passos em 4/4, 12 em 3/4, 20 em 5/4);
 - `ago: 1`: a levada do compasso anterior;
 - `part: steps`: quantos passos o compasso tem.
+
+**`struck:`** é o último acorde tocado por uma trilha (notas que começam juntas, mais as
+que continuam soando), ou o da transcrição (`{score: ...}`). Exemplo:
+`u_now: {struck: {track: organ}}`. Opções:
+- `ago: 1`: o acorde anterior a ele (2, 3, ...);
+- `part: notes` (padrão): até 4 notas num número só: a mais grave + 128 × o passo até a
+  segunda + 4096 × o passo seguinte + 131072 × o último, em semitons; 0 é nenhum acorde;
+- `part: size | since | count | level`: quantas notas tem, segundos desde que foi tocado,
+  quantos acordes já foram, e 1 enquanto soa (some em `release: 0.3` segundos);
+- `within: 0.1`: até quantos segundos de diferença ainda é o mesmo acorde (dedilhado).
 
 ## Shaders do ARC (MIT, escritos do zero)
 

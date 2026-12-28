@@ -176,6 +176,8 @@ def test_bar_steps_up_each_bar_with_a_morph():
     bar = _knob({"bar": {"step": 1, "morph": 0.5}}, [], grid)
     assert bar(0.0) == -1.0 and bar(0.6) == 0.0                 # bar 0: melts from -1 into 0
     assert 0.0 < bar(2.25) < 1.0 and bar(2.9) == 1.0 and bar(4.6) == 2.0
+    place = _knob({"bar": {"steady": True}}, [], grid)          # or climbs evenly: the place in bars
+    assert [place(t) for t in (0.0, 0.5, 2.0, 5.0, 6.0)] == pytest.approx([0.0, 0.25, 1.0, 2.5, 3.0])
 
 
 def test_harmony_glides_the_short_way_round():
