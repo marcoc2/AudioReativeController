@@ -336,7 +336,10 @@ class Shadertoy:
         """The textures a pass reads, bound to units 1..4, and their sizes."""
         textures, res = {}, [(0.0, 0.0, 1.0)] * CHANNELS
         for i, src in self.channels.get(pass_, {}).items():
-            if isinstance(src, str) and src.startswith("buffer_"):
+            if isinstance(src, np.ndarray):                  # a fixed image: uploaded once
+                tex = self._tex.get((pass_, i)) or self._upload((pass_, i), src)
+                size = (src.shape[1], src.shape[0])
+            elif isinstance(src, str) and src.startswith("buffer_"):
                 b = src[7:]
                 tex = self._tex_buf[b][self._cur[b]]     # this frame's if it has run, else the last one
                 size = (self.RW, self.RH)

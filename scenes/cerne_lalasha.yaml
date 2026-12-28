@@ -1,0 +1,229 @@
+# cerne over the lalasha paintings: two children look at the sky (painting 4) and dream the
+# other four. Each painting is a place a camera flies through by the painting's own depth
+# (Depth Anything V2 Large, input/lalasha/_depth: tools/depth_maps.py input/lalasha), and each
+# new place is born from its horizon toward the viewer when the song turns a page:
+#
+#   bars  1-5   the dreamers: down from the sky to the children, the guitar alone; the picture
+#               comes out of the dark, the far sky first
+#   bars  6-11  the tree in flower (1): the piano comes in on D and the tree is born; the camera
+#               climbs it to the clouds; the strings come in on bar 9
+#   bars 12-15  the valley (2): from the village up the river to the house on the far shore
+#   bars 16-22  the creatures (3): up the serpent from the river to the fish in the sky
+#   bars 23-30  the temple in winter (5): the E section; close on the temple, pulling back
+#               until the birds fly across the front
+#   bars 31-36  the dreamers again on the last chord (Asus4), rising back to the sky while the
+#               song rings out, fading to black
+#
+# Each part moves its own thing, so it can be told apart from the others:
+#   the guitar  movement: each pluck makes the near things leap toward the viewer and tremble
+#               like a string; its level is a wind through flowers, leaves and creatures
+#   the piano   light: each note sends a ring of light from the near things into the far ones
+#               and lets out a handful of fireflies, tinted by the chord's root
+#   the strings colour: the dream is pale and cool until they come in (bar 9), then it comes
+#               into full warm colour, the brights bloom and the distance hazes; it pales again
+#               as they leave at the end
+#
+#   python clip_generator.py --file input/cerne/cerne_21_10_2026.mp3 --midi input/cerne/cerne.mid \
+#       --scene scenes/cerne_lalasha.yaml --start-time 0 --bars 36 --resolution 1080x1920 \
+#       --fps 60 --output render_output/cerne_lalasha.mp4
+video:
+  layers:
+    - source: shadertoy                       # bars 1-5: the dreamers
+      file: shaders/shadertoy/painting_flight_arc.glsl
+      bars: [[1, 6]]
+      channel1: input/lalasha/4.png
+      channel2: input/lalasha/_depth/4.png
+      uniforms:
+        u_start: 0.0
+        u_end: 16.0
+        u_reveal: 5.333
+        u_ax: 0.50
+        u_ay: 0.72
+        u_as: 0.55
+        u_bx: 0.50
+        u_by: 0.55
+        u_bs: 0.70
+        u_cx: 0.45
+        u_cy: 0.42
+        u_cs: 0.82
+        u_relief: 0.10
+        u_wind: &wind {feature: level, audio: input/cerne/cerne_21_10_2026-001.mp3, attack: 0.03, release: 0.4}
+        u_p0: &p0 {since: &pluck {audio: input/cerne/cerne_21_10_2026-001.mp3, threshold: 0.3}, nth: 0}
+        u_p1: &p1 {since: *pluck, nth: 1}
+        u_swell: &swell {feature: texture.loudness, audio: input/cerne/cerne_21_10_2026-003.mp3, attack: 0.6, release: 1.2, gain: 1.15, clip: [0, 1]}
+        u_pale: &pale 0.65
+        u_w0: &w0 {since: &piano {track: piano}, nth: 0}
+        u_w1: &w1 {since: *piano, nth: 1}
+        u_w2: &w2 {since: *piano, nth: 2}
+        u_w3: &w3 {since: *piano, nth: 3}
+        u_w4: &w4 {since: *piano, nth: 4}
+        u_w5: &w5 {since: *piano, nth: 5}
+        u_w6: &w6 {since: *piano, nth: 6}
+        u_w7: &w7 {since: *piano, nth: 7}
+        u_hue: &hue {harmony: {score: input/cerne/chords_from_midi}, glide: 1.0}
+    - source: shadertoy                       # bars 6-11: the tree in flower
+      file: shaders/shadertoy/painting_flight_arc.glsl
+      bars: [[6, 12]]
+      channel1: input/lalasha/1.png
+      channel2: input/lalasha/_depth/1.png
+      uniforms:
+        u_start: 13.333
+        u_end: 32.0
+        u_reveal: 2.667
+        u_ax: 0.50
+        u_ay: 0.30
+        u_as: 0.60
+        u_bx: 0.50
+        u_by: 0.52
+        u_bs: 0.72
+        u_cx: 0.55
+        u_cy: 0.70
+        u_cs: 0.60
+        u_relief: 0.10
+        u_wind: *wind
+        u_p0: *p0
+        u_p1: *p1
+        u_swell: *swell
+        u_pale: *pale
+        u_w0: *w0
+        u_w1: *w1
+        u_w2: *w2
+        u_w3: *w3
+        u_w4: *w4
+        u_w5: *w5
+        u_w6: *w6
+        u_w7: *w7
+        u_hue: *hue
+    - source: shadertoy                       # bars 12-15: the valley
+      file: shaders/shadertoy/painting_flight_arc.glsl
+      bars: [[12, 16]]
+      channel1: input/lalasha/2.png
+      channel2: input/lalasha/_depth/2.png
+      uniforms:
+        u_start: 29.333
+        u_end: 42.667
+        u_reveal: 2.667
+        u_ax: 0.50
+        u_ay: 0.36
+        u_as: 0.72
+        u_bx: 0.53
+        u_by: 0.50
+        u_bs: 0.55
+        u_cx: 0.58
+        u_cy: 0.62
+        u_cs: 0.40
+        u_relief: 0.10
+        u_wind: *wind
+        u_p0: *p0
+        u_p1: *p1
+        u_swell: *swell
+        u_pale: *pale
+        u_w0: *w0
+        u_w1: *w1
+        u_w2: *w2
+        u_w3: *w3
+        u_w4: *w4
+        u_w5: *w5
+        u_w6: *w6
+        u_w7: *w7
+        u_hue: *hue
+    - source: shadertoy                       # bars 16-22: the creatures
+      file: shaders/shadertoy/painting_flight_arc.glsl
+      bars: [[16, 23]]
+      channel1: input/lalasha/3.png
+      channel2: input/lalasha/_depth/3.png
+      uniforms:
+        u_start: 40.0
+        u_end: 61.333
+        u_reveal: 2.667
+        u_ax: 0.62
+        u_ay: 0.30
+        u_as: 0.60
+        u_bx: 0.50
+        u_by: 0.48
+        u_bs: 0.70
+        u_cx: 0.45
+        u_cy: 0.72
+        u_cs: 0.60
+        u_relief: 0.10
+        u_wind: *wind
+        u_p0: *p0
+        u_p1: *p1
+        u_swell: *swell
+        u_pale: *pale
+        u_w0: *w0
+        u_w1: *w1
+        u_w2: *w2
+        u_w3: *w3
+        u_w4: *w4
+        u_w5: *w5
+        u_w6: *w6
+        u_w7: *w7
+        u_hue: *hue
+    - source: shadertoy                       # bars 23-30: the temple in winter
+      file: shaders/shadertoy/painting_flight_arc.glsl
+      bars: [[23, 31]]
+      channel1: input/lalasha/5.png
+      channel2: input/lalasha/_depth/5.png
+      uniforms:
+        u_start: 58.667
+        u_end: 82.667
+        u_reveal: 2.667
+        u_ax: 0.50
+        u_ay: 0.60
+        u_as: 0.45
+        u_bx: 0.50
+        u_by: 0.52
+        u_bs: 0.68
+        u_cx: 0.50
+        u_cy: 0.50
+        u_cs: 0.95
+        u_relief: 0.10
+        u_wind: *wind
+        u_p0: *p0
+        u_p1: *p1
+        u_swell: *swell
+        u_pale: *pale
+        u_w0: *w0
+        u_w1: *w1
+        u_w2: *w2
+        u_w3: *w3
+        u_w4: *w4
+        u_w5: *w5
+        u_w6: *w6
+        u_w7: *w7
+        u_hue: *hue
+    - source: shadertoy                       # bars 31-36: the dreamers again
+      file: shaders/shadertoy/painting_flight_arc.glsl
+      bars: [[31, 36]]
+      channel1: input/lalasha/4.png
+      channel2: input/lalasha/_depth/4.png
+      uniforms:
+        u_start: 80.0
+        u_end: 96.0
+        u_reveal: 2.667
+        u_fade: 10.0
+        u_ax: 0.40
+        u_ay: 0.33
+        u_as: 0.60
+        u_bx: 0.47
+        u_by: 0.48
+        u_bs: 0.78
+        u_cx: 0.50
+        u_cy: 0.62
+        u_cs: 0.75
+        u_relief: 0.10
+        u_wind: *wind
+        u_p0: *p0
+        u_p1: *p1
+        u_swell: *swell
+        u_pale: *pale
+        u_w0: *w0
+        u_w1: *w1
+        u_w2: *w2
+        u_w3: *w3
+        u_w4: *w4
+        u_w5: *w5
+        u_w6: *w6
+        u_w7: *w7
+        u_hue: *hue
