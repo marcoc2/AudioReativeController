@@ -103,6 +103,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `uni_iris_reactor` | Uni: um olho de engrenagens de op-art, uma por peça da bateria, que pula um dente por golpe; o acorde são arcos na roda das quintas (dó♯ no alto) e colore o campo em volta; o baixo abre a pupila, a voz acende o aro dela, o crash inverte preto e branco. Usa a harmonia lida dos stems (`input/uni/harmony`) |
 | `uni_opart_room` | Uni: uma sala de xadrez com um anel que se torce uma volta a mais por compasso e se solta a cada 4 compassos; três triângulos de luz são as notas do acorde; o bumbo faz a sala avançar, a caixa troca o preto e o branco, o crash inunda tudo com a cor do acorde |
 | `uni_stained_glass` | Uni: um vitral de doze pétalas, uma por nota; as do acorde deixam o sol entrar e jogam feixes coloridos na igreja; o bumbo acende o meio, o chimbal anda pela borda, a caixa quebra o vidro em cacos menores |
+| `uni_harmonograph` | Uni: um fio desenhado no ar por três pêndulos afinados nas notas do acorde, com a sombra de cada intervalo numa parede; o bumbo o faz saltar, a caixa o belisca, o chimbal move as contas |
 | `me_diz_chord_molecule` | O acorde do órgão como molécula: cada nota é um átomo, cada intervalo é um bastão com a cor do seu tipo; ao trocar de acorde, as ligações se partem e a molécula antiga fica à deriva no fundo; o bumbo corre como luz da fundamental pelas ligações, a caixa troca preto e branco (começa em 48,564 s, onde o órgão toca) |
 
 Opções de clipe usadas nessas cenas:

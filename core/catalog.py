@@ -99,7 +99,7 @@ SHADER_CATEGORIES = {
     "julia4d_arc": "Fractals", "kifs_acorde_arc": "Fractals", "newton_acorde_arc": "Fractals",
     "mandelbox_arc": "Fractals", "mandelbulb_arc": "Fractals", "menger_arc": "Fractals",
     "escape_arc": "Fractals", "tunel_arc": "Patterns & tunnels", "ring_maze_arc": "Patterns & tunnels",
-    "opart_corridor_arc": "Patterns & tunnels", "iris_reactor_arc": "Patterns & tunnels", "opart_room_arc": "Patterns & tunnels", "stained_glass_arc": "Colour",
+    "opart_corridor_arc": "Patterns & tunnels", "iris_reactor_arc": "Patterns & tunnels", "opart_room_arc": "Patterns & tunnels", "stained_glass_arc": "Colour", "harmonograph_arc": "Fractals",
     "lyapunov_bateria_arc": "Fractals", "nebulosa_arc": "Fractals",
     "kaleidoscope": "Patterns & tunnels", "kaleidoscope_arc": "Patterns & tunnels",
     "octagrams": "Patterns & tunnels", "octagrams_arc": "Patterns & tunnels",

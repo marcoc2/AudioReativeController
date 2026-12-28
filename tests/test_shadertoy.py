@@ -675,6 +675,38 @@ def test_the_stained_glass_lets_the_sun_in_through_the_notes_of_the_chord():
     assert shot(u_voice=1.0).mean() > rest.mean() + 2                     # dust shows the shafts
 
 
+def test_the_harmonograph_draws_the_ratios_of_the_chord():
+    from core.shadertoy import uniforms_of
+    from core.video.layers import pack_chord
+    path, size = "shaders/shadertoy/harmonograph_arc.glsl", 240
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    toy = _toy(load(path)["image"], size=(size, size), extra=tuple(knobs))
+    base = dict(u_chord=pack_chord([48, 52, 55]), u_chord_t=9.0, u_voice=0.0, u_play=0.1, u_bass=0.0)
+    shot = lambda **kw: toy.render(1.0, **{**knobs, **base, **kw}).astype(int)    # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+    rest = shot()
+    assert diff(shot(u_chord=pack_chord([48, 51, 55])), rest) > 4         # major and minor: two figures
+    # the wire gets from one chord to the next: it starts as the old one and ends as the new
+    f = pack_chord([53, 57, 60])
+    going = dict(u_chord=f, u_chord_was=base["u_chord"])
+    assert diff(shot(u_chord_t=0.0, **going), rest) < 0.5
+    assert diff(shot(**going), shot(u_chord=f)) < 0.5
+    # a note alone still draws (with its fifth and octave), and so does a chord of four
+    assert shot(u_chord=48.0).max() > 100 and shot(u_chord=pack_chord([48, 52, 55, 58])).max() > 100
+    # the kick swings it wider: light farther from the middle
+    y, x = np.mgrid[0:size, 0:size]
+    out = np.hypot(x - size / 2, y - size / 2)
+    reach = lambda img: (np.quantile(out[img.max(axis=2) > 90], 0.98))    # noqa: E731
+    assert reach(shot(u_kick_t=0.06)) > reach(rest) + 8
+    assert diff(shot(u_snare_t=0.1), rest) > 1                            # the pluck
+    assert diff(shot(u_hat_n=4.0), rest) > 0.5                            # the beads move ..
+    assert diff(shot(u_hat_n=4.0, u_hat_t=0.0), rest) > 0.5               # .. with a flash
+    assert diff(shot(u_crash=1.0), rest) > 5
+    assert diff(shot(u_tension=1.0), rest) > 2
+    assert min(shot(**{k: 1.0}).mean() for k in ("u_bass", "u_play", "u_voice")) > rest.mean() + 0.5
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})
