@@ -509,6 +509,47 @@ def test_the_op_art_corridor_is_the_bar_seen_in_perspective():
     assert diff(shot(u_travel=15.9), shot(u_travel=15.9, u_corner=0.0)) > 10                         # a corner at bar 16
 
 
+def test_the_chord_molecule_is_the_chord():
+    from core.shadertoy import uniforms_of
+    from core.video.layers import pack_chord
+    path, w, h = "shaders/shadertoy/chord_molecule_arc.glsl", 240, 240
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    assert all(u["about"] for u in uniforms_of(path))                    # every knob says what it does
+    toy = _toy(load(path)["image"], size=(w, h), extra=tuple(knobs))
+    alone = dict(u_was1=0.0, u_was2=0.0, u_was3=0.0, u_was4=0.0, u_back=0.0)
+    shot = lambda *ps, **kw: toy.render(1.0, **{**knobs, **alone, "u_now": pack_chord(ps), **kw}).astype(int)    # noqa: E731
+    diff = lambda a, b: np.abs(a - b).mean()                              # noqa: E731
+
+    def hues(*ps, **kw):                                                  # share of the frame in saturated colour, by hue
+        import cv2
+        hsv = cv2.cvtColor(shot(*ps, **kw)[90:150].astype(np.uint8), cv2.COLOR_RGB2HSV)   # between two atoms: the rod
+        lit = (hsv[..., 1] > 190) & (hsv[..., 2] > 170)
+        return np.histogram(hsv[..., 0][lit], bins=6, range=(0, 180))[0]   # red yellow green cyan-blue violet pink
+    fifth, third, minor = hues(60, 67), hues(60, 64), hues(60, 63)
+    assert fifth.sum() > 50 and third.sum() > 50 and minor.sum() > 50
+    assert fifth[2:4].sum() > 0.8 * fifth.sum()                           # green to blue
+    assert third[0:2].sum() > 0.8 * third.sum()                           # orange to yellow
+    assert minor[4:6].sum() > 0.8 * minor.sum()                           # violet
+    # the rod is longer for a wider interval: the two atoms are further apart
+    tall = lambda *ps: np.ptp(np.nonzero((shot(*ps).sum(axis=2) > 90).any(axis=1))[0])                   # noqa: E731
+    assert tall(60, 63) < tall(60, 67) < tall(60, 72)
+    assert diff(shot(60, 64, 67), shot(60, 63, 67)) > 2                   # major is not minor
+    assert shot().max() < 60                                              # no chord, no molecule
+    # let go, the bonds part and it goes dim; the kick's light, the snare's swap, the shaking bonds
+    rest = shot(60, 64, 67, 70)
+    assert shot(60, 64, 67, 70, u_level=0.0).mean() < 0.75 * rest.mean()
+    assert shot(60, 64, 67, 70, u_kick=0.7).mean() > rest.mean() + 1
+    assert diff(shot(60, 64, 67, 70, u_snare=0.75), rest) > 2
+    assert diff(shot(60, 64, 67, 70, u_tension=1.0), rest) > 0.5
+    # the chord before it is in sight, off the middle, and moves there without a jump
+    old = dict(u_was1=pack_chord([60, 64, 67]))
+    far = np.abs(shot(62, 65, 69, **old) - shot(62, 65, 69)).sum(axis=2) > 60
+    assert far.sum() > 100 and not far[100:140, 100:140].any()
+    before = shot(60, 64, 67, u_count=5.0, u_since=9.0)
+    after = shot(62, 65, 69, u_count=6.0, u_since=0.0, **old)             # the new one not yet out
+    assert diff(before, after) < 0.35 * before.mean()
+
+
 def test_the_mask_channels_reach_the_shader():
     code = "void mainImage(out vec4 o, in vec2 f){ o = vec4(texture(iChannel0, f / iResolution.xy).rrr, 1.0); }"
     toy = _toy(code, channels={"image": {0: "mask_distance"}})

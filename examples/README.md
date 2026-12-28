@@ -100,6 +100,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `me_diz_tunel` | Voo pelo túnel de Mandelbulbs: o kick empurra, o acorde dá os bulbs por anel e a potência, o órgão torce |
 | `me_diz_ring_maze` | Mergulho em labirintos de ouro: a cada volta ao Mi a câmera pousa no labirinto seguinte, o da pupila; a distância do acorde até Mi na roda das quintas desalinha as portas, e antes de cada chegada uma luz corre pelo caminho do labirinto à frente |
 | `me_diz_opart_corridor` | Corredor de op-art que é o próprio compasso: um portal por tempo e a bateria escrita no chão, cada laje acendendo na linha branca quando soa; o bumbo empurra as paredes, a caixa manda uma onda de negativo, o acorde dá a cor, a finura e o número de molduras; a cada 8 compassos, uma esquina |
+| `me_diz_chord_molecule` | O acorde do órgão como molécula: cada nota é um átomo, cada intervalo é um bastão com a cor do seu tipo; ao trocar de acorde, as ligações se partem e a molécula antiga fica à deriva no fundo; o bumbo corre como luz da fundamental pelas ligações, a caixa troca preto e branco (começa em 48,564 s, onde o órgão toca) |
 
 Opções de clipe usadas nessas cenas:
 - `bars_per_clip: N`: troca de clipe a cada N compassos;

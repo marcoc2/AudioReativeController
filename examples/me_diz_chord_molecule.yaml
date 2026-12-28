@@ -1,0 +1,46 @@
+# Me diz, the chord molecule (shaders/shadertoy/chord_molecule_arc.glsl) alone, full frame: the
+# organ's chord as a molecule. Each note it holds is an atom with its pitch class's own black and
+# white pattern (bigger the lower), and each pair of notes is joined by a rod, the interval between
+# them: fifths and fourths blue-green, major thirds yellow, minor thirds violet, seconds orange or
+# pink, the tritone red, octaves white; longer the wider it is. When the organ lets go the bonds
+# part and the atoms go dim; when it strikes again the old molecule drifts off and hangs behind
+# with the two before it. The kick runs a light from the root along every bond, the snare swaps
+# black and white outward, the hat swells the dots, the transcription's chord colours the frames
+# and its tension shakes the bonds. The camera goes once round every four bars. The strip at the
+# bottom (source: meters) shows the drivers.
+#
+# The organ enters at 49.1 s, so this scene is for that part of the song. Commands: see
+# me_diz_acorde.yaml (no --clips: this scene has no clip layer); the render in
+# render_output/me_diz_chord_molecule_c24.mp4 is --start-time 48.564 --bars 16.
+video:
+  layers:                           # no clips: the molecule makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/chord_molecule_arc.glsl
+      uniforms:
+        u_now: {struck: &organ {track: organ}}
+        u_was1: {struck: *organ, ago: 1}
+        u_was2: {struck: *organ, ago: 2}
+        u_was3: {struck: *organ, ago: 3}
+        u_was4: {struck: *organ, ago: 4}
+        u_since: {struck: *organ, part: since}
+        u_count: {struck: *organ, part: count}
+        u_level: &level {struck: *organ, part: level, release: 0.35}
+        u_root: {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: root}
+        u_tension: &tension {chord: *score, part: tension, glide: 0.3}
+        u_kick: &kick {hits: &kicks {track: drums (midi), notes: [36]}, envelope: 0.5}
+        u_snare: &snare {hits: {track: drums (midi), notes: [38]}, envelope: 0.45}
+        u_hat: &hat {hits: {track: drums (midi), notes: [42, 51]}, envelope: 0.15}
+        u_orbit: {bar: {steady: true}}
+        u_spin: {bar: {steady: true}}
+        u_hue: {harmony: *score, glide: 0.4}
+        u_high: 0.5
+    - source: meters
+      title: Chord molecule
+      subtitle: organ note = atom · interval = rod · older chords behind
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: organ -> the atoms, roll: *organ}
+        - {label: organ held -> bonds joined & lit, knob: *level, range: [0, 1]}
+        - {label: kick -> light from the root along the bonds, knob: *kick, range: [0, 1]}
+        - {label: snare -> black for white, knob: *snare, range: [0, 1]}
+        - {label: chord tension -> bonds shake, knob: *tension, range: [0, 1]}
