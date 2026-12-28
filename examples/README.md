@@ -123,6 +123,8 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `uni_ornament_mask` | Uni: uma máscara espelhada em duas cores neon; cada instrumento faz crescer a sua parte (voz nos bigodes e na boca, acorde e violão na coroa, baixo na barba, órgão nas asas, riff na crista) e a nota diz o quanto as volutas se enrolam |
 | `enxame_hive` | Enxame: um favo em que cada acorde são três células que se encostam; as abelhas andam nele enquanto soa a gravação do enxame e vão embora quando a banda entra; a caixa gravada rasga as tampas |
 | `me_diz_chord_molecule` | O acorde do órgão como molécula: cada nota é um átomo, cada intervalo é um bastão com a cor do seu tipo; ao trocar de acorde, as ligações se partem e a molécula antiga fica à deriva no fundo; o bumbo corre como luz da fundamental pelas ligações, a caixa troca preto e branco (começa em 48,564 s, onde o órgão toca) |
+| `me_diz_capivaras` | Cena do Blender (`source: blender`): a capivara baterista da KHAPIWARA toca a bateria do MIDI, cada nota um golpe com a baqueta descendo no quadro da nota; o bumbo pisa o pedal, o prato balança e assenta; o painel atrás da banda mostra o ring maze, pintado depois do render |
+| `me_diz_capivaras_trilhas` | A mesma cena em duas trilhas pelos view layers do Blender: a floresta (`fundo`) no BG e a banda (`personagens`, transparente) no FG; cada bumbo manda um anel pela floresta e pelo painel, e a banda toca na frente sem ser tocada pelo efeito |
 
 Opções de clipe usadas nessas cenas:
 - `bars_per_clip: N`: troca de clipe a cada N compassos;

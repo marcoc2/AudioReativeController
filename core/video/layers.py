@@ -38,7 +38,7 @@ LAYER_SOURCES = (
     "shockwave", "slitscan", "grain", "echoes", "rgb_split", "mandelbox", "mandelbulb",
     "julia", "cubes", "chord_color", "transition", "flame_lens", "datamosh",
     "time_map", "kaleido_canon", "pixel_sort", "nebulabrot", "deep_zoom", "flythrough", "meters", "footage",
-    "glyph_ticker", "ink", "murmuration", "mud", "group",
+    "blender", "glyph_ticker", "ink", "murmuration", "mud", "group",
 )
 
 
@@ -2173,6 +2173,10 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
                                                   with one voice in it (``core/pitch``): note  the MIDI
                                                   pitch, held through its rests | level  0..1 how loud;
                                                   looked for between the notes ``low`` and ``high``
+        {shot: {every: 2, list: [...]}, part: x}  the camera of a Blender layer's shots: block
+                                                  (core/blender/camera.py), for a 3D shader to film from
+                                                  the same place: x, y, z where it stands, to_x, to_y,
+                                                  to_z what it looks at (metres of the Blender scene)
         {figure: largest, part: x, glide: 0.15}   a figure of the mask track (``track``: --masks or the
                                                   layer's track:): largest | second | third, by its share
                                                   of the frame now; x, y its centre (0..1 across, down),
@@ -2540,6 +2544,9 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
                 return 0.0
             return float(np.clip(1.0 - (t - chords[i][1]) / release, 0.0, 1.0))
         return struck
+    if isinstance(how, dict) and "shot" in how:
+        from core.blender.camera import part_at
+        return part_at(how["shot"], grid, how.get("part", "x"))
     if isinstance(how, dict) and "mouth" in how:
         part = {"open": "jaw", "wide": "spread", "level": "level"}.get(how.get("part", "open"))
         if part is None:
@@ -3253,6 +3260,12 @@ def build_compositor(base, video_cfg: dict, notes: Sequence,
             from core.video.footage import Footage
             comp.add(Footage(spec, width, height, tracks=tracks, notes=notes, features_at=features_at,
                              onset_loader=onset_loader, grid=grid), blend if len(comp) else "normal", op_fn)
+            continue
+        if src_name == "blender":                     # a Blender scene the music moves (core/video/blender_layer.py)
+            from core.video.blender_layer import BlenderLayer
+            comp.add(BlenderLayer(spec, notes, width, height, fps, features_at=features_at,
+                                  onset_loader=onset_loader, grid=grid, span=span),
+                     blend if len(comp) else "normal", op_fn)
             continue
         if src_name == "ink":                         # ink in water, a simulated fluid (core/video/ink.py)
             from core.video.ink import InkLayer

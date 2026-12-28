@@ -1,0 +1,106 @@
+# Uni (Dilacerante), the same minute as scenes/uni_capivara.yaml (bar 13, where the voice comes
+# in, to the end of bar 44), played by the KHAPIWARA band in its Blender scene
+# (F:/workspace/labs/capybara-drummer, core/video/blender_layer.py).
+#
+# The drummer plays the "drums (arc)" track of input/uni/uni_arc.mid: the MIDI's kick, plus
+# the snare, the hi-hat and the crash read from the drums stem (the song is half-time: kick
+# on 1, snare on 3, hi-hat on the quarters, a crash on beat 3 of every fourth bar). The
+# guitarist strums where the guitar stem strikes. The camera cuts every two bars to the next
+# of eight shots (the whole band, the drummer close and low, the guitarist, the kit from
+# above, from behind, from the side, the kick), each turning slowly round what it looks at,
+# one way and the next the other (core/blender/camera.py). The panel behind the band shows
+# the pop wall of the four covers (shaders/shadertoy/pop_wall_arc). Over it all the glass
+# metaball flies round the frame, inverting and bending what it crosses; it shivers on every
+# quarter note and swells on the kick (shaders/shadertoy/metaball_lens_arc).
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene scenes/uni_capivaras_3d.yaml --start-time 22.696 --bars 32 \
+#       --resolution 1080x1920 --fps 30 --output render_output/uni/uni_capivaras_3d.mp4
+video:
+  layers:                           # no clips: the scene makes the whole picture
+    - source: blender
+      file: F:/workspace/labs/capybara-drummer/capybara_drummer.blend
+      camera: Camera_9x16
+      worker: false                 # a Blender of its own a render (the GPU lease ends with it)
+      parallel: 5                   # five Blenders side by side: a frame is mostly scene work on one core
+      transparent: true             # the sky see-through: the Uni video is put there (sky:)
+      sky:                          # the 2D Uni video (scenes/uni_capivara.yaml) as the sky, on a dome
+        file: render_output/uni/uni_capivara_9x16.mp4
+        at: 22.696                  # it is the same minute: it plays in time with the song
+        around: 13                  # thirteen copies of it round the horizon
+        bottom: 0
+        top: 50                     # from the horizon to 50 degrees up
+        lens: 39.7                  # Camera_9x16's lens and sensor (vertical fit)
+        sensor: 36
+        fit: vertical
+      performers:
+        - kind: drummer
+          rig: Capybara_rig
+          sing: {audio: input/uni/dilacerante-001-voices.mp3, open: 0.85, late: 0.03}   # the backing voice
+          handed: left              # the mascot plays a mirrored kit: hi-hat in the left hand, kick left foot
+          reach: {R: [snare, tom1], L: [snare, hihat, crash, ride, tom2, floor_tom]}
+          hands:
+            L: {bone: hand_ik.L, stick: Drumstick.L, home: hihat}
+            R: {bone: hand_ik.R, stick: Drumstick.R, home: snare, aim: {side: 0.10, turn: 0}}
+          height: 0.12              # the camera comes close here: strokes a little smaller than Me diz's
+          angle: 50
+          rest: 0.45
+          aim: {pair: null, clear: 0.1}
+          notes: {track: drums (arc)}
+          beater: {object: ARC_kick_beater, axis: X, degrees: 59.8}
+        - kind: guitarist
+          rig: Capybara_guitar_rig
+          sing: {audio: input/uni/dilacerante-001-voices.mp3}   # the mouth follows the vocal (core/blender/face.py)
+          strums: {audio: input/uni/dilacerante-002-guitar.mp3, threshold: 0.3, min_gap: 0.12}
+          strum: {bone: hand_ik.L, up: Guitar}   # left-handed: the left hand strums
+          fret: {bone: hand_ik.R, up: Guitar, wrist: false}   # closed round the neck: it keeps its turn on the guitar
+      shots:                        # the camera: a cut every 2 bars, eight shots in turn
+        every: 2
+        from: 13                    # the first shot at bar 13
+        turn: 14                    # degrees each turns round its target while it lasts
+        list:
+          - {target: [0.75, 0.10, 1.05], azimuth: 4, elevation: 9, distance: 6.6}      # the whole band
+          - {target: [0.10, 0.55, 1.30], azimuth: -32, elevation: 3, distance: 3.0}    # the drummer, low
+          - {target: [1.55, -0.60, 1.15], azimuth: -25, elevation: 7, distance: 2.8}    # the guitarist
+          - {target: [0.30, 0.25, 1.20], azimuth: -12, elevation: 35, distance: 3.4}   # the kit from above
+          - {target: [0.60, 0.30, 1.20], azimuth: 150, elevation: 26, distance: 4.4}   # from behind, looking down
+          - {target: [0.75, 0.10, 1.15], azimuth: 20, elevation: 2, distance: 5.0}    # low, from the side
+          - {target: [0.10, 0.45, 1.30], azimuth: -88, elevation: 8, distance: 3.4}    # the drummer in profile
+          - {target: [0.00, 0.30, 0.75], azimuth: -18, elevation: 2, distance: 2.6}    # the kick
+      screens:
+        painel:                     # the pop wall of the covers, a colour sweep every bar
+          source: shadertoy
+          file: shaders/shadertoy/pop_wall_arc.glsl
+          channel0: input/uni/covers/photo_2026-12-10_00-35-14.jpg
+          channel1: input/uni/covers/photo_2026-12-10_00-35-42.jpg
+          channel2: input/uni/covers/photo_2026-12-10_00-35-47.jpg
+          channel3: input/uni/covers/photo_2026-12-10_00-35-51.jpg
+          uniforms:
+            u_grid: 3.0
+            u_step: {bar: {step: 1.0, morph: 0.0}}
+            u_wipe: {lfo: saw, period: 1/1, gain: 2.2, clip: [0, 1]}
+            u_mirror: 1.0
+            u_gap: 0.01
+            u_zoom: 1.0
+            u_scroll_x: 0.0
+            u_scroll_y: 0.0
+            u_angle: 0.0
+            u_punch: 0.0
+            u_breathe: 0.0
+            u_flash: 0.0
+            u_single: 0.0
+
+    - source: shadertoy                       # the metaball flying over the scene
+      file: shaders/shadertoy/metaball_lens_arc.glsl
+      channel0: frame
+      uniforms:
+        u_kick: {hits: {track: drums (arc), notes: [36]}, envelope: 0.35}
+        u_size: 0.42
+        u_refract: 0.28                       # the drop is a quarter of the 2D one's size: its surface
+                                              # is that much steeper, so it bends a quarter as hard (the same glass)
+        u_invert: 1.0
+        u_speed: 1.6                          # a pass every ~20 seconds
+        u_seed: 0.3
+        u_wander: 1.0                         # round the whole frame
+        u_beat: {lfo: saw, period: 1/4}       # it shivers on every quarter note
+        u_vibrate: 1.0

@@ -1206,6 +1206,32 @@ def test_the_led_stage_runs_the_bar_s_drums_up_its_screens():
     assert out[..., 1].mean() > out[..., 0].mean() + 5
 
 
+def test_the_led_stage_and_blender_film_the_band_through_the_same_camera():
+    """The screen on the stage's front falls on the pixels Blender's camera would put it on."""
+    from core.blender.camera import place
+    from core.shadertoy import uniforms_of
+    from core.video.blender_layer import euler_xyz
+    path, w, h, lens = "shaders/shadertoy/led_stage_arc.glsl", 270, 480, 28.0
+    knobs = {u["name"]: u["default"] for u in uniforms_of(path)}
+    toy = _toy(load(path)["image"], size=(w, h), extra=tuple(knobs), channels={"image": {0: "frame"}})
+    dark = {k: 0.0 for k in ("u_kicks", "u_snares", "u_hats", "u_kicks_was", "u_snares_was", "u_hats_was", "u_haze", "u_voice",
+                             "u_play", "u_bass")}
+    scale, deck, lip, rim = 0.48, 0.20, -1.32, 0.034                      # led_stage_arc.glsl: BAND, deck, lip; its rim is lit anyway
+    corners = [np.array([0.65 + x / scale, (lip + 0.62) / scale, (y - deck) / scale]) for x in (rim - 0.80, 0.80 - rim)
+               for y in (0.015 + rim, 0.185 - rim)]
+    for azimuth, elevation, distance in ((0, 3, 8.0), (-24, 6, 7.0), (20, 12, 7.5)):
+        shot = {"target": [0.65, 0.0, 1.2], "azimuth": azimuth, "elevation": elevation, "distance": distance}
+        eye, turn = place(shot)
+        seen = [(np.asarray(c) - eye) @ euler_xyz(*turn) for c in corners]            # the camera's own axes: it looks down -z
+        px = [(w / 2 + p[0] / -p[2] * lens / 18.0 * h / 2, h / 2 - p[1] / -p[2] * lens / 18.0 * h / 2) for p in seen]
+        cam = dict(u_band=1.0, u_lens=lens, u_eye_x=eye[0], u_eye_y=eye[1], u_eye_z=eye[2],
+                   u_to_x=0.65, u_to_y=0.0, u_to_z=1.2, u_kick_t=9.0, u_snare_t=9.0, u_hat_t=9.0, u_crash_t=9.0, u_bar=8.01)
+        off, lit = (toy.render(1.0, frame=None, **{**knobs, **dark, **cam, "u_snares": s}).astype(int) for s in (0.0, 1.0))
+        ys, xs = np.where((lit - off).min(axis=2) > 90)                   # a snare on the first step: that screen, white
+        assert abs(xs.min() - min(p[0] for p in px)) < 3 and abs(xs.max() - max(p[0] for p in px)) < 3
+        assert abs(ys.min() - min(p[1] for p in px)) < 3 and abs(ys.max() - max(p[1] for p in px)) < 3
+
+
 def test_the_led_stage_puts_light_and_crowd_before_the_band():
     from core.shadertoy import uniforms_of
     path, w, h = "shaders/shadertoy/led_stage_arc.glsl", 180, 320

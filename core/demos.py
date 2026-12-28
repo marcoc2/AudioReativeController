@@ -78,7 +78,7 @@ BY_CATEGORY = {"Lens & distortion": "grid", "Time & trails": "figure", "Colour &
                "Matter": "clip", "Cuts": "cuts", "Figures": "figures", "Tools": "clip"}
 
 DRIVERS = {"hits", "lfo", "adsr", "chord", "harmony", "cut", "feature", "rate", "bar", "since", "count",
-           "pitch", "relative", "groove", "before", "random_on", "voice", "figure", "progress", "struck", "mouth", "tune"}
+           "pitch", "relative", "groove", "before", "random_on", "voice", "figure", "progress", "struck", "mouth", "tune", "shot"}
 FEATURE_ROOTS = {"subbands", "texture", "stems", "bands", "bass", "mid", "high", "flux", "centroid", "vocal"}
 SCORE = "input/me_diz/sheetsage"
 
@@ -625,6 +625,8 @@ def to_make(keys=None, force: bool = False, retry: bool = True) -> list:
     out = []
     for e in catalog.entries():
         if keys and e.key not in keys:
+            continue
+        if "scene" in e.needs:                  # a scene of its own (a .blend): nothing to demo it on
             continue
         st = status(e)
         if force or st in ("missing", "stale") or (retry and st in ("failed", "rendering")):

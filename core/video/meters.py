@@ -11,6 +11,8 @@ lanes of notes (a piano roll of a track or of the transcription's melody) and of
       subtitle: streaks grow while the organ holds a chord
       past: 2.5             # seconds shown before the playhead
       future: 0.8           # and after it
+      at: bottom            # top: the strip under the title instead (when the picture's subject
+                            # is low in the frame, as a band filmed in portrait)
       lanes:
         - {label: organ, roll: {track: organ}}
         - {label: chord, chords: {score: input/me_diz/sheetsage, snap: beat}}
@@ -79,6 +81,9 @@ class Meters:
         self.title = str(spec.get("title", ""))
         self.subtitle = str(spec.get("subtitle", ""))
         self.past, self.future = float(spec.get("past", 2.5)), float(spec.get("future", 0.8))
+        self.at = str(spec.get("at", "bottom"))
+        if self.at not in ("top", "bottom"):
+            raise ValueError(f"meters: at {self.at!r} (top, bottom)")
         k = self.H / 854.0
         self.lane_h = int(round(float(spec.get("lane", 38)) * k))
         self.font = self._font(max(9, int(round(12 * k))))
@@ -138,6 +143,7 @@ class Meters:
         d = ImageDraw.Draw(over)
         W, H, lh = self.W, self.H, self.lane_h
         pad = max(3, lh // 8)
+        th = 0
         if self.title or self.subtitle:
             th = int(lh * (1.9 if self.subtitle else 1.2))
             d.rectangle([0, 0, W, th], fill=(0, 0, 0, 165))
@@ -145,7 +151,11 @@ class Meters:
             if self.subtitle:
                 d.text((pad * 2, pad + int(lh * 0.85)), self.subtitle, font=self.font, fill=(220, 220, 220, 255))
         if self.lanes:
-            top = H - lh * len(self.lanes) - pad
+            if self.at == "top":
+                top = th + 2 * pad
+                H = top + lh * len(self.lanes) + pad                    # the strip's bottom
+            else:
+                top = H - lh * len(self.lanes) - pad
             d.rectangle([0, top - pad, W, H], fill=(0, 0, 0, 195))
             a, b = t - self.past, t + self.future
             if self.grid is not None:                                  # beats dim, bars bright

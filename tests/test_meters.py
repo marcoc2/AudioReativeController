@@ -27,6 +27,17 @@ def test_draws_a_strip_at_the_bottom_and_a_title_band_on_top():
     assert (out[H // 3: H // 2] == 200).all()                       # the middle is left alone
 
 
+def test_the_strip_can_sit_under_the_title_and_leave_the_bottom_alone():
+    notes = _kick([0.5, 1.0])
+    m = Meters({"title": "test", "at": "top", "lanes": [{"label": "kick", "knob": {"hits": {"track": "kick"}}}]},
+               notes, W, H, FPS, grid=RhythmGrid(bpm=120.0))
+    out = m.process(np.full((H, W, 3), 200, np.uint8), 1.0)
+    assert out[H // 12: H // 8].mean() < 150                        # the strip, under the title
+    assert (out[H // 3:] == 200).all()                              # the rest of the picture untouched
+    with pytest.raises(ValueError):
+        Meters({"at": "left"}, [], W, H, FPS)
+
+
 def test_knobs_are_sampled_in_time_order():
     seen = []
     m = Meters({"lanes": [{"label": "t", "knob": 0.0}]}, [], W, H, FPS)

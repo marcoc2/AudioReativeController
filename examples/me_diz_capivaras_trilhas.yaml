@@ -1,0 +1,97 @@
+# Me diz, the capybaras in two lanes (core/video/blender_layer.py, view_layer:): the Blender
+# scene of me_diz_capivaras.yaml rendered twice, its view layers apart. "fundo" (the forest,
+# the hills, the ground and the panel) is the BG lane; "personagens" (the band; the sky and the
+# ground see-through, the grass in front still hiding their feet) is the FG lane. The BG
+# lane's FX stay behind the band: each kick sends a ring out through the forest and the panel
+# while the capybaras play on untouched in front of it. In the Arrange window these are its
+# BG and FG lanes, as in any other scene; anything put between them goes between the forest
+# and the band.
+#
+# Render: as me_diz_capivaras.yaml, with --scene examples/me_diz_capivaras_trilhas.yaml (Blender
+# renders the two view layers once each; the contact shadow of the band on the ground is lost,
+# EEVEE has no shadow catcher).
+video:
+  layers:
+    - source: group
+      name: BG
+      canvas: below
+      layers:
+        - source: blender
+          file: F:/workspace/labs/capybara-drummer/capybara_drummer.blend
+          camera: Camera_9x16
+          view_layer: fundo
+          screens:
+            painel:
+              source: shadertoy
+              file: shaders/shadertoy/ring_maze_arc.glsl
+              uniforms:
+                u_travel: {progress: {score: input/me_diz/sheetsage, snap: beat, events: root_changes, notes: [4]}, ease: 0.5}
+                u_fifths: {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: fifths, glide: 0.35, ahead: 0.6}
+                u_kick: &kick {hits: &kicks {track: drums (midi), notes: [36]}, envelope: 0.3}
+                u_hue: {harmony: *score, glide: 0.8}
+      fx:
+        - source: shockwave
+          invert: false             # the picture as it is, rings through it
+          rings: *kicks             # each kick sends a ring out
+          push: 0.05
+          glow: 0.35
+          life: 0.7
+          punch: {track: drums (midi), notes: [36], envelope: 0.25}
+    - source: group
+      name: FG
+      layers:
+        - source: blender
+          file: F:/workspace/labs/capybara-drummer/capybara_drummer.blend
+          camera: Camera_9x16
+          view_layer: personagens
+          transparent: true         # the band alone, the BG lane showing round it
+          markers: *score
+          performers:
+            - kind: drummer
+              rig: Capybara_rig
+              handed: left
+              reach: {R: [snare, tom1], L: [snare, hihat, crash, ride, tom2, floor_tom]}
+              hands:
+                L: {bone: hand_ik.L, stick: Drumstick.L, home: hihat}
+                R: {bone: hand_ik.R, stick: Drumstick.R, home: snare, aim: {side: 0.10, turn: 0}}
+              height: 0.16          # big strokes, as in me_diz_capivaras.yaml
+              angle: 55
+              rest: 0.45
+              aim: {pair: null, clear: 0.1}   # each stick aimed from its own shoulder, the wrist free to come
+                                              # back beside her body: the sticks go on in the forearms' line
+              notes: &drums {track: drums (midi)}
+              beater: {object: ARC_kick_beater, axis: X, degrees: 59.8}
+              life:                     # the body gives with the beat (core/blender/life.py)
+                bounce: 0.028           # metres the chest sinks into the beat, up on the shuffled eighth
+                shift: 0.035            # from side to side, two beats each
+                rock: 5
+                lean: 3.5
+                nod: 10                 # the head, more on the 2 and the 4
+                look:                   # degrees [to her left, down]; past -12 or 20 the side of the face
+                  at: {out: [0, 0], hands: [-8, 11], up: [6, -7]}      # with no eye drawn shows
+                  partner: [18, 0]      # the guitarist, every 4 bars
+                  accent: [-4, -4]      # on the way to a crash
+                ears: {}
+            - kind: guitarist
+              rig: Capybara_guitar_rig
+              strums: {track: drums (midi), notes: [42, 46, 51]}   # stand-in: the hi-hat and ride's shuffle
+              chords: *score
+              strum: {bone: hand_ik.L, up: Guitar}
+              fret: {bone: hand_ik.R, up: Guitar, wrist: false}   # closed round the neck: it keeps its turn on the guitar
+              swing: {track: drums (midi)}     # a shuffle: the ups and the body's bounce on the eighth the drums swing
+              sway: {shift: 0.085, bounce: 0.026, roll: 5, give: 1.4}   # a little looser than the default
+              life:                     # the head and the ears, on top of the sway (core/blender/life.py)
+                nod: 8
+                look:                   # past -15 the eye goes out of sight
+                  at: {out: [0, 0], hands: [-11, 10], up: [6, -8]}
+                  partner: [-14, -4]    # the drummer, every 4 bars
+                ears: {}
+    - source: meters
+      title: Capivaras em duas trilhas
+      subtitle: the forest (BG) and the band (FG) rendered apart · each kick sends a ring through the forest, not the band
+      at: top
+      lane: 26
+      lanes:
+        - {label: drums, roll: *drums}
+        - {label: chord, chords: *score}
+        - {label: kick -> a ring through the BG lane, knob: *kick, range: [0, 1]}

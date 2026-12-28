@@ -2513,8 +2513,10 @@ def cancel_preview() -> bool:
 
 
 def _sam_stopped():
+    """What a preview's Stop raises from inside an external job: SAM2's, Blender's."""
+    from core.blender.run import Stopped as BlenderStopped
     from core.video.sam_cutout import Stopped
-    return Stopped
+    return (Stopped, BlenderStopped)
 
 
 def _do_preview(at: Optional[float] = None, bars: Optional[int] = None, layers=None):
@@ -2597,7 +2599,7 @@ def _do_preview(at: Optional[float] = None, bars: Optional[int] = None, layers=N
         S.preview_playing = True   # main loop takes over from here
         _set_status(f"Preview ready — {len(frames)} frames. Playing…")
 
-    except (_PreviewCancelled, _sam_stopped()):
+    except (_PreviewCancelled, *_sam_stopped()):
         _log("Preview stopped before it was done.")
         _set_status("Preview stopped.")
     except Exception as exc:
@@ -3313,6 +3315,9 @@ def _build_ui():
     from core.video import sam_cutout                   # SAM2 cutting a clip out at a preview: said
     sam_cutout.status = lambda msg: (_set_status(msg), _log(msg))
     sam_cutout.stopped = lambda: S.preview_cancel      # a preview's Stop stops SAM2 too
+    from core.blender import run as blender_run         # Blender rendering a scene at a preview: said,
+    blender_run.status = lambda msg: (_set_status(msg), _log(msg))
+    blender_run.stopped = lambda: S.preview_cancel     # and stopped by the preview's Stop
 
     with dpg.window(label="New Scene", modal=True, show=False, tag="dlg_new_scene",
                     width=360, height=90, pos=(300, 120), no_resize=True):

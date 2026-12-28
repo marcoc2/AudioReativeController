@@ -1,0 +1,92 @@
+# Me diz, the capybaras (core/video/blender_layer.py): the KHAPIWARA band, a Blender scene
+# (F:/workspace/labs/capybara-drummer, tag v2-arc-f0), plays the song. Each note of the MIDI's
+# drum track is a stroke on its piece, the stick coming down on the note's frame; the drummer
+# is left-handed: the hi-hat, the ride, the crash and the toms at her left in the left hand, the snare in
+# the right, two notes at once in both hands, a fast fill alternating them; the kick presses
+# the left foot and swings the beater into the head, a cymbal rocks after its hit and
+# settles, the body dips on the beat and the head nods (core/blender/drummer.py). The
+# guitarist, left-handed too, strums with a hand that never stops, down on the beat and up on
+# the shuffled eighth, slides the fretting hand to each chord's place and sways from foot to
+# foot in time (core/blender/guitarist.py); until the single's guitar stem exists, the
+# shuffle the hi-hat and the ride play stands in for the strums. Both keep their paws turned
+# with their forearms as at rest, and blink now and then at random (core/blender/face.py). The panel behind the band (the
+# material ARC_screen_painel) shows the ring maze, painted onto it after Blender's render,
+# the band in front of it.
+#
+# Render (Blender renders what is missing first; the first time it starts a worker that stays
+# up for half an hour, and opening the .blend takes ~3 min more here, drive H: not answering):
+#   python clip_generator.py --file input/me_diz/me_diz_01_10_2026.wav --midi input/me_diz/me_diz_ep.mid
+#       --midi-offset -4.007 --scene examples/me_diz_capivaras.yaml --fps 30 --resolution 480x854
+#       --start-time 35.993 --bars 8
+# The performance in the .blend itself (open it in Blender and see it play, with the song and
+# the bars on its timeline): python blender_perform.py, same arguments.
+video:
+  layers:                           # no clips: the scene makes the whole picture
+    - source: blender
+      file: F:/workspace/labs/capybara-drummer/capybara_drummer.blend
+      camera: Camera_9x16
+      markers: &score {score: input/me_diz/sheetsage, snap: beat}
+      performers:
+        - kind: drummer
+          rig: Capybara_rig
+          handed: left              # the mascot plays a mirrored kit: hi-hat in the left hand, kick left foot
+          reach: {R: [snare, tom1], L: [snare, hihat, crash, ride, tom2, floor_tom]}   # the snare is in the middle,
+                                    # tom1 on the stand at her right, the rest at her left (a remote hi-hat too)
+          hands:                    # the right stick comes in across her to the snare, 27 degrees
+            L: {bone: hand_ik.L, stick: Drumstick.L, home: hihat}
+            R: {bone: hand_ik.R, stick: Drumstick.R, home: snare, aim: {side: 0.10, turn: 0}}   # off straight ahead, the elbow out
+          height: 0.16              # big strokes: the band is small in the frame, where the default
+          angle: 55                 # 7 cm lift is 7 pixels and the sticks hardly seem to move
+          rest: 0.45
+          aim: {pair: null, clear: 0.1}   # each stick aimed from its own shoulder, the wrist free to come
+                                          # back beside her body: the sticks go on in the forearms' line
+          notes: &drums {track: drums (midi)}
+          beater: {object: ARC_kick_beater, axis: X, degrees: 59.8}   # the scene's: just on the head
+          life:                     # the body gives with the beat (core/blender/life.py)
+            bounce: 0.028           # metres the chest sinks into the beat, up on the shuffled eighth
+            shift: 0.035            # from side to side, two beats each
+            rock: 5
+            lean: 3.5
+            nod: 10                 # the head, more on the 2 and the 4
+            look:                   # degrees [to her left, down]; past -12 or 20 the side of the face
+              at: {out: [0, 0], hands: [-8, 11], up: [6, -7]}      # with no eye drawn shows
+              partner: [18, 0]      # the guitarist, every 4 bars
+              accent: [-4, -4]      # on the way to a crash
+            ears: {}
+        - kind: guitarist
+          rig: Capybara_guitar_rig
+          strums: &strums {track: drums (midi), notes: [42, 46, 51]}   # stand-in until the guitar
+                                             # stem: the shuffle of the hi-hat and the ride
+          chords: *score
+          strum: {bone: hand_ik.L, up: Guitar}   # left-handed: the left hand strums, off the
+          fret: {bone: hand_ik.R, up: Guitar, wrist: false}    # strings along the guitar's Z; the right frets, closed round the neck
+          swing: {track: drums (midi)}     # a shuffle: the ups and the body's bounce on the eighth the drums swing
+          sway: {shift: 0.085, bounce: 0.026, roll: 5, give: 1.4}   # a little looser than the default
+          life:                     # the head and the ears, on top of the sway (core/blender/life.py)
+            nod: 8
+            look:                   # past -15 the eye goes out of sight
+              at: {out: [0, 0], hands: [-11, 10], up: [6, -8]}
+              partner: [-14, -4]    # the drummer, every 4 bars
+            ears: {}
+      screens:
+        painel:
+          source: shadertoy
+          file: shaders/shadertoy/ring_maze_arc.glsl
+          uniforms:
+            u_travel: {progress: &tonic {score: input/me_diz/sheetsage, snap: beat, events: root_changes, notes: [4]}, ease: 0.5}
+            u_fifths: {chord: *score, part: fifths, glide: 0.35, ahead: 0.6}
+            u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.3}
+            u_hue: {harmony: *score, glide: 0.8}
+    - source: meters
+      title: Capivaras
+      at: top                       # the band is in the lower half: the strip goes in the sky
+      lane: 26                      # thin lanes: the panel shows under them
+      subtitle: every drum note a stroke, the stick down on its frame · the panel shows the ring maze
+      lanes:
+        - {label: drums, roll: *drums}
+        - {label: chord, chords: *score}
+        - {label: kick -> left foot & beater, knob: *kick, range: [0, 1]}
+        - {label: snare -> right hand, knob: {hits: {track: drums (midi), notes: [38, 40]}, envelope: 0.25}, range: [0, 1]}
+        - {label: "hi-hat, ride -> left hand", knob: {hits: {track: drums (midi), notes: [42, 46, 51]}, envelope: 0.25}, range: [0, 1]}
+        - {label: crash -> left hand & the cymbal rocks, knob: {hits: {track: drums (midi), notes: [49, 57]}, envelope: 1.2}, range: [0, 1]}
+        - {label: "strums (hi-hat, ride stand-in) -> guitarist's left hand", knob: {hits: *strums, envelope: 0.2}, range: [0, 1]}

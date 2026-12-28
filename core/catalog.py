@@ -49,7 +49,8 @@ COMMON_KEYS = {"source", "enabled", "blend", "opacity", "bars", "fade_in", "fade
                "mute", "lane_row"}
 
 # source: (module, class, category, needs)
-#   needs: what it cannot do without: "masks" (a SAM2 mask track), "cuts" (the clip montage's cuts)
+#   needs: what it cannot do without: "masks" (a SAM2 mask track), "cuts" (the clip montage's cuts),
+#          "scene" (a scene of its own, made elsewhere: a .blend)
 NATIVE = {
     "solid":       ("core.video.layers", "SolidLayer", "Colour", ()),
     "cells":       ("core.video.layers", "CellsLayer", "Organic & particles", ()),
@@ -72,6 +73,7 @@ NATIVE = {
     "deep_zoom":   ("core.video.deep_zoom", "DeepZoomLayer", "Fractals", ()),
     "flythrough":  ("core.video.flythrough", "FlythroughLayer", "Fractals", ()),
     "cubes":       ("core.video.layers", "CubesLayer", "Stage", ()),
+    "blender":     ("core.video.blender_layer", "BlenderLayer", "Stage", ("scene",)),
     "glyph_ticker": ("core.video.glyph_ticker", "GlyphTicker", "Stage", ()),
     "chord_color": ("core.video.chord_color", "ChordColor", "Colour & light", ()),
     "rgb_split":   ("core.video.layers", "RgbSplit", "Colour & light", ()),

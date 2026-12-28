@@ -96,11 +96,9 @@ def build_parser() -> argparse.ArgumentParser:
     return ap
 
 
-def prepare(args) -> Render:
-    """Read the song, the MIDI and the scene; build the layer stack. No frame is rendered."""
-    W, H = (int(x) for x in args.resolution.split("x"))
-    fps = args.fps
-
+def read_song_midi(args, fps):
+    """(the grid, the MIDI notes) of ``--midi``, moved by ``--midi-offset``; a 120 BPM grid
+    and no notes without one."""
     midi_notes = []
     if args.midi:
         print(f"Reading MIDI: {args.midi}")
@@ -118,6 +116,15 @@ def prepare(args) -> Render:
                 n.time += shift
     else:
         grid = RhythmGrid(bpm=120.0, fps=fps)
+    return grid, midi_notes
+
+
+def prepare(args) -> Render:
+    """Read the song, the MIDI and the scene; build the layer stack. No frame is rendered."""
+    W, H = (int(x) for x in args.resolution.split("x"))
+    fps = args.fps
+
+    grid, midi_notes = read_song_midi(args, fps)
 
     with open(args.scene, "r", encoding="utf-8") as f:
         scene = yaml.safe_load(f) or {}
