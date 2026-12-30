@@ -100,7 +100,7 @@ NATIVE = {
 
 # layer sources that are not a Generator or an FX: the clips themselves, the shader player
 # (each shader is its own entry) and the Arrange window's lanes
-NOT_LISTED = {"clips", "footage", "shadertoy", "group"}
+NOT_LISTED = {"clips", "footage", "shadertoy", "group", "flight"}
 
 # shader (file or folder name under shaders/shadertoy): category
 SHADER_CATEGORIES = {
@@ -119,7 +119,7 @@ SHADER_CATEGORIES = {
     "marbles_arc": "Organic & particles", "chord_molecule_arc": "Organic & particles", "metaballs_arc": "Organic & particles", "ising_domains_arc": "Organic & particles", "comb_marbling_arc": "Organic & particles",
     "vocal_cathedral_arc": "Stage", "die_shot_arc": "Stage", "strings_arc": "Stage", "voxel_glyph_arc": "Stage", "led_stage_arc": "Stage", "stem_totems_arc": "Stage", "sphere_stage_arc": "Stage", "hex_city_arc": "Stage", "doyle_spiral_arc": "Fractals", "fractal_ribbons_arc": "Fractals", "squiggles_arc": "Faces", "ornament_mask_arc": "Faces", "hive_arc": "Organic & particles",
     "fluxo_cromatico_arc": "Time & trails", "milkdrop_arc": "Time & trails",
-    "arc_lente_kick": "Lens & distortion", "droste_arc": "Lens & distortion",
+    "arc_lente_kick": "Lens & distortion", "wah_lens_arc": "Lens & distortion", "droste_arc": "Lens & distortion",
     "hiperbolico_arc": "Lens & distortion", "domain_warp_arc": "Lens & distortion",
     "perolas_arc": "Lens & distortion", "painting_flight_arc": "Lens & distortion",
     "blacklight_cover_arc": "Stage", "pop_wall_arc": "Patterns & tunnels", "metaball_lens_arc": "Lens & distortion", "prism_liquid": "Patterns & tunnels",

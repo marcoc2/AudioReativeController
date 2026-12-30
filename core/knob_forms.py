@@ -90,6 +90,17 @@ FORMS: dict = {
                    ("low", 40, "float", "the lowest MIDI note it may be"),
                    ("high", 84, "float", "the highest MIDI note it may be"),
                    ("smooth", 0.05, "float", "seconds it is averaged over")]},
+    "lead": {
+        "name": "a solo, played", "group": "audio", "source": None,
+        "label": "a solo's own track: its notes, bends, vibrato, wah and how it flows",
+        "main": ("lead", "", "text", "the solo's own recording, nothing else in it"),
+        "params": [("part", "level", ("note", "level", "pick", "bend", "shake", "wah", "quack", "hold", "swell", "flow", "has"),
+                    "note: its MIDI pitch · pick: 1 -> 0 at each note · bend: semitones · shake: vibrato · wah: 0 closed .. 1 open"
+                    " · quack: the wah opening · hold: a held note · swell: the phrase · flow: moves as much as is played · has: on note"),
+                   ("note", 0, "int", "has: which pitch class, 0..11 (C = 0)"),
+                   ("low", 46, "float", "the lowest MIDI note it may be"),
+                   ("high", 88, "float", "the highest MIDI note it may be"),
+                   ("smooth", 0.0, "float", "seconds it is averaged over")]},
     "harmony": {
         "name": "the chord's root as a colour", "group": "harmony", "label": "the chord's root as a colour (hue 0..1)", "source": "score",
         "params": [("glide", 1.2, "float", "seconds to slide round the colour wheel"),

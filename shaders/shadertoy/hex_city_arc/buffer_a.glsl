@@ -21,6 +21,7 @@ uniform float u_core = 0.6;
 uniform float u_key = 0.0;
 uniform float u_hue = 0.95;
 uniform float u_high = 0.0;
+#include "fly.glsl"
 uniform float u_fine = 2.0;
 
 const int K = 5;                                    // tubes in a column
@@ -254,10 +255,14 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 ro = form.x * vec3(5.3 * sin(roll) * cos(0.92 + sway), 1.0 - 5.3 * cos(roll) * cos(0.92 + sway), 5.3 * sin(0.92 + sway))
             + form.y * vec3(0.5, -2.0, 4.2) + form.z * vec3(0.6 * sin(u_bar * 0.7), -2.0, 4.9) + form.w * vec3(0.3, -0.6, 2.7);
     vec3 f = vec3(-sin(turn) * cos(pitch), cos(turn) * cos(pitch), -sin(pitch)), r = vec3(cos(turn), sin(turn), 0.0), u = cross(r, f);
-    vec3 sum = vec3(0.0); float lens = 0.95;
+    vec3 sum = vec3(0.0); float lens = 0.95, high = u_high;
+    if (flying()) {                               // x right, y ahead, z up, from the point of the city it flies over
+        ro = vec3(u_eye_x, u_eye_y, u_eye_z); f = normalize(vec3(u_to_x, u_to_y, u_to_z) - ro); lens = u_focal; high = 0.0;
+        r = normalize(cross(f, vec3(0.0, 0.0, 1.0))); u = cross(r, f); vec3 r_ = r; r = cos(u_roll) * r - sin(u_roll) * u; u = sin(u_roll) * r_ + cos(u_roll) * u;
+    }
     for (int i = 0; i < aa * aa; i++) {
         vec2 q = fragCoord + (vec2(float(i % aa), float(i / aa)) + 0.5) / float(aa) - 0.5;
-        vec2 uv = (2.0 * q - iResolution.xy) / short_ - vec2(0.0, u_high);
+        vec2 uv = (2.0 * q - iResolution.xy) / short_ - vec2(0.0, high);
         sum += min(trace(ro, normalize(f * lens + r * uv.x + u * uv.y), 2.0 / (short_ * lens * float(aa))), vec3(24.0));
     }
     fragColor = vec4(sum / float(aa * aa), 1.0);

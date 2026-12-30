@@ -19,9 +19,15 @@ fifths from the key, as in stained_glass_arc. It is ink, not light: colours over
       harmony: {score: input/song/harmony}   # the chord that tints the water
       key: 0                        # the tonic, 0..11 (C = 0)
       hue: 0.95                     # the tonic's colour, 0..1 round the wheel; a fifth up is a twelfth further
+      water: [237, 242, 245]        # the water's own colour; ink shows on dark water too
+      palette: [[255, 170, 30], [230, 30, 60]]   # inks of your own in place of the wheel, spread round the circle of fifths
+      glow: 0.0                     # 0..1: the ink shines by itself (a knob), for dark water
+      drop_color: [0, 0, 0]         # the ink of the drops and the sprinkles
       fade: 0.30                    # how much of the ink is lost a second
       floor: 0.0                    # 0..1 of the frame's height: how much of it is covered below the tank ...
       ceiling: 0.0                  # ... and above it
+      since: 219.2                  # the song's second the water is clean at, instead of preroll: the same ink whatever the
+                                    # frame rate and wherever the render starts after it
       preroll: 2.0                  # seconds of the song played before the first frame, so there is ink in it
 
 A part also takes ``color: [r, g, b]`` (0..255, its own ink), ``at: 0..1`` (a fixed place along its side),
@@ -75,11 +81,18 @@ class InkLayer:
         self.drop, self.cut, self.sprinkle, self.stirs = hits("drop"), hits("cut"), hits("sprinkle"), hits("stir")
         self.turbulence = knob("turbulence", spec.get("turbulence", 1.0))
         self.tint = knob("tint", spec.get("tint", 0.0))
+        self.glow = knob("glow", spec.get("glow", 0.0))
         self.harmony = knob("harmony", {"struck": spec["harmony"]}) if spec.get("harmony") else None
         self.key, self.hue = float(spec.get("key", 0)), float(spec.get("hue", 0.95))
+        rgb = lambda k: None if spec.get(k) is None else np.asarray(spec[k], float) / 255.0                           # noqa: E731
+        self.pale, self.palette, dark = rgb("water"), rgb("palette"), rgb("drop_color")
+        if self.palette is not None and (self.palette.ndim != 2 or self.palette.shape[1] != 3):
+            raise ValueError("ink: palette is a list of [r, g, b]")
+        self.dark = np.ones(3) if dark is None else absorbs(dark)
         self.fade, self.floor = float(spec.get("fade", 0.30)), float(spec.get("floor", 0.0)) * self.Ay
         self.top = self.Ay * (1.0 - float(spec.get("ceiling", 0.0)))
         self.preroll = max(0.0, float(spec.get("preroll", 2.0)))
+        self.since = None if spec.get("since") is None else float(spec["since"])
         self.water = None
         self._t: Optional[float] = None
 
@@ -87,7 +100,10 @@ class InkLayer:
 
     def color(self, note: float) -> np.ndarray:
         """A note's colour, 0..1: its place on the circle of fifths from the key."""
-        h = self.hue + ((7.0 * (round(note) - self.key)) % 12.0) / 12.0
+        fifth = ((7.0 * (round(note) - self.key)) % 12.0) / 12.0
+        if self.palette is not None:                                     # the nearest of its own inks: no mud between them
+            return self.palette[int(fifth * len(self.palette) + 0.5) % len(self.palette)]
+        h = self.hue + fifth
         return np.clip(np.abs((h + np.array([0.0, 2 / 3, 1 / 3])) % 1.0 * 6.0 - 3.0) - 1.0, 0.0, 1.0)
 
     def _place(self, side: str, along: float):
@@ -151,7 +167,7 @@ class InkLayer:
             push = lambda s: 46.0 * (1.0 - s / 0.10) if 0.0 <= s < 0.10 else 0.0                                      # noqa: E731
             if a < STEP:                                                  # the ink all at once, in a ring of clean water (it shows on ink too)
                 jets.append((*mid, *mid, 0.0, 0.0, r * 2.3, 0.0, 0.0, 0.0, 0.0, 0.0))
-                jets.append((*mid, *mid, 0.0, 0.0, r, 0.0, 2.8, 2.8, 2.8, 0.0))
+                jets.append((*mid, *mid, 0.0, 0.0, r, 0.0, *(2.8 * self.dark), 0.0))
             drops.append((*mid, r * 1.4, push(a), push(a - STEP)))
         a, i = age(self.cut)
         if a < 0.17:
@@ -163,7 +179,7 @@ class InkLayer:
         if a < 0.05:
             at = self.grid.phase(self.sprinkle[i] + 0.01) if self.grid is not None else (i % 8) / 8.0
             x, y = self._place("top", at)
-            jets.append((x, y - 0.07, x, y - 0.07, 0.0, -0.9, 0.016, 0.6, 1.7, 1.7, 1.7, 0.6))
+            jets.append((x, y - 0.07, x, y - 0.07, 0.0, -0.9, 0.016, 0.6, *(1.7 * self.dark), 0.6))
         a, i = age(self.stirs)
         if a < 0.6:
             stir = (*mid, (1.0 if i % 2 == 0 else -1.0) * 26.0 * (1.0 - a / 0.6), 0.42)
@@ -173,21 +189,22 @@ class InkLayer:
         jets = self._jets(t)
         drops, stir = self._drums(t, jets)
         self.sys.step(jets, drops, stir, whirl=5.0 * float(np.clip(self.turbulence(t), 0.0, 3.0)), fade=self.fade)
-        pale = np.array([0.93, 0.95, 0.96])
+        pale = np.array([0.93, 0.95, 0.96]) if self.pale is None else self.pale
+        lift = 0.45 if self.pale is None else 0.45 * self.pale
         if self.harmony is not None:
             ns = self._notes(self.harmony(t))
             if ns:
-                pale = pale + (0.45 + 0.55 * self.color(ns[0]) - pale) * 0.55 * float(np.clip(self.tint(t), 0.0, 1.0))
+                pale = pale + (lift + 0.55 * self.color(ns[0]) - pale) * 0.55 * float(np.clip(self.tint(t), 0.0, 1.0))
         self.water = pale if self.water is None else self.water + (pale - self.water) * 0.08
 
     def frame_at(self, t: float) -> np.ndarray:
         from core.ink import STEP
         if self._t is None or t < self._t - 1e-6 or t - self._t > 1.0:       # a new start: the water is clean
             self.sys.clear()
-            self._t, self.water = t - self.preroll - STEP, None
+            self._t, self.water = t - self.preroll - STEP if self.since is None or self.since > t else self.since, None
             for part in self.parts:
                 part["was"] = {}
         for _ in range(int(np.floor((t - self._t) / STEP + 1e-3))):
             self._t += STEP
             self._step(self._t)
-        return self.sys.render(self.water if self.water is not None else (0.93, 0.95, 0.96))
+        return self.sys.render(self.water if self.water is not None else (0.93, 0.95, 0.96), glow=float(np.clip(self.glow(self._t), 0.0, 2.0)))

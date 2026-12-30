@@ -38,7 +38,7 @@ LAYER_SOURCES = (
     "shockwave", "slitscan", "grain", "echoes", "rgb_split", "mandelbox", "mandelbulb",
     "julia", "cubes", "chord_color", "transition", "flame_lens", "datamosh",
     "time_map", "kaleido_canon", "pixel_sort", "nebulabrot", "deep_zoom", "flythrough", "meters", "footage",
-    "blender", "glyph_ticker", "ink", "murmuration", "mud", "refracta", "jellyfish", "spinor", "group",
+    "blender", "glyph_ticker", "ink", "murmuration", "mud", "refracta", "jellyfish", "spinor", "flight", "group",
 )
 
 
@@ -997,6 +997,8 @@ class EyesLayer:
           pores: 1.0             # how deep the skin's pores and creases are (0 smooth, 1 as skin, 3 rough)
           scatter: 1.0           # how far light travels inside the skin (0 clay, 1 flesh, 3 wax)
           light: 1.0             # how lit the wall is
+          camera: {from: 60, keys: [...]}   # flies over the wall, which then has no end (core/flight.py; an eye is
+                                 # about 1 across, the wall z = 0); the eyes look at the camera
           hits:                  # gestures: saccade (gaze jumps) | dilate | blink
             - {track: snare, gesture: saccade}
             - {track: kick, gesture: dilate, envelope: 0.25}
@@ -1011,6 +1013,7 @@ class EyesLayer:
     def __init__(self, spec: dict, notes: Sequence, width: int, height: int,
                  fps: int, features_at=None, onset_loader=None, grid=None):
         from core.eyes import EyesSystem
+        from core.flight import Flight
         self.fps = fps
         self.features_at = features_at
         self.sys = EyesSystem(width, height, rows=float(spec.get("rows", 5)), seed=int(spec.get("seed", 0)),
@@ -1023,6 +1026,7 @@ class EyesLayer:
         lo, hi = spec.get("iris_hues", (0.08, 0.6))
         self._iris_hues = (float(lo), float(hi))
         self._wander = knob("wander", 0.15)
+        self._flight = Flight(spec["camera"], grid) if spec.get("camera") else None
         self._depth = knob("depth", 0.9)
         self._light = knob("light", 1.0)
         self._pores = knob("pores", 1.0)
@@ -1088,7 +1092,7 @@ class EyesLayer:
         settle = min(1.0, (t - self._saccades[n_sacc - 1]) / 0.06) if n_sacc else 1.0
         return self.sys.render(t, gaze=tuple(self._gaze), saccade=n_sacc, settle=settle,
                                pupil=min(1.0, 0.15 + 0.5 * pupil + 0.6 * dilate), blink=blink, hue=self.hue,
-                               light=float(self._light(t)))
+                               light=float(self._light(t)), view=self._flight(t) if self._flight else None)
 
 
 class MouthsLayer:
@@ -2007,7 +2011,7 @@ def _chord_part(part: str, root: int, quality: str, tones: tuple, tone: int = 0,
     return float(min(1.0, odd + 0.25 * max(0, len(tones) - 3)))
 
 
-STRUCK_PARTS = ("notes", "size", "since", "count", "level")
+STRUCK_PARTS = ("notes", "size", "since", "count", "level", "pitch", "has")
 
 
 def pack_chord(pitches) -> float:
@@ -2179,6 +2183,9 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
                                                   since  seconds since it was struck (1000: never)
                                                   count  chords struck so far
                                                   level  1 while it is held, fading over ``release``: 0.3
+                                                  pitch  its ``k``-th note (k: 0 the lowest), a MIDI pitch
+                                                  has    1 while the note ``note`` (0..11, in any octave)
+                                                         is in it, gliding there and away over ``release``
         {mouth: input/song/voice.mp3, part: open, smooth: 0.06}   the mouth that sings a vocal stem
                                                   (``core/voice``): open 0..1 how far the jaw drops ("a"
                                                   wide, "i", "u" little), wide -1..1 lips round ("u",
@@ -2188,6 +2195,12 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
                                                   with one voice in it (``core/pitch``): note  the MIDI
                                                   pitch, held through its rests | level  0..1 how loud;
                                                   looked for between the notes ``low`` and ``high``
+        {lead: input/song/solo.wav, part: wah, smooth: 0}   a solo's own track, read as one line that is played
+                                                  (``core/lead``): note (a MIDI pitch, bends and vibrato in it) | level |
+                                                  pick 1 -> 0 at each note | bend (semitones) | shake (vibrato) |
+                                                  wah 0 closed .. 1 open | quack (it opening) | hold (a held note) |
+                                                  swell (the phrase) | flow (a place that moves as much as is played) |
+                                                  has: 1 while it is on the pitch class ``note`` (0..11)
         {shot: {every: 2, list: [...]}, part: x}  the camera of a Blender layer's shots: block
                                                   (core/blender/camera.py), for a 3D shader to film from
                                                   the same place: x, y, z where it stands, to_x, to_y,
@@ -2553,6 +2566,13 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
                 return packed[i]
             if part == "size":
                 return sizes[i]
+            if part == "pitch":
+                own = sorted(set(chords[i][2]))
+                return float(own[int(how.get("k", 0)) % len(own)]) if own else 0.0
+            if part == "has":
+                holds = [float(int(how.get("note", 0)) % 12 in {int(p) % 12 for p in chords[j][2]}) if j >= 0 else 0.0 for j in (i - 1, i)]
+                x = min(1.0, (t - starts[i]) / release)
+                return holds[0] + (holds[1] - holds[0]) * x * x * (3.0 - 2.0 * x)
             if part == "since":
                 return float(t - starts[i])
             if t < starts[i]:                          # not struck yet
@@ -2591,6 +2611,18 @@ def _knob(name: str, how, notes: Sequence, features_at=None, onset_loader=None, 
             ends = {} if part == "note" else {"left": 0.0, "right": 0.0}
             return float(np.interp(around, tune.times, heard, **ends).mean())
         return tuned
+    if isinstance(how, dict) and "lead" in how:
+        from core.lead import PARTS, read_lead
+        part = how.get("part", "level")
+        if part != "has" and part not in PARTS:
+            raise ValueError(f"uniform {name!r}: lead part {part!r} (use {', '.join(PARTS)}, has)")
+        line, half_ = read_lead(how["lead"], float(how.get("low", 46)), float(how.get("high", 88))), max(0.0, float(how.get("smooth", 0.0))) / 2
+        if part == "has":                               # is it on this note (0..11, any octave) now?
+            on = np.where(np.mod(np.round(line.note), 12) == int(how.get("note", 0)) % 12, line.level, 0.0)
+            heard = np.convolve(on, np.ones(9) / 9, "same")
+        else:
+            heard = getattr(line, part)
+        return lambda t: float(np.interp(np.linspace(t - half_, t + half_, 7) if half_ > 0 else t, line.times, heard).mean())
     if isinstance(how, dict) and "figure" in how:
         if track is None:
             raise ValueError(f"uniform {name!r}: figure needs a mask track (track: <folder>) or the render's --masks")
@@ -2648,6 +2680,7 @@ class ShadertoyLayer:
             u_third: {chord: {score: input/song/sheetsage}, part: tone, tone: 1, glide: 0.5}
                                     # the chord's third, 0..11 (also root, size, mode, tension)
             u_cut: {cut: until}     # seconds to the next clip cut (also count, since, phase)
+          camera: {from: 58, keys: [...]}   # flies it along a path (core/flight.py), if the shader has u_flown
 
     When any pass reads ``frame`` it is a post-op (the picture under it goes in);
     otherwise a source, blended like any other.
@@ -2693,6 +2726,11 @@ class ShadertoyLayer:
         self._knobs = {name: _music_knob(name, how, notes, features_at, onset_loader, grid, cuts,
                                          track if folder else None)
                        for name, how in (spec.get("uniforms") or {}).items()}
+        if spec.get("camera"):
+            from core.flight import Flight
+            if not any("u_flown" in str(shader.get(p) or "") for p in ("image", "common", *BUFFERS)):
+                raise ValueError(f"shadertoy: {spec['file']} has no camera to move (no u_flown in it)")
+            self._knobs.update(Flight(spec["camera"], grid).knobs())
         self.toy = Shadertoy(shader["image"], width, height, supersample=int(spec.get("supersample", 1)),
                              extra=tuple(self._knobs), buffers={b: shader.get(b) for b in BUFFERS},
                              common=shader.get("common", ""), channels=channels)
@@ -3281,6 +3319,11 @@ def build_compositor(base, video_cfg: dict, notes: Sequence,
             comp.add(BlenderLayer(spec, notes, width, height, fps, features_at=features_at,
                                   onset_loader=onset_loader, grid=grid, span=span),
                      blend if len(comp) else "normal", op_fn)
+            continue
+        if src_name == "flight":                      # a flat picture, flown over (core/video/flight.py)
+            from core.video.flight import FlightLayer
+            comp.add(FlightLayer(spec, notes, width, height, fps, features_at=features_at, onset_loader=onset_loader,
+                                 grid=grid), blend if len(comp) else "normal", op_fn)
             continue
         if src_name == "ink":                         # ink in water, a simulated fluid (core/video/ink.py)
             from core.video.ink import InkLayer

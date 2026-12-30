@@ -16,6 +16,7 @@
 //                   o Julia é caótico perto da borda, um passo pequeno de c já muda tudo
 //        Fora da faixa, u_mode fica em 0..1 e u_slice em -0.6..0.6 (além disso a forma some).
 
+#include "fly.glsl"
 uniform float u_root = 4.0;
 uniform float u_mode = 0.0;
 uniform float u_slice = 0.0;
@@ -61,7 +62,10 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float ca = 6.2831853 * u_orbit + 0.05 * iTime;
     vec3 ro = vec3(u_dist * sin(ca), 0.9 * u_dist / 4.2, u_dist * cos(ca));
     vec3 fw = normalize(-ro), rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw)), up = cross(fw, rt);
+    if (flying()) { ro = flyEye(); fw = normalize(flyTo() - ro); rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw)); up = cross(fw, rt); }
+    if (flying()) uv = flyUv((fragCoord - 0.5 * iResolution.xy) / (0.5 * min(iResolution.x, iResolution.y)), 1.9);
     vec3 rd = normalize(fw * 1.9 + uv.x * rt + uv.y * up);
+    if (flying()) uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;          // the backdrop stays with the picture
     float t = 0.0;
     int steps = 0;
     bool hit = false;

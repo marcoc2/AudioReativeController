@@ -47,13 +47,20 @@ vec3 wall(vec2 p, float w) {
     return col + b * 0.85 * exp(-u_kick_t * 5.0) * step(0.0, front - 5.2);
 }
 
+mat3 cam_;
+vec3 seenBy(vec4 view, vec3 v) { return flying() ? cam_ * v : turned(view, v); }
+
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
-    float side = min(iResolution.x, iResolution.y), px = 2.0 * HALF / side;                       // a pixel, at the word
+    float side = min(iResolution.x, iResolution.y), px = 2.0 * (flying() ? FAR / u_focal : HALF) / side;                       // a pixel, at the word
     float yaw = 0.46 * sin(TAU * u_bar / 4.0 + 0.6), pitch = -0.16 + 0.10 * sin(TAU * u_bar / 8.0);
     vec4 view = both(turn(vec3(0.0, 1.0, 0.0), yaw), turn(vec3(1.0, 0.0, 0.0), pitch));
     vec3 ro = turned(view, vec3(0.0, 0.0, FAR));
-    vec2 mid = 0.5 * iResolution.xy + vec2(0.0, 0.5 * u_high * side);
-    vec3 rc = normalize(turned(view, vec3((fragCoord - mid) * px, -FAR)));
+    vec2 mid = 0.5 * iResolution.xy + vec2(0.0, 0.5 * (flying() ? 0.0 : u_high) * side);
+    if (flying()) {
+        ro = flyEye(); vec3 f = normalize(flyTo() - ro), r = normalize(cross(f, vec3(0.0, 1.0, 0.0))), u = cross(r, f);
+        cam_ = mat3(cos(u_roll) * r - sin(u_roll) * u, sin(u_roll) * r + cos(u_roll) * u, -f);
+    }
+    vec3 rc = normalize(seenBy(view, vec3((fragCoord - mid) * px, -FAR)));
     // the cubes this pixel may see, nearest first is not needed: the samples sort it out
     int kept[KEPT], n = 0;
     float shade = 0.0;
@@ -67,7 +74,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     for (int s = 0; s < 4; s++) {
         vec2 off = (vec2(s & 1, s >> 1) - 0.5) * 0.5;
         off = vec2(off.x - off.y * 0.5, off.y + off.x * 0.5);
-        vec3 rd = normalize(turned(view, vec3((fragCoord + off - mid) * px, -FAR)));
+        vec3 rd = normalize(seenBy(view, vec3((fragCoord + off - mid) * px, -FAR)));
         float best = 1e9; int hit = -1; vec3 at = vec3(0.0), nrm = vec3(0.0), ln = vec3(0.0);
         for (int j = 0; j < n; j++) {
             vec4 c = texelFetch(iChannel0, cell(kept[j], 0), 0), q = texelFetch(iChannel0, cell(kept[j], 1), 0), back = vec4(-q.xyz, q.w);
@@ -83,6 +90,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         }
         if (hit < 0) {
             float t = (WALL - ro.z) / rd.z;
+            if (t < 0.0) continue;                                                              // over the wall's top
             vec3 p = ro + rd * t;
             sum += wall(p.xy, px * t / FAR);
             continue;

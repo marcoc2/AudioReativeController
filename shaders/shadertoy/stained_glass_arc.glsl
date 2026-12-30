@@ -45,6 +45,7 @@ uniform float u_voice = 0.5;
 uniform float u_bar = 1.5;
 uniform float u_video = 0.0;
 uniform float u_high = 0.0;
+#include "fly.glsl"
 
 const float TAU = 6.2831853;
 const int AA = 2;             // samples a pixel, each way
@@ -242,11 +243,11 @@ vec3 floor_(vec3 p, vec3 rd, float w) {
 }
 
 vec3 look(vec3 ro, vec3 rd, float px, float jitter) {
-    float tw = -ro.z / rd.z, tf = rd.y < 0.0 ? (FLOOR - ro.y) / rd.y : 1e3, t = min(tw, tf);
+    float tw = rd.z > 1e-4 ? -ro.z / rd.z : 1e3, tf = rd.y < 0.0 ? (FLOOR - ro.y) / rd.y : 1e3, t = min(tw, tf);
     vec3 p = ro + rd * t, col = tw < tf ? window(p.xy, rd.xy / rd.z, t * px) : floor_(p, rd, t * px);
     // the air: dust, seen where the light goes through it
     vec3 air = vec3(0.0);
-    float step_ = t / float(SHAFT);
+    float step_ = min(t, 9.0) / float(SHAFT);                              // further off, along the wall, it is lost in the dark
     for (int i = 0; i < SHAFT; i++) {
         vec3 s = ro + rd * step_ * (float(i) + jitter);
         vec3 b = beam(source(s), 0.03 + 0.03 * abs(s.z));
@@ -255,7 +256,7 @@ vec3 look(vec3 ro, vec3 rd, float px, float jitter) {
         air += b * (0.35 + 1.3 * dust) * step_;
     }
     float thick = (0.13 + 0.42 * u_voice) * (1.0 + 1.3 * u_kick * u_kick);
-    return col * exp(-0.05 * t) + air * thick;
+    return col * exp(-0.05 * t - 0.25 * max(t - 9.0, 0.0)) + air * thick;
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -263,13 +264,18 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float drift = u_bar * TAU / 16.0;
     vec3 ro = vec3(0.42 * sin(drift * 0.5 + 0.4), -0.20 + 0.10 * sin(drift), -STAND + 0.28 * sin(drift * 0.5));
     vec3 f = normalize(vec3(0.0) - ro), r = normalize(cross(vec3(0.0, 1.0, 0.0), f)), up = cross(f, r);
-    float half_ = 0.5 * min(iResolution.x, iResolution.y), px = 1.0 / (half_ * LENS * float(AA));
+    float lens = LENS, high = u_high;
+    if (flying()) {
+        ro = vec3(u_eye_x, u_eye_y, u_eye_z); f = normalize(vec3(u_to_x, u_to_y, u_to_z) - ro); lens = u_focal; high = 0.0;
+        r = normalize(cross(vec3(0.0, 1.0, 0.0), f)); up = cross(f, r); vec3 r_ = r; r = cos(u_roll) * r - sin(u_roll) * up; up = sin(u_roll) * r_ + cos(u_roll) * up;
+    }
+    float half_ = 0.5 * min(iResolution.x, iResolution.y), px = 1.0 / (half_ * lens * float(AA));
     float grain = fract(52.9829189 * fract(dot(fragCoord, vec2(0.06711056, 0.00583715))));
     vec3 col = vec3(0.0);
     for (int i = 0; i < AA * AA; i++) {
         vec2 o = (vec2(float(i % AA), float(i / AA)) + 0.5) / float(AA) - 0.5;
-        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, u_high);
-        col += look(ro, normalize(f * LENS + r * uv.x + up * uv.y), px, fract(grain + 0.25 * float(i)));
+        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, high);
+        col += look(ro, normalize(f * lens + r * uv.x + up * uv.y), px, fract(grain + 0.25 * float(i)));
     }
     col = 1.0 - exp(-1.55 * col / float(AA * AA));                       // bright glass keeps its colour, and never clips
     fragColor = vec4(pow(col, vec3(0.80)) + (grain - 0.5) / 255.0, 1.0);

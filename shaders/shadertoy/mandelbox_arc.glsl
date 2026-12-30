@@ -21,6 +21,7 @@
 //                   5 the whole box; below 1.2 among its halls)
 //          u_steps  quality, 0.25..3: 1 normal, 0.5 fast (the Live preview), 2 fine
 
+#include "fly.glsl"
 uniform float u_scale = 2.5;
 uniform float u_fold = 1.0;
 uniform float u_minr = 0.5;
@@ -73,8 +74,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float ca = 6.2831853 * u_orbit + 0.03 * iTime + 0.785;   // from a corner, not facing a wall
     vec3 ro = u_dist * size * vec3(0.8 * sin(ca), 0.6, 0.8 * cos(ca));
     vec3 fw = normalize(-ro), rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw)), up = cross(fw, rt);
+    if (flying()) { ro = flyEye() * size; fw = normalize(flyTo() * size - ro); rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw)); up = cross(fw, rt); }
     const float focal = 1.6;
+    if (flying()) uv = flyUv((fragCoord - 0.5 * iResolution.xy) / (0.5 * min(iResolution.x, iResolution.y)), focal);
     vec3 rd = normalize(fw * focal + uv.x * rt + uv.y * up);
+    if (flying()) uv = (fragCoord - 0.5 * iResolution.xy) / min(iResolution.x, iResolution.y);          // the backdrop stays with the picture
     float quality = clamp(u_steps, 0.25, 3.0);
     float pixel = 1.0 / (focal * min(iResolution.x, iResolution.y));   // the angle one pixel spans
     int maxSteps = int(220.0 * quality);

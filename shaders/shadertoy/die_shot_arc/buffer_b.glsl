@@ -185,7 +185,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float roll = 0.10 * sin(a * 0.5 + 1.0);
     for (int i = 0; i < AA * AA; i++) {
         vec2 o = (vec2(float(i % AA), float(i / AA)) + 0.5) / float(AA) - 0.5;
-        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, u_high);
+        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, flying() ? 0.0 : u_high);
+        if (flying()) {                                 // across the tunnel (its half width is 1), and where it looks down it
+            vec3 f = normalize(flyTo() - flyEye()), r = normalize(cross(vec3(0.0, 1.0, 0.0), f)); uv = flyUv(uv, LENS);
+            col += min(look(flyEye(), normalize(f * LENS + r * uv.x + cross(f, r) * uv.y)), 3.0); continue;
+        }
         uv = mat2(cos(roll), sin(roll), -sin(roll), cos(roll)) * uv;
         col += min(look(ro, normalize(vec3(uv + bend * LENS * 3.0, LENS))), 3.0);
     }

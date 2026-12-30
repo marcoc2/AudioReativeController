@@ -2,6 +2,7 @@
 // the word (0..1), which note of the chord it wears, its flash, how far across the word it is, 3 its jump.
 // Buffer B is the picture in linear light; the image pass adds the glow.
 
+#include "fly.glsl"
 uniform float u_chord = 12721.0;
 uniform float u_since = 0.6;
 uniform float u_next = 0.0;

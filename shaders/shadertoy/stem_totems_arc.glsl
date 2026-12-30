@@ -35,6 +35,7 @@
 //          u_high       how far up the frame the room sits, in half its short side
 
 #include "opart.glsl"
+#include "fly.glsl"
 
 uniform float u_bar = 0.2;
 uniform float u_count = 6.0;
@@ -341,6 +342,7 @@ void camera(out vec3 ro, out vec3 to, out float lens) {
     if (k >= n && u_tour > 0.5) stand(0.0, at, face, right);             // on the way back it goes to the first one
     if (k >= n && u_tour > 0.5) { ro = at + face * 2.05 + right * 0.30; ro.y = 1.00; to = vec3(at.x, 1.08, at.z) + face * 0.10; }
     ro = mix(ro, r2, all); to = mix(to, t2, all); lens = mix(lens, 1.20, all);
+    if (flying()) { ro = flyEye(); to = flyTo(); lens = u_focal; }
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -353,7 +355,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 col = vec3(0.0);
     for (int i = 0; i < AA * AA; i++) {
         vec2 o = (vec2(float(i % AA), float(i / AA)) + 0.5) / float(AA) - 0.5;
-        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, u_high);
+        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, flying() ? 0.0 : u_high);
+        uv = flyUv(uv, lens);
         vec3 c = look(ro, normalize(f * lens + r * uv.x + up * uv.y), px);
         col += c / (1.0 + 0.25 * max(c.r, max(c.g, c.b)));
     }

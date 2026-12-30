@@ -156,10 +156,12 @@ def uniforms_of(path) -> list:
     """The knobs a shader offers a scene: one ``{name, default, about}`` per ``uniform float u_*``
     (the image pass, its common code and buffers), in the order declared. ``about`` comes from the
     header's notes: an indented ``u_x   what it does`` line (and the lines under it indented
-    deeper), else the notes sentence that names it."""
+    deeper), else the notes sentence that names it. A camera's own (a shader with ``u_flown``) are left out, unless the
+    header tells what they do: the layer's ``camera:`` block sets them."""
+    from core.flight import UNIFORMS
     src = load(path)
     code = "\n".join(src[k] for k in ("common", "image", *BUFFERS) if k in src)
-    out, seen = [], set()
+    out, seen, camera = [], set(), {"u_flown", *UNIFORMS} if "u_flown" in code else set()
     for m in _UNIFORM.finditer(code):
         for part in m.group(1).split(","):
             name, _, default = part.partition("=")
@@ -202,7 +204,7 @@ def uniforms_of(path) -> list:
         else:
             hit = re.search(rf"[^.;·]*\b{re.escape(u['name'])}\b[^.;·]*", notes)
             u["about"] = hit.group(0).strip() if hit else ""
-    return out
+    return [u for u in out if u["name"] not in camera or u["about"]]
 
 
 def wrap(code: str, extra=(), common: str = "", buffer: bool = False) -> str:

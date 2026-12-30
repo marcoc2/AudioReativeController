@@ -38,6 +38,8 @@ from typing import Sequence
 
 import numpy as np
 
+from core.flight import Flight
+
 from core.video.refracta import RefractaLayer
 
 RUN = 0.60                              # seconds a kick's swelling takes to where the cables are still
@@ -80,6 +82,7 @@ class SpinorLayer(RefractaLayer):
         self.key, self.hue = float(spec.get("key", 0)), float(spec.get("hue", 0.95))
         self.reach, self.edge = float(spec.get("reach", 1.65)), float(spec.get("edge", 1.0))
         self.place, self.floor = float(spec.get("place", 0.5)), float(spec.get("floor", 0.0))
+        self.flight = Flight(spec["camera"], grid) if spec.get("camera") else None      # flies round it (core/flight.py); place: then has no say
         self._kept: dict = {}
         self._edges: dict = {}                                              # a hat's time -> the point of glass it lights
 
@@ -129,19 +132,24 @@ class SpinorLayer(RefractaLayer):
         """The hats' sparks: each on the edge of a ring, and it goes with that ring."""
         return [(points[self._edge(when)], hard * math.exp(-age / 0.09)) for age, hard, when in self._since(self.glint, t, 0.5)[-6:]]
 
+    def _camera(self, t: float) -> dict:
+        return dict(self.flight(t)._asdict(), place=0.5) if self.flight else dict(place=self.place)
+
     def _edge(self, when: float) -> tuple:
         """The point of the mesh a hat lights: on a ring's rounded end, in sight, across the picture where the bar is."""
         if when not in self._edges:
             from core.spinor import CABLES, ROUND, cables
             points, normals = (a[:, :CABLES * ROUND] for a in cables(self.turned(when), self.reach))
-            x, y = self.sys.project(points)
-            deep = np.linalg.norm(points - np.array([0.0, 3.2, 5.7]), axis=-1)
-            tall = 0.5 + 0.5 * y / self.aspect + (self.place - 0.5)         # how high in the picture
+            seen = {k: v for k, v in self._camera(when).items() if k != "place"}
+            eye = np.asarray(seen.get("eye", (0.0, 3.2, 5.7)))
+            x, y = self.sys.project(points, **seen)
+            deep = np.linalg.norm(points - eye, axis=-1)
+            tall = 0.5 + 0.5 * y / self.aspect + (self._camera(when)["place"] - 0.5)         # how high in the picture
             cell = lambda q: np.clip(((q + 1.2) / 0.04).astype(int), 0, 199)                                    # noqa: E731
             i, j = cell(x), cell(y * 0.5)
             front = np.full((200, 200), 1e9)
             np.minimum.at(front, (i.ravel(), j.ravel()), deep.ravel())
-            to_eye = (np.array([0.0, 3.2, 5.7]) - points) / deep[..., None]
+            to_eye = (eye - points) / deep[..., None]
             row = np.arange(len(points))[:, None] % 16
             ok = np.isin(row, (6, 7, 12, 13)) & (deep < front[i, j] + 0.10) & ((normals * to_eye).sum(-1) > 0.35)
             ok &= (np.abs(x) < 0.95) & (tall > self.floor + 0.02) & (tall < 0.93) & (np.hypot(x, y) > 0.38)      # not lost in the core's own light
@@ -161,7 +169,7 @@ class SpinorLayer(RefractaLayer):
         points = cables(turn, self.reach, waves=waves)[0] if self._since(self.glint, t, 0.5) else None
         bright = 1.0 + 1.6 * burst
         return self.sys.render(
-            turn=turn, reach=self.reach, place=self.place, edge=self.edge, waves=waves, play=self.play(t),
+            turn=turn, reach=self.reach, **self._camera(t), edge=self.edge, waves=waves, play=self.play(t),
             glints=self.glints(t, points) if points is not None else (),
             core=4.0 + 4.0 * sung + 24.0 * flash, core_size=0.92 + 0.12 * sung + 0.26 * flash, fill=burst, bloom=0.06 + 0.06 * flash,
             film=float(np.clip(self.film(t), 0.0, 1.5)), film_thickness=self.nm(t) + c["nm"],

@@ -47,6 +47,7 @@ from core.skin import SkinWall
 _FORM = """
 uniform float u_saccade, u_settle, u_pupil, u_blink, u_hue, u_depth;
 uniform vec2 u_gaze;
+uniform float u_unit;                 // a cell in the gaze's units
 
 const float R = 0.92;                     // the eyeball's radius, in halves of the eye's width
 const float LIMB = 0.480;                 // the iris' angular radius on the ball
@@ -239,7 +240,7 @@ void main(){
     float tk = u_time * 1.7 + E.id * 20.0;
     vec2 jump = mix(rnd2(ivec2(int(floor(tk)), int(E.id * 9999.0))), rnd2(ivec2(int(floor(tk)) + 1, int(E.id * 9999.0))), smoothstep(0.94, 1.0, fract(tk)));
     dev += (jump - 0.5) * 0.045;
-    vec3 g = normalize(vec3((u_gaze + dev - best * 2.0 / u_rows) * 0.7, u_depth));
+    vec3 g = normalize(vec3((u_gaze + dev - best * u_unit) * 0.7, u_depth));
     vec2 turn = g.xy / vec2(0.54, 0.36); float far = length(turn);
     g.xy *= far > 0.0 ? tanh(far) / far : 1.0; g.z = sqrt(max(0.0, 1.0 - dot(g.xy, g.xy)));
     g.xy = rot * g.xy; g.x *= ns;
@@ -380,9 +381,14 @@ class EyesSystem:
         self._wall = SkinWall(_FORM, width, height, rows=rows, seed=seed, supersample=supersample)
 
     def render(self, time: float, gaze=(0.0, 0.0), saccade: int = 0, pupil: float = 0.3,
-               blink: float = 0.0, hue: float = 0.55, light: float = 1.0, settle: float = 1.0) -> np.ndarray:
+               blink: float = 0.0, hue: float = 0.55, light: float = 1.0, settle: float = 1.0, view=None) -> np.ndarray:
         """One frame (uint8, H x W x 3). ``time`` drives the eyes' own blinks and tremor;
-        ``settle`` 0..1 is how far the eyes have got to where the latest saccade sends them."""
+        ``settle`` 0..1 is how far the eyes have got to where the latest saccade sends them. ``view``: a camera
+        (core/flight.py) that flies over the wall, its units the eyes' (one is about 1 across); without it the wall fills the picture."""
+        if view is not None:                   # they look at the camera, and a snare throws the gaze off it
+            unit = 2.0 / self._wall.rows
+            gaze = (view.eye[0] * unit + 0.35 * gaze[0], view.eye[1] * unit + 0.35 * gaze[1])
+        self._wall.view = view
         return self._wall.draw(
             u_light=float(light), u_time=float(time), u_gaze=(float(gaze[0]), float(gaze[1])), u_depth=self.depth,
             u_saccade=float(int(saccade)), u_settle=float(np.clip(settle, 0.0, 1.0)), u_pupil=float(np.clip(pupil, 0.0, 1.0)),

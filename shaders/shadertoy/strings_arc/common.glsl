@@ -3,6 +3,7 @@
 // Row 4: the drums heard in each step of the bar (1 kick, 2 snare, 4 hat) and in which bar.
 // Buffer B is the picture in linear light; the image pass adds the glow.
 
+#include "fly.glsl"
 uniform float u_note1 = 57.0;
 uniform float u_level1 = 0.7;
 uniform float u_note2 = 37.0;

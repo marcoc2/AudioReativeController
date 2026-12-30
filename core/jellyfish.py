@@ -127,6 +127,8 @@ out vec4 o_colour;
 uniform sampler2D u_boxes, u_points, u_normals, u_film;
 uniform vec2 u_size;
 uniform mat3 u_turn;                    // world = u_turn * animal * u_scale
+uniform float u_roll;
+uniform vec2 u_pan;
 uniform vec3 u_eye, u_to, u_at, u_neon_a, u_neon_b, u_lamp_a, u_lamp_b, u_band_colour;
 uniform float u_lens, u_film_on, u_film_nm, u_film_vary, u_film_flow, u_dark, u_neon, u_flash, u_sweep, u_lines, u_time,
               u_slats, u_fill, u_ripple, u_climb, u_heart, u_rays, u_scale;
@@ -310,13 +312,14 @@ vec3 glass(vec3 ro, vec3 rd, Hit h) {
 // ---------------------------------------------------------------- the picture
 
 float shafts(vec2 uv) {                                                    // sunlight from above, in rays
+    uv += vec2(0.12, 0.10) * u_pan;
     vec2 p = uv - vec2(-0.35, 0.5 * u_size.y / (0.5 * u_size.x) + 1.1);
     float a = atan(p.x, -p.y), n = (0.35 + noise(vec2(a * 6.0 + 0.10 * u_time, 3.0))) * noise(vec2(a * 15.0 - 0.14 * u_time, 9.0)) * 0.8;
     return n * exp(-0.62 * length(p)) * smoothstep(1.4, 0.2, abs(a));
 }
 
 vec3 snow(vec2 uv, float cells, float size, float pace, float seed) {      // what drifts in the water falls as we climb
-    vec2 p = uv * cells + vec2(0.25 * sin(0.3 * u_time + seed), u_climb * pace * cells);
+    vec2 p = (uv + u_pan * min(1.6, 9.0 / cells)) * cells + vec2(0.25 * sin(0.3 * u_time + seed), u_climb * pace * cells);
     vec2 i = floor(p);
     vec2 r = vec2(hash(i + seed), hash(i * 1.7 + seed + 4.1)), d = (fract(p) - 0.2 - 0.6 * r) * vec2(1.0, 0.55);   // drawn out as it goes by
     float on = step(0.72, hash(i + seed + 8.8)), a = exp(-dot(d, d) / (size * size * (0.12 + 1.1 * r.x * r.x)));
@@ -326,7 +329,8 @@ vec3 snow(vec2 uv, float cells, float size, float pace, float seed) {      // wh
 
 void main() {
     vec2 uv = (gl_FragCoord.xy - 0.5 * u_size) / (0.5 * u_size.x);
-    vec3 f = normalize(u_to - u_eye), r = normalize(cross(f, vec3(0, 1, 0))), u = cross(r, f);
+    vec3 f = normalize(u_to - u_eye), r = normalize(cross(f, vec3(0, 1, 0))), u = cross(r, f), r0 = r;
+    r = cos(u_roll) * r0 - sin(u_roll) * u; u = sin(u_roll) * r0 + cos(u_roll) * u;
     vec3 rd = normalize(f * u_lens + r * uv.x + u * uv.y);
     vec3 po = (u_eye - u_at) * u_turn / u_scale, pd = rd * u_turn, col = vec3(0.0);
     float left = 1.0;
@@ -362,7 +366,7 @@ class Jellyfish(Traced):
                film_bands=1.0, film_flow=0.0, dispersion=1.0, dark=5.0, neon=1.0, lines=1.0, slats=0.6, flash=0.0, sweep=0.5,
                fill=0.0, ripple=0.0, heart=0.3, rays=1.0, runs=(), band=(1.5, 0.0, 0.2), band_colour=(1.0, 0.45, 0.8), glints=(),
                neon_a=(0.10, 0.95, 1.0), neon_b=(0.65, 0.25, 1.0), lamp_a=(1.0, 0.96, 0.92), lamp_b=(0.86, 0.93, 1.0),
-               time=0.0, bloom=0.30, eye=(0.0, -0.9, 7.0), place=0.62, lens=3.3) -> np.ndarray:
+               time=0.0, bloom=0.30, eye=(0.0, -0.9, 7.0), place=0.62, lens=3.3, to=None, roll=0.0) -> np.ndarray:
         """One picture. ``b`` strokes into the swim, ``force`` how deep a stroke is, ``climb`` how far the
         camera has risen (in half widths of the picture), ``turn``, ``lean`` and ``tip`` the animal's
         attitude (radians), ``place`` the bell's height in the picture. What the music does: ``runs`` (where: 0 the
@@ -376,8 +380,13 @@ class Jellyfish(Traced):
                                          else (-math.sin(a) if p == i else math.sin(a)) for q in range(3)] for p in range(3)])
         m = rot(lean, 0, 1) @ rot(tip, 1, 2) @ rot(turn, 2, 0)
         tall = self.H / self.W
-        to = (0.0, -(2.0 * place - 1.0) * tall * eye[2] / lens, 0.0)
-        values = dict(u_turn=tuple(m.T.ravel()), u_scale=size, u_eye=eye, u_to=to, u_at=(0.0, 0.20 * force * float(surge(b)), 0.0), u_lens=lens,
+        pan = (0.0, 0.0)
+        if to is None:
+            to = (0.0, -(2.0 * place - 1.0) * tall * eye[2] / lens, 0.0)
+        else:                                            # what drifts in the water goes by as the camera turns and moves
+            d = np.subtract(to, eye)
+            pan = (float(lens * math.atan2(d[0], -d[2]) + 0.25 * eye[0]), float(lens * math.atan2(d[1], math.hypot(d[0], d[2])) + 0.25 * eye[1]))
+        values = dict(u_turn=tuple(m.T.ravel()), u_scale=size, u_eye=eye, u_to=to, u_roll=roll, u_pan=pan, u_at=(0.0, 0.20 * force * float(surge(b)), 0.0), u_lens=lens,
                       u_film_on=film, u_film_nm=film_thickness, u_film_vary=110.0 * film_bands, u_film_flow=film_flow, u_dark=dark,
                       u_neon=neon, u_lines=lines, u_slats=slats, u_flash=flash, u_sweep=sweep, u_fill=fill, u_ripple=ripple, u_heart=heart,
                       u_rays=rays, u_run=runs, u_band=band, u_band_colour=tuple(band_colour), u_glint=glints, u_time=time,

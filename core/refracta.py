@@ -84,6 +84,7 @@ out vec4 o_colour;
 uniform sampler2D u_boxes, u_points, u_normals, u_film;
 uniform vec2 u_size;
 uniform mat3 u_turn;                    // the piece's own turn: world = u_turn * piece
+uniform float u_roll;
 uniform vec3 u_eye, u_to, u_neon_a, u_neon_b, u_lamp_a, u_lamp_b;
 uniform float u_lens, u_floor, u_film_on, u_film_nm, u_film_vary, u_film_flow, u_dispersion, u_dark, u_neon, u_flash,
               u_lines, u_time, u_studio, u_slats, u_fill, u_sweep, u_shiver, u_ripple;
@@ -244,7 +245,8 @@ vec3 seen(vec3 ro, vec3 rd, bool floor_) {                                 // wo
 
 void main() {
     vec2 uv = (gl_FragCoord.xy - 0.5 * u_size) / (0.5 * u_size.x);
-    vec3 f = normalize(u_to - u_eye), r = normalize(cross(f, vec3(0, 1, 0))), u = cross(r, f);
+    vec3 f = normalize(u_to - u_eye), r = normalize(cross(f, vec3(0, 1, 0))), u = cross(r, f), r0 = r;
+    r = cos(u_roll) * r0 - sin(u_roll) * u; u = sin(u_roll) * r0 + cos(u_roll) * u;
     vec3 rd = normalize(f * u_lens + r * uv.x + u * uv.y), col;
     float down = rd.y < -1e-4 ? (u_floor - u_eye.y) / rd.y : 1e8;
     vec3 fp = u_eye + rd * down;
@@ -285,7 +287,7 @@ class Refracta(Traced):
                dispersion=1.0, dark=2.0, neon=1.0, lines=1.0, slats=0.75, flash=0.0, bloom=0.22, studio=1.0, time=0.0,
                pulses=(), bead=(0.0, 0.0, 0.1), bead_colour=(1.0, 1.0, 1.0), glints=(), sweep=0.5, fill=0.0,
                shiver=0.0, ripple=0.0, neon_a=(0.22, 1.0, 0.16), neon_b=(0.16, 0.42, 1.0), lamp_a=(1.0, 0.96, 0.92), lamp_b=(0.86, 0.93, 1.0),
-               eye=(0.0, 0.15, 7.0), to=None, lens=3.3, floor=-1.85) -> np.ndarray:
+               eye=(0.0, 0.15, 7.0), to=None, lens=3.3, roll=0.0, floor=-1.85) -> np.ndarray:
         """One picture. ``turn`` the piece's turn (radians) about the upright; ``dark`` how fast the
         glass absorbs light. What the music does: ``pulses`` (where -1..1, how bright, nanometres the film
         is moved there) run along the edge, ``bead`` (where, how bright, how long) sits on it, ``glints``
@@ -297,7 +299,7 @@ class Refracta(Traced):
         w, ior = spectrum(dispersion)
         c, s, k, h = math.cos(turn), math.sin(turn), math.cos(tilt), math.sin(tilt)
         m = np.array([[1, 0, 0], [0, k, -h], [0, h, k]]) @ np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
-        values = dict(u_turn=tuple(m.T.ravel()), u_eye=eye, u_to=to,
+        values = dict(u_turn=tuple(m.T.ravel()), u_eye=eye, u_to=to, u_roll=roll,
                       u_lens=lens, u_floor=floor, u_film_on=film, u_film_nm=film_thickness, u_film_vary=110.0 * film_bands,
                       u_film_flow=film_flow, u_dispersion=dispersion, u_dark=dark, u_neon=neon, u_flash=flash, u_lines=lines,
                       u_time=time, u_studio=studio, u_pulse=pulses, u_glint=glints, u_bead=(*bead, 0.0), u_bead_colour=tuple(bead_colour),

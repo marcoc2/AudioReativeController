@@ -28,6 +28,7 @@
 //          u_high       how far up the frame the sphere sits, in half its short side
 
 #include "opart.glsl"
+#include "fly.glsl"
 
 uniform float u_video = 0.0;
 uniform float u_bar = 0.3;
@@ -366,6 +367,7 @@ void camera(out vec3 ro, out vec3 to, out float lens) {
     else if (shot == 2) { a = mix(-0.30, -0.06, f); far = mix(3.6, 3.2, f); high = 0.13; to = vec3(0.0, 0.70, 0.0); lens = 2.55; }                  // near, from below
     else { a = mix(0.12, -0.42, f); far = mix(5.6, 7.6, f); high = mix(0.6, 1.6, f); to = vec3(0.0, mix(0.70, 0.85, f), 0.0); lens = 3.2; }         // going away
     ro = vec3(far * sin(a), high, -far * cos(a));
+    if (flying()) { ro = flyEye(); to = flyTo(); lens = u_focal; }
 }
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
@@ -386,7 +388,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 col = vec3(0.0);
     for (int i = 0; i < AA * AA; i++) {
         vec2 o = (vec2(float(i % AA), float(i / AA)) + 0.5) / float(AA) - 0.5;
-        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, u_high);
+        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, flying() ? 0.0 : u_high);
+        uv = flyUv(uv, lens);
         vec3 c = look(ro, normalize(f * lens + r * uv.x + up * uv.y), px);
         col += c / (1.0 + 0.25 * max(c.r, max(c.g, c.b)));
     }

@@ -28,6 +28,7 @@
     place: 0.62         # the bell's height in the picture, from the bottom
     size: 1.25
     samples: 2          # a pixel's rays, across and down
+    camera: {from: 58, keys: [...]}      # flies round it (core/flight.py); place: then has no say
 """
 from __future__ import annotations
 
@@ -35,6 +36,8 @@ import math
 from typing import Sequence
 
 import numpy as np
+
+from core.flight import Flight
 
 from core.video.refracta import RefractaLayer
 
@@ -71,6 +74,7 @@ class JellyfishLayer(RefractaLayer):
         self.key, self.hue = float(spec.get("key", 0)), float(spec.get("hue", 0.95))
         self.turn, self.climb = float(spec.get("turn", 16)), float(spec.get("climb", 1.1))
         self.length, self.place, self.size = float(spec.get("length", 2.7)), float(spec.get("place", 0.62)), float(spec.get("size", 1.25))
+        self.flight = Flight(spec["camera"], grid) if spec.get("camera") else None
 
     # ------------------------------------------------------------------ the song in the water
 
@@ -127,4 +131,5 @@ class JellyfishLayer(RefractaLayer):
             dispersion=max(0.0, self.dispersion(t)), dark=max(0.0, self.dark(t)), rays=max(0.0, self.rays(t)),
             neon=0.65 + 0.35 * band[1], heart=0.15 + 0.85 * band[1], runs=self.runs(t), band=band, band_colour=tuple(self.color(self.note(t))),
             glints=self.glints(t), flash=flash[0], sweep=flash[1], fill=0.50 * burst, ripple=float(np.clip(self.tremor(t), 0.0, 1.2)),
-            neon_a=neon(c["root"]), neon_b=neon(c["fifth"]), lamp_a=lamp(c["root"]), lamp_b=lamp(c["third"]))
+            neon_a=neon(c["root"]), neon_b=neon(c["fifth"]), lamp_a=lamp(c["root"]), lamp_b=lamp(c["third"]),
+            **(self.flight(t)._asdict() if self.flight else {}))

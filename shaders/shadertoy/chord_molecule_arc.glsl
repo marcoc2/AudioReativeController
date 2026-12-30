@@ -40,6 +40,7 @@
 //          u_back       0..1: how bright the op-art all round is (some panels in the colour of u_hue)
 
 #include "opart.glsl"
+#include "fly.glsl"
 
 uniform float u_now = 410036.0;
 uniform float u_was1 = 12855.0;
@@ -159,6 +160,7 @@ void camera() {
     vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), eyeF)), up = cross(eyeF, r);
     eyeR = r * cos(roll) + up * sin(roll);
     eyeU = up * cos(roll) - r * sin(roll);
+    if (flying()) { ro = flyEye(); eyeF = normalize(flyTo() - ro); eyeR = normalize(cross(vec3(0.0, 1.0, 0.0), eyeF)); eyeU = cross(eyeF, eyeR); }
 }
 
 void build() {
@@ -310,7 +312,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 col = vec3(0.0);
     for (int i = 0; i < AA * AA; i++) {
         vec2 o = (vec2(float(i % AA), float(i / AA)) + 0.5) / float(AA) - 0.5;
-        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, u_high);
+        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, flying() ? 0.0 : u_high);
+        uv = flyUv(uv, LENS);
         col += clamp(look(normalize(eyeF * LENS + eyeR * uv.x + eyeU * uv.y), px), 0.0, 1.0);
     }
     fragColor = vec4(col / float(AA * AA), 1.0);

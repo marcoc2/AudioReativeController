@@ -31,6 +31,7 @@
 //          u_bar        the song's place in bars ({bar: {steady: true}}): turns the figure and the camera
 //          u_high       how far up the frame the figure hangs, in half its short side
 
+#include "fly.glsl"
 uniform float u_chord = 12848.0;
 uniform float u_chord_was = 0.0;
 uniform float u_chord_t = 9.0;
@@ -100,7 +101,8 @@ void build() {
     flash = exp(-7.0 * max(u_hat_t, 0.0));
     float a = 0.66 + 0.24 * sin(u_bar * TAU / 16.0), e = 0.40 + 0.09 * sin(u_bar * TAU / 12.0 + 1.0);
     eye = 5.3 * vec3(sin(a) * cos(e), sin(e), -cos(a) * cos(e));
-    az = normalize(-eye);
+    if (flying()) eye = flyEye();
+    az = normalize((flying() ? flyTo() : vec3(0.0)) - eye);
     ax = normalize(cross(vec3(0.0, 1.0, 0.0), az));
     ay = cross(az, ax);
 }
@@ -134,7 +136,8 @@ vec2 flat_(vec3 p, int side) { return side == 0 ? p.xy : side == 1 ? p.xz : p.zy
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     build();
     float half_ = 0.5 * min(iResolution.x, iResolution.y), px = 1.0 / half_;
-    vec2 uv = (fragCoord - 0.5 * iResolution.xy) * px - vec2(0.0, u_high);
+    vec2 uv = (fragCoord - 0.5 * iResolution.xy) * px - vec2(0.0, flying() ? 0.0 : u_high);
+    uv = flyUv(uv, LENS);
     // the wall behind this pixel
     vec3 rd = normalize(az * LENS + ax * uv.x + ay * uv.y);
     vec3 far = vec3(rd.z > 1e-4 ? (WALL - eye.z) / rd.z : 1e3, rd.y < -1e-4 ? (-WALL - eye.y) / rd.y : 1e3, rd.x < -1e-4 ? (-WALL - eye.x) / rd.x : 1e3);

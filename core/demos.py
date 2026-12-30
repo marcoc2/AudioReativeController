@@ -78,7 +78,7 @@ BY_CATEGORY = {"Lens & distortion": "grid", "Time & trails": "figure", "Colour &
                "Matter": "clip", "Cuts": "cuts", "Figures": "figures", "Tools": "clip"}
 
 DRIVERS = {"hits", "lfo", "adsr", "chord", "harmony", "cut", "feature", "rate", "bar", "since", "count",
-           "pitch", "relative", "groove", "before", "random_on", "voice", "figure", "progress", "struck", "mouth", "tune", "shot"}
+           "pitch", "relative", "groove", "before", "random_on", "voice", "figure", "progress", "struck", "mouth", "tune", "lead", "shot"}
 FEATURE_ROOTS = {"subbands", "texture", "stems", "bands", "bass", "mid", "high", "flux", "centroid", "vocal"}
 SCORE = "input/me_diz/sheetsage"
 

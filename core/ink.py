@@ -4,7 +4,8 @@ Stable fluids: the flow (a coarse grid, float) is carried along by itself, pushe
 ink's weight and by its own small whirls (vorticity confinement), and made free of divergence with
 Jacobi steps that start from the pressure of the step before. The edges are open: what reaches them leaves.
 The ink (a fine grid, up to the frame's own size) is carried by the flow with MacCormack's scheme, which keeps
-its threads sharp. It is ink, not light: each channel holds how much of red, green and blue it takes away
+its threads sharp. The flow is moved by a copy of the ink of a size that never changes, so a draft and the
+full-size video have the same water: a fluid is chaotic, and the least difference sends a jet elsewhere. It is ink, not light: each channel holds how much of red, green and blue it takes away
 (Beer-Lambert), over pale water lit from the upper left, so thick ink shades itself and drops a shadow behind.
 
 Places are in units of the frame's short side, x right and y up from the lower left corner; speeds in those a
@@ -156,7 +157,7 @@ void main() {
 _SHOW = _HEAD + """
 uniform sampler2D ink;
 uniform vec3 water;
-uniform float shine;
+uniform float shine, glow;
 out vec4 o;
 float thick(vec2 q, float l) { return dot(textureLod(ink, q, l).rgb, vec3(0.3333)); }
 void main() {
@@ -177,6 +178,14 @@ void main() {
     vec3 body = exp(-1.05 * a / max(d, 1e-3)) * (0.50 + 0.72 * lit) * (0.42 + 0.72 * exp(-0.16 * over));      // light it gives back
     vec3 col = mix(through, body, 0.80 * (1.0 - exp(-0.85 * d)));
     col += shine * pow(lit, 26.0) * (1.0 - exp(-1.5 * d)) * 0.30;
+    if (glow > 0.0) {                                                 // ink that shines by itself, and lights the water round it
+        col += glow * 0.75 * exp(-1.05 * a / max(d, 1e-3)) * (1.0 - exp(-0.85 * d)) * (0.55 + 0.45 * lit);
+        for (int i = 0; i < 3; i++) {
+            vec3 far = max(textureLod(ink, q, lod + 3.0 + 1.1 * float(i)).rgb, 0.0);
+            float m = dot(far, vec3(0.3333));
+            col += glow * 0.16 * exp(-1.05 * far / max(m, 1e-3)) * (1.0 - exp(-0.9 * m));
+        }
+    }
     float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
     o = vec4(pow(clamp(col, 0.0, 1.0), vec3(0.88)) + (grain - 0.5) / 255.0, 1.0);
 }
@@ -195,11 +204,18 @@ class InkSystem:
         fw, fh = max(16, round(self.A[0] * flow)), max(16, round(self.A[1] * flow))
         iw, ih = max(16, int(round(self.W * sharp))), max(16, int(round(self.H * sharp)))
         self._t = {}
+        self._inks = [("ink", "ink2", "on", "again")]
+        guide = (3 * fw, 3 * fh)                                      # the ink the flow feels: three points to one of its own
+        self._felt = "ink"
+        if guide != (iw, ih):
+            self._felt = "guide"
+            self._inks.append(("guide", "guide2", "guide_on", "guide_again"))
         for name, size, comps in (("flow", (fw, fh), 2), ("flow2", (fw, fh), 2), ("spread", (fw, fh), 1), ("press", (fw, fh), 1),
-                                  ("press2", (fw, fh), 1), ("ink", (iw, ih), 4), ("ink2", (iw, ih), 4), ("on", (iw, ih), 4), ("again", (iw, ih), 4)):
+                                  ("press2", (fw, fh), 1), ("ink", (iw, ih), 4), ("ink2", (iw, ih), 4), ("on", (iw, ih), 4), ("again", (iw, ih), 4),
+                                  *((k, guide, 4) for k in ("guide", "guide2", "guide_on", "guide_again") if self._felt == "guide")):
             t = ctx.texture(size, comps, dtype="f4" if comps < 4 else "f2")
             t.repeat_x = t.repeat_y = False
-            t.filter = (ctx.LINEAR_MIPMAP_LINEAR if name == "ink" else ctx.LINEAR, ctx.LINEAR)      # (without mipmaps such a filter reads nothing)
+            t.filter = (ctx.LINEAR_MIPMAP_LINEAR if name in ("ink", "guide") else ctx.LINEAR, ctx.LINEAR)      # (without mipmaps such a filter reads nothing)
             self._t[name] = [t, ctx.framebuffer([t])]
         self._out = ctx.framebuffer([ctx.texture((self.W, self.H), 3, dtype="f1")])
         self._p = {}
@@ -212,7 +228,8 @@ class InkSystem:
         """Clean, still water."""
         for _, fbo in self._t.values():
             fbo.clear(0.0, 0.0, 0.0, 0.0)
-        self._t["ink"][0].build_mipmaps()
+        for ink, *_ in self._inks:
+            self._t[ink][0].build_mipmaps()
 
     def _run(self, name: str, to, textures: dict, **values) -> None:
         prog, vao = self._p[name]
@@ -250,21 +267,22 @@ class InkSystem:
             ds[i], more[i] = (x, y, wide, push), (x, y, wide, push - before)
         arrays = {"jets": len(jets), "seg": rows[:, :4], "push": rows[:, 4:8], "dyes": rows[:, 8:]}
         self._run("carry", "flow2", {"flow": "flow", "what": "flow"}, back=1.0, keep=1.0, clean=0.0)
-        self._run("force", "flow", {"flow": "flow2", "ink": "ink"}, whirl=whirl, weight=weight, still=still, stir=tuple(stir), drops=len(drops), drop=more, **arrays)
+        self._run("force", "flow", {"flow": "flow2", "ink": self._felt}, whirl=whirl, weight=weight, still=still, stir=tuple(stir), drops=len(drops), drop=more, **arrays)
         self._run("spread", "spread", {"flow": "flow"}, drops=len(drops), drop=ds)
         for _ in range(JACOBI):
             self._run("press", "press2", {"press": "press", "spread": "spread"})
             self._swap("press", "press2")
         self._run("free", "flow2", {"flow": "flow", "press": "press"})
         self._swap("flow", "flow2")
-        self._run("carry", "on", {"flow": "flow", "what": "ink"}, back=1.0, keep=1.0, clean=1.0)
-        self._run("carry", "again", {"flow": "flow", "what": "on"}, back=-1.0, keep=1.0, clean=0.0)
-        self._run("sharp", "ink2", {"flow": "flow", "what": "ink", "on": "on", "again": "again"}, keep=float(np.exp(-STEP * fade)))
-        self._run("pour", "ink", {"ink": "ink2"}, **arrays)
-        self._t["ink"][0].build_mipmaps()
+        for ink, ink2, on, again in self._inks:
+            self._run("carry", on, {"flow": "flow", "what": ink}, back=1.0, keep=1.0, clean=1.0)
+            self._run("carry", again, {"flow": "flow", "what": on}, back=-1.0, keep=1.0, clean=0.0)
+            self._run("sharp", ink2, {"flow": "flow", "what": ink, "on": on, "again": again}, keep=float(np.exp(-STEP * fade)))
+            self._run("pour", ink, {"ink": ink2}, **arrays)
+            self._t[ink][0].build_mipmaps()
 
-    def render(self, water=(0.93, 0.95, 0.96), shine: float = 1.0) -> np.ndarray:
-        self._run("show", self._out, {"ink": "ink"}, water=tuple(float(c) for c in water), shine=float(shine))
+    def render(self, water=(0.93, 0.95, 0.96), shine: float = 1.0, glow: float = 0.0) -> np.ndarray:
+        self._run("show", self._out, {"ink": "ink"}, water=tuple(float(c) for c in water), shine=float(shine), glow=float(glow))
         return np.frombuffer(self._out.read(components=3, alignment=1), np.uint8).reshape(self.H, self.W, 3).copy()
 
     def thickness(self) -> np.ndarray:

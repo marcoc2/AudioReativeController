@@ -27,6 +27,7 @@ uniform float u_since = 0.0;
 uniform float u_tension = 0.0;
 uniform float u_kick = 0.0;
 uniform float u_root = 0.0;
+#include "fly.glsl"
 uniform float u_fly = 0.0;
 uniform float u_video = 0.0;
 
@@ -64,7 +65,15 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec2 uv = (2.0 * fragCoord - iResolution.xy) / iResolution.y;
     float r = max(length(uv), 1e-3);
     float turn = u_root / 12.0 * TAU * 0.25 + 0.05 * iTime;     // the chord turns the tunnel a little
-    float ang = atan(uv.y, uv.x) + turn;
+    vec2 at_ = uv;
+    if (flying()) {                                      // off the axis of a tube of radius 1, looking down it
+        vec3 e = flyEye(), f = normalize(flyTo() - e), r_ = normalize(cross(vec3(0.0, 1.0, 0.0), f));
+        vec2 o = flyUv((2.0 * fragCoord - iResolution.xy) / min(iResolution.x, iResolution.y), 1.0);
+        vec3 d = normalize(f + r_ * o.x + cross(f, r_) * o.y);
+        float A = max(dot(d.xy, d.xy), 1e-6), B = dot(e.xy, d.xy), t = (-B + sqrt(max(B * B - A * (dot(e.xy, e.xy) - 1.0), 0.0))) / A;
+        at_ = e.xy + d.xy * t; r = clamp(1.0 / max(d.z * t, 0.12), 1e-3, 8.0);
+    }
+    float ang = atan(at_.y, at_.x) + turn;
     float depth = -log(r);                                     // log-polar: deeper towards the centre
     float flown = CRUISE * iTime + u_fly;
     float z = (depth + flown) * M / TAU;                       // in rings of the first lattice

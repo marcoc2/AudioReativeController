@@ -25,6 +25,9 @@
 //          u_bass       0..1: waves on the floor's water
 //          u_bar        the song's place in bars ({bar: {steady: true}}): the nave moves off an arch a half beat
 //          u_beats      beats in a bar
+//          u_ink0, u_ink1, u_ink2   three colours (0xRRGGBB) in place of the wheel: one to each note of the chord,
+//                       changing places with its root (-1: the wheel)
+//          u_stone      the colour of the stone and the haze (0xRRGGBB; -1: grey)
 //          u_high       how far up the frame the door sits, in half its short side
 
 uniform float u_key = 0.0;
@@ -32,6 +35,11 @@ uniform float u_hue = 0.95;
 uniform float u_crash = 0.0;
 uniform float u_bass = 0.4;
 uniform float u_high = 0.0;
+uniform float u_ink0 = -1.0;
+uniform float u_ink1 = -1.0;
+uniform float u_ink2 = -1.0;
+uniform float u_stone = -1.0;
+#include "fly.glsl"
 
 const int AA = 2;             // samples a pixel, each way
 const float BAY = 1.25;       // from an arch to the next
@@ -46,6 +54,9 @@ vec3 hueOf(float h) {
     vec3 c = clamp(abs(fract(h + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0) - 1.0, 0.0, 1.0);
     return 0.02 + 0.98 * pow(c, vec3(1.4));
 }
+vec3 rgbOf(float c) { return pow(vec3(floor(c / 65536.0), mod(floor(c / 256.0), 256.0), mod(c, 256.0)) / 255.0, vec3(1.4)); }
+vec3 rock() { return u_stone < 0.0 ? vec3(0.46, 0.43, 0.41) : rgbOf(u_stone); }
+vec3 haze() { return u_stone < 0.0 ? vec3(0.012, 0.014, 0.030) : 0.012 + 0.07 * rgbOf(u_stone); }
 float hash1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float hash2(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 float noise(vec2 p) {
@@ -59,6 +70,10 @@ vec3 noteHue(float packed_, int k) {
     int v = int(packed_ + 0.5), s1 = (v / 128) % 32, s2 = (v / 4096) % 32;
     if (v <= 0) return vec3(0.10, 0.12, 0.2);
     float n = float(v % 128 + (k > 0 ? s1 : 0) + (k > 1 ? s2 : 0));
+    if (u_ink0 >= 0.0) {
+        int i = (v % 128 + k) % 3;
+        return 0.02 + 0.98 * rgbOf(i == 0 ? u_ink0 : i == 1 ? max(u_ink1, 0.0) : max(u_ink2, 0.0));
+    }
     return hueOf(u_hue + mod(7.0 * (n - floor(u_key + 0.5)) + 1200.0, 12.0) / 12.0);
 }
 
@@ -146,7 +161,7 @@ vec3 paint(vec3 p, vec3 rd, vec3 n) {
     vec4 kept = texelFetch(iChannel0, ivec2(column(max(min(k, floor(now)), 0.0)), 1), 0), at = texelFetch(iChannel0, ivec2(column(near), 1), 0);
     vec3 h0 = noteHue(kept.x, 0), h1 = noteHue(kept.x, 1), h2 = noteHue(kept.x, 2), tone = (h0 + h1 + h2) / 3.0;
     float rough = noise(p.zy * vec2(9.0, 9.0) + near * 3.0) * 0.5 + noise(p.xy * 21.0) * 0.5, in_ = inside(p.xy, a);
-    vec3 stone = vec3(0.46, 0.43, 0.41) * (0.65 + 0.55 * rough);
+    vec3 stone = rock() * (0.65 + 0.55 * rough);
     if (p.z < DOOR + 0.02 && n.z < -0.5) {
         // the front: the door's mouldings, and dark stone away from it
         float o = -in_, ring = o < 0.42 ? cos(o / 0.42 * TAU * 3.0) : 0.0, lit = exp(-3.2 * o);
@@ -226,7 +241,7 @@ vec3 march(vec3 ro, vec3 rd, int steps, float jitter, bool air, out vec3 p, out 
         col = water ? vec3(0.0) : paint(p, rd, n);
     }
     float fog = exp(-0.045 * max(p.z - DOOR, 0.0));
-    col = mix(vec3(0.012, 0.014, 0.030), col, fog);
+    col = mix(haze(), col, fog);
     col += lamps(ro, rd, t);
     if (air) {
         // the sun in the dust
@@ -269,13 +284,16 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     now = nowAt();
     float a = u_bar * TAU / 8.0, half_ = 0.5 * min(iResolution.x, iResolution.y);
     vec3 ro = vec3(0.24 * sin(a), -0.12 + 0.10 * sin(a * 0.5), 0.0), f = normalize(vec3(-0.35 * ro.x, 0.05, 6.0) - vec3(0.35 * ro.x, ro.y, 0.0));
+    float lens = LENS, high = u_high;
+    if (flying()) { ro = vec3(u_eye_x, u_eye_y, u_eye_z); f = normalize(vec3(u_to_x, u_to_y, u_to_z) - ro); lens = u_focal; high = 0.0; }
     vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), f)), up = cross(f, r);
+    if (flying()) { vec3 r_ = r; r = cos(u_roll) * r - sin(u_roll) * up; up = sin(u_roll) * r_ + cos(u_roll) * up; }
     float grain = fract(52.9829189 * fract(dot(fragCoord, vec2(0.06711056, 0.00583715))));
     vec3 col = vec3(0.0);
     for (int i = 0; i < AA * AA; i++) {
         vec2 o = (vec2(float(i % AA), float(i / AA)) + 0.5) / float(AA) - 0.5;
-        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, u_high);
-        vec3 c = look(ro, normalize(f * LENS + r * uv.x + up * uv.y), fract(grain + 0.25 * float(i)));
+        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, high);
+        vec3 c = look(ro, normalize(f * lens + r * uv.x + up * uv.y), fract(grain + 0.25 * float(i)));
         float top = max(c.r, max(c.g, c.b));
         col += c * (1.0 - exp(-1.7 * top)) / max(top, 1e-4);
     }

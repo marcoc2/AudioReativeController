@@ -120,6 +120,7 @@ _TRACE_FS = """#version 330
 out vec4 o_colour;
 uniform sampler2D u_boxes, u_points, u_normals, u_film;
 uniform vec2 u_size;
+uniform float u_roll;
 uniform vec3 u_eye, u_to, u_lamp_a, u_lamp_b, u_spark, u_core;
 uniform float u_place, u_core_size, u_fill, u_lens, u_film_on, u_film_nm, u_film_vary, u_film_flow, u_dark, u_split;
 uniform vec3 u_play[@CABLES@ * @RINGS@];   // the light in each ring: what its cable plays, a ring a moment ago
@@ -292,7 +293,8 @@ vec3 glass(vec3 ro, vec3 rd, Hit h) {
 void main() {
     vec2 uv = (gl_FragCoord.xy - 0.5 * u_size) / (0.5 * u_size.x);
     uv.y -= (2.0 * u_place - 1.0) * u_size.y / u_size.x;
-    vec3 f = normalize(u_to - u_eye), r = normalize(cross(f, vec3(0, 1, 0))), u = cross(r, f);
+    vec3 f = normalize(u_to - u_eye), r = normalize(cross(f, vec3(0, 1, 0))), u = cross(r, f), r0 = r;
+    r = cos(u_roll) * r0 - sin(u_roll) * u; u = sin(u_roll) * r0 + cos(u_roll) * u;
     vec3 rd = normalize(f * u_lens + r * uv.x + u * uv.y), col = vec3(0.0);
     Hit h = trace(u_eye, rd);
     if (core(u_eye, rd) < min(h.t, 1e7)) col = u_core;
@@ -319,17 +321,18 @@ class Spinor(Traced):
     def render(self, turn=0.0, reach=1.65, axis=AXIS, slide=0.0, film=1.0, film_thickness=330.0, film_bands=1.0, film_flow=0.0,
                dispersion=1.0, dark=22.0, split=0.7, core=6.0, core_size=1.0, play=None, waves=(), glints=(), fill=0.0,
                lamp_a=(0.75, 0.55, 1.0), lamp_b=(1.0, 0.65, 0.5), spark=(0.15, 1.0, 0.25),
-               bloom=0.06, edge=1.0, eye=(0.0, 3.2, 5.7), lens=6.5, place=0.5) -> np.ndarray:
+               bloom=0.06, edge=1.0, eye=(0.0, 3.2, 5.7), lens=6.5, place=0.5,
+               to=(0.0, 0.0, 0.0), roll=0.0) -> np.ndarray:
         """One picture, ``turn`` turns of the core into the round: the same again every two. ``place`` is the core's
         height in it. What the music does: ``play`` (CABLES x RINGS x 3) the light in each ring, ``waves`` (how far
         along the cables, how strong) swellings that go out, ``core`` and ``core_size`` the light in the middle,
         ``glints`` (a point of space, how bright) sparks, ``fill`` everything alight."""
         waves = [tuple(w) for w in waves][-4:]
         points, normals = cables(turn, reach, axis, slide, waves)
-        glints = [(*self.project(p, eye, lens), h) for p, h in glints][-6:]
+        glints = [(*self.project(p, eye, lens, to, roll), h) for p, h in glints][-6:]
         w, ior = spectrum(dispersion)
         play = np.zeros((CABLES, RINGS, 3)) if play is None else np.asarray(play, float)
-        values = dict(u_eye=eye, u_to=(0.0, 0.0, 0.0), u_lens=lens, u_place=place, u_film_on=film, u_film_nm=film_thickness,
+        values = dict(u_eye=eye, u_to=to, u_roll=roll, u_lens=lens, u_place=place, u_film_on=film, u_film_nm=film_thickness,
                       u_film_vary=110.0 * film_bands, u_film_flow=film_flow, u_dark=dark, u_split=split, u_core=(core,) * 3,
                       u_core_size=CORE * core_size, u_fill=fill, u_play=[tuple(p) for p in play.reshape(-1, 3)],
                       u_wave=waves + [(-9.0, 0.0)] * (4 - len(waves)), u_glint=glints + [(9.0, 9.0, 0.0)] * (6 - len(glints)),
@@ -339,11 +342,14 @@ class Spinor(Traced):
             return self.draw(values, bloom, edge)
 
     @staticmethod
-    def project(p, eye=(0.0, 3.2, 5.7), lens=6.5):
+    def project(p, eye=(0.0, 3.2, 5.7), lens=6.5, to=(0.0, 0.0, 0.0), roll=0.0):
         """Where points of space are in the picture: half widths from the core, right and up."""
         p, eye = np.asarray(p, float), np.asarray(eye, float)
-        f = -eye / np.linalg.norm(eye)
+        f = np.asarray(to, float) - eye
+        f = f / np.linalg.norm(f)
         r = np.cross(f, [0.0, 1.0, 0.0])
         r /= np.linalg.norm(r)
-        d = p - eye
-        return lens * (d @ r) / (d @ f), lens * (d @ np.cross(r, f)) / (d @ f)
+        u, d = np.cross(r, f), p - eye
+        if roll:
+            r, u = math.cos(roll) * r - math.sin(roll) * u, math.sin(roll) * r + math.cos(roll) * u
+        return lens * (d @ r) / (d @ f), lens * (d @ u) / (d @ f)

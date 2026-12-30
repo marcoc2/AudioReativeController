@@ -36,6 +36,7 @@
 //          u_gloss     0..1: how much the floor and the walls mirror
 
 #include "opart.glsl"
+#include "fly.glsl"
 
 uniform float u_travel = 0.0;
 uniform float u_steps = 16.0;
@@ -327,12 +328,17 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float cr = cos(roll), sr = sin(roll);
     vec3 r2 = r * cr + up * sr;
     up = up * cr - r * sr;
+    if (flying()) {                                     // off the corridor's middle (its half width is 1), and where it looks down it
+        ro += r2 * u_eye_x + up * u_eye_y; f = normalize(f * max(u_to_z, 0.1) + r2 * (u_to_x - u_eye_x) + up * (u_to_y - u_eye_y));
+        r2 = normalize(cross(vec3(0.0, 1.0, 0.0), f)); up = cross(f, r2);
+    }
     float half_ = 0.5 * min(iResolution.x, iResolution.y), lens = LENS * (1.0 - 0.13 * u_kick * u_kick);
     float px = 1.0 / (half_ * lens * float(AA));
     vec3 col = vec3(0.0);
     for (int i = 0; i < AA * AA; i++) {
         vec2 o = (vec2(float(i % AA), float(i / AA)) + 0.5) / float(AA) - 0.5;
         vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_;
+        uv = flyUv(uv, LENS);
         col += clamp(look(ro, normalize(f * lens + r2 * uv.x + up * uv.y), px), 0.0, 1.0);
     }
     fragColor = vec4(col / float(AA * AA), 1.0);

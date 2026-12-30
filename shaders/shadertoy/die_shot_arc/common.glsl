@@ -1,6 +1,7 @@
 // Buffer A remembers the last eight beats, 32 moments a beat: how loud each of the twelve notes was in each
 // part, and the drums. The tracks of the tunnel are that memory laid out in depth: now in front, then deeper.
 
+#include "fly.glsl"
 uniform float u_note1 = 60.0;
 uniform float u_level1 = 0.7;
 uniform float u_note2 = 40.0;

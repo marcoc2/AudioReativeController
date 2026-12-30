@@ -170,6 +170,7 @@ void main() {
 """
 _VIEW = _HEAD + """
 uniform sampler2D shape, look, river, dyes;
+uniform float lean;
 uniform float pen, horizon, lens, now, glow, shine, punch, haze;
 uniform vec2 frame;
 uniform vec3 chord[3];               // the light under the crust: the chord's notes
@@ -195,6 +196,10 @@ vec3 sky(vec3 d, float clean) {
 float ground(vec2 p) { return textureLod(shape, toMap(p), 0.0).x; }
 
 vec3 shot(vec2 at) {
+    if (lean != 0.0) {                       // round the picture's middle
+        float mid = (0.5 - horizon) * frame.y / (0.5 * min(frame.x, frame.y));
+        at.y -= mid; at = vec2(cos(lean) * at.x + sin(lean) * at.y, cos(lean) * at.y - sin(lean) * at.x); at.y += mid;
+    }
     float turn = pull.x;
     vec3 rd = normalize(vec3(at.x, at.y, lens));
     rd.y += dry * 0.0016 * sin(at.y * 260.0 + now * 9.0) * exp(-abs(at.y) * 16.0) * sin(at.x * 21.0 + now * 3.0);          // hot air
@@ -365,7 +370,7 @@ class MudPlain:
 
     def render(self, eye, now: float, dry: float, kicks=(), jolts=(), ticks=(), bubbles=(), marks=(), river=None, dyes=None, pen: float = 3.3,
                chord=((1.0, 0.4, 0.2),) * 3, glow: float = 0.5, shine: float = 0.0, punch: float = 0.0, haze: float = 0.0, horizon: float = 0.7,
-               lens: float = 1.35, turn: float = 0.0, sun=(-0.20, 0.13)) -> np.ndarray:
+               lens: float = 1.35, turn: float = 0.0, lean: float = 0.0, sun=(-0.20, 0.13)) -> np.ndarray:
         """The picture (H, W, 3) uint8. ``river`` is (RIVER, 2): where it runs (x) and how wide, from the camera to the pen;
         ``dyes`` (RIVER, 3) its colours, 0..1."""
         import moderngl
@@ -392,7 +397,7 @@ class MudPlain:
         for i, t in enumerate((self._shape, self._look, self._river, self._dyes)):
             t.use(i)
         self._set(self._view, eye=eye, dry=dry, shape=0, look=1, river=2, dyes=3, pen=float(pen), horizon=float(horizon), lens=float(lens), now=float(now),
-                  glow=float(glow), shine=float(shine), punch=float(punch), haze=float(haze), frame=(float(self.W), float(self.H)), chord=np.asarray(chord, np.float32).reshape(3, 3),
+                  lean=float(lean), glow=float(glow), shine=float(shine), punch=float(punch), haze=float(haze), frame=(float(self.W), float(self.H)), chord=np.asarray(chord, np.float32).reshape(3, 3),
                   pull=(float(turn), float(sun[0]), float(sun[1])), AA=self.samples, **rows)
         self._vao[self._view].render(moderngl.TRIANGLES, vertices=3)
         return np.frombuffer(self._out.read(components=3, alignment=1), np.uint8).reshape(self.H, self.W, 3)[::-1].copy()

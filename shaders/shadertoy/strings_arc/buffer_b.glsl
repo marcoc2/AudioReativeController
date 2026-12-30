@@ -34,11 +34,14 @@ float crashOf(float i, out float age) { age = u_crash_t - 0.5 * i / float(STRING
 
 void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float half_ = 0.5 * min(iResolution.x, iResolution.y), bar = max(u_bar, 0.0);
-    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / half_ - vec2(0.0, u_high);
+    vec2 uv = (fragCoord - 0.5 * iResolution.xy) / half_ - vec2(0.0, flying() ? 0.0 : u_high);
+    uv = flyUv(uv, 2.55);
     // the camera swings round the instrument, there and back in eight bars
     float yaw = 0.34 * sin(bar * TAU / 8.0), tilt = 0.16 + 0.20 * sin(bar * TAU / 16.0 + 1.0), far = 2.85 - 0.30 * cos(bar * TAU / 8.0);
     vec3 eye = far * vec3(sin(yaw) * cos(tilt), -sin(tilt), cos(yaw) * cos(tilt)), fwd = -normalize(eye);
-    vec3 side = normalize(cross(fwd, vec3(0.05 * sin(bar * TAU / 8.0), 1.0, 0.0))), up = cross(side, fwd), ray = normalize(uv.x * side + uv.y * up + 2.55 * fwd);
+    vec3 side = normalize(cross(fwd, vec3(0.05 * sin(bar * TAU / 8.0), 1.0, 0.0))), up = cross(side, fwd), ray;
+    if (flying()) { eye = flyEye(); fwd = normalize(flyTo() - eye); side = normalize(cross(fwd, vec3(0.0, 1.0, 0.0))); up = cross(side, fwd); }
+    ray = normalize(uv.x * side + uv.y * up + 2.55 * fwd);
     float dt = 0.0, t = -eye.z / ray.z, jolt = exp(-u_kick_t * 9.0) * sin(min(u_kick_t * 30.0, 3.0));
     vec2 p = (eye + ray * t).xy;                                                      // where the ray meets the strings
     float deep = DEEP - 0.12 * jolt;

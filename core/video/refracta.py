@@ -28,6 +28,7 @@ Every ``phrase`` bars the piece winds itself into another shape, over the last `
     place: 0.5          # its middle in the picture, from the bottom
     size: 1.0
     samples: 2          # a pixel's rays, across and down
+    camera: {from: 58, keys: [...]}      # flies round it (core/flight.py); place: then has no say
 """
 from __future__ import annotations
 
@@ -35,6 +36,8 @@ import math
 from typing import Sequence
 
 import numpy as np
+
+from core.flight import Flight
 
 RUN = 0.55                              # seconds a pulse takes from one point to the other
 SHAPES = (                              # what the phrases wind it into
@@ -74,6 +77,7 @@ class RefractaLayer:
         self.turn, self.phrase = float(spec.get("turn", 5)), max(1, int(spec.get("phrase", 4)))
         self.morph = float(np.clip(spec.get("morph", 1), 0.01, self.phrase))
         self.place, self.size = float(spec.get("place", 0.5)), float(spec.get("size", 1.0))
+        self.flight = Flight(spec["camera"], grid) if spec.get("camera") else None
         self.aspect = height / width
 
     # ------------------------------------------------------------------ the song in the glass
@@ -167,4 +171,4 @@ class RefractaLayer:
             pulses=self.pulses(t), bead=bead, bead_colour=tuple(self.color(self.note(t))), glints=self.glints(t),
             flash=flash[0], sweep=flash[1], fill=0.55 * burst, shiver=pull, ripple=pull,
             neon_a=neon(c["root"]), neon_b=neon(c["fifth"]), lamp_a=lamp(c["root"]), lamp_b=lamp(c["third"]),
-            to=(0.0, -(2.0 * self.place - 1.0) * self.aspect * 7.0 / 3.3, 0.0))
+            **(self.flight(t)._asdict() if self.flight else dict(to=(0.0, -(2.0 * self.place - 1.0) * self.aspect * 7.0 / 3.3, 0.0))))

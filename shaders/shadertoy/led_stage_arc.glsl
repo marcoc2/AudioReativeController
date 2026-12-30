@@ -48,6 +48,9 @@
 //          u_lens       the lens in mm, on a picture 36 mm high (0: the stage's own cameras)
 
 #include "opart.glsl"
+uniform float u_flown = 0.0;      // the travelling camera (shaders/lib/fly.glsl), its place and target in the stage's own units
+uniform float u_focal = 1.6;
+uniform float u_roll = 0.0;
 
 uniform float u_bar = 0.4;
 uniform float u_steps = 16.0;
@@ -431,7 +434,20 @@ vec3 look(vec3 ro, vec3 rd, float px) {
     return col;
 }
 
+bool flying() { return u_flown > 0.5; }
+vec3 flyEye() { return vec3(u_eye_x, u_eye_y, u_eye_z); }
+vec3 flyTo() { return vec3(u_to_x, u_to_y, u_to_z); }
+
+// the picture's point (half short sides from the middle) for a shader whose own lens is ``lens``: leaned, and as close
+// as the travelling camera's
+vec2 flyUv(vec2 uv, float lens) {
+    if (!flying()) return uv;
+    float c = cos(u_roll), s = sin(u_roll);
+    return vec2(c * uv.x + s * uv.y, c * uv.y - s * uv.x) * lens / u_focal;
+}
+
 void camera(out vec3 ro, out vec3 to, out float lens) {
+    if (flying()) { ro = flyEye(); to = flyTo(); lens = u_focal; return; }
     if (u_lens > 0.0) {                                                  // the band's
         ro = onStage(vec3(u_eye_x, u_eye_y, u_eye_z)); to = onStage(vec3(u_to_x, u_to_y, u_to_z));
         lens = u_lens / 18.0 * iResolution.y / min(iResolution.x, iResolution.y);
@@ -606,7 +622,8 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float through = 0.0;                                                 // before the band: how much of it shows
     for (int i = 0; i < AA * AA; i++) {
         vec2 o = (vec2(float(i % AA), float(i / AA)) + 0.5) / float(AA) - 0.5;
-        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, u_high);
+        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, flying() ? 0.0 : u_high);
+        uv = flyUv(uv, lens);
         vec3 rd = normalize(f * lens + r * uv.x + up * uv.y), c;
         if (u_band > 1.5) {
             vec4 v = inFront(ro, rd, px, 9.0, vec4(0.0, 0.0, 0.0, 1.0), fbm(rd.xy / max(rd.z, 0.2) * 2.2 + vec2(iTime * 0.05, -iTime * 0.03)));

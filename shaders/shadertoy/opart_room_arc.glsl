@@ -33,6 +33,7 @@
 //          u_high       how far up the frame the ring hangs, in half its short side
 
 #include "opart.glsl"
+#include "fly.glsl"
 
 uniform float u_bar = 2.6;
 uniform float u_phrase = 4.0;
@@ -322,11 +323,13 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float roll = 0.05 * sin(sway * 0.5);
     vec3 r2 = r * cos(roll) + up * sin(roll);
     up = up * cos(roll) - r * sin(roll);
+    if (flying()) { ro = flyEye(); f = normalize(flyTo() - ro); r = normalize(cross(vec3(0.0, 1.0, 0.0), f)); up = cross(f, r); r2 = r; }
     float half_ = 0.5 * min(iResolution.x, iResolution.y), px = 1.0 / (half_ * lens * float(AA));
     vec3 col = vec3(0.0);
     for (int i = 0; i < AA * AA; i++) {
         vec2 o = (vec2(float(i % AA), float(i / AA)) + 0.5) / float(AA) - 0.5;
-        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, u_high);
+        vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / half_ - vec2(0.0, flying() ? 0.0 : u_high);
+        uv = flyUv(uv, 1.95);
         col += clamp(look(ro, normalize(f * lens + r2 * uv.x + up * uv.y), px), 0.0, 1.0);
     }
     fragColor = vec4(pow(col / float(AA * AA), vec3(0.88)), 1.0);

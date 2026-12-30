@@ -24,12 +24,16 @@ reflects). It writes four outputs:
 """
 from __future__ import annotations
 
+from core.mural import MURAL_FS, window
 from core.shader_pass import ShaderPass
+
+TALL, DEEP = 0.45, -0.30                          # between these the relief lies, in cells
 
 COMMON = """
 #version 330
 in vec2 v_uv;
 uniform float u_aspect, u_rows, u_seed;
+uniform vec2 u_at;                                // the cell in the middle of the picture
 #define PI 3.14159265
 const vec3 KEY = vec3(-0.485, 0.590, 0.645);      // the window, up on the left
 float sq(float x){ return x * x; }
@@ -112,7 +116,7 @@ float fine(float f, float px){ return smoothstep(0.55, 0.18, f * px); }
 vec2 seedOf(vec2 cell){ return cell + 0.5 + (hash2(cell + u_seed) - 0.5) * 0.50; }
 struct Cell { vec2 q, best, cell; float dn, e; };   // the point, the seed and its number; the nearest other seed; how far the fold is
 Cell cellAt(){
-    vec2 q = vec2((v_uv.x - 0.5) * 2.0 * u_aspect, (v_uv.y - 0.5) * 2.0) * u_rows * 0.5;      // in cells
+    vec2 q = vec2((v_uv.x - 0.5) * 2.0 * u_aspect, (v_uv.y - 0.5) * 2.0) * u_rows * 0.5 + u_at;      // in cells
     // which cell: the borders wander a little, as skin does
     vec2 qw = q + 0.085 * vec2(gn(q * 1.5 + 3.0) - 0.5, gn(q * 1.5 + 41.0) - 0.5) + 0.016 * vec2(gn(q * 7.0 + 5.0) - 0.5, gn(q * 7.0 + 77.0) - 0.5);
     vec2 c0 = floor(qw), best = vec2(0.0), cell = vec2(0.0); float d1 = 1e9;
@@ -285,7 +289,7 @@ class SkinWall(ShaderPass):
 
     def __init__(self, form: str, width: int, height: int, rows: float = 5.0, seed: int = 0, supersample: int = 2):
         super().__init__(_PICTURE_FS, width, height, supersample)
-        self.rows, self.seed = float(rows), float(seed)
+        self.rows, self.seed, self.blur = float(rows), float(seed), 0.10
         size = (self.W * self.ss, self.H * self.ss)
         with self.ctx:
             near = (self._mgl.NEAREST, self._mgl.NEAREST)
@@ -300,6 +304,23 @@ class SkinWall(ShaderPass):
             self._lit_fbo = self.ctx.framebuffer(self._lit)
         self._form_pass = self.quad_program(COMMON + FORM_OUT + _ROOM + SKIN_GLSL + form)
         self._light_pass = self.quad_program(_LIGHT_FS)
+        self.view = None                                                    # a camera over the wall (core/flight.py)
+        self._flat, self._seen = (self._tex, self._fbo), None               # the picture; what the camera sees of it
+
+    def _look(self, middle, rows) -> None:
+        """The picture just drawn, a piece of the wall ``rows`` cells high, as ``view`` sees it."""
+        if self._seen is None:
+            tex = self.ctx.texture((self.W * self.ss, self.H * self.ss), 3)
+            self._seen, self._mural = (tex, self.ctx.framebuffer([tex])), self.quad_program(MURAL_FS)
+            flat = self._flat[0]
+            flat.repeat_x = flat.repeat_y = False
+            flat.filter, flat.anisotropy = (self._mgl.LINEAR_MIPMAP_LINEAR, self._mgl.LINEAR), 8.0
+        self._flat[0].build_mipmaps()
+        right, up, ahead = self.view.axes()
+        self._pass(self._mural, self._seen[1], dict(
+            u_eye=tuple(self.view.eye), u_right=tuple(right), u_up=tuple(up), u_ahead=tuple(ahead), u_lens=self.view.lens, u_mid=tuple(middle),
+            u_span=(rows * self.W / self.H, rows), u_tall=TALL, u_deep=DEEP, u_blur=self.blur, u_frame=self.W / self.H, u_mirror=0.0),
+            [("u_pic", self._flat[0]), ("u_relief", self._form[0])])
 
     def _pass(self, program, target, uniforms, samplers=()):
         prog, vao = program
@@ -314,8 +335,10 @@ class SkinWall(ShaderPass):
         vao.render(self._mgl.TRIANGLE_STRIP)
 
     def _render(self, textures, uniforms) -> None:
-        uniforms = {**uniforms, "u_aspect": self.W / self.H, "u_rows": self.rows, "u_seed": self.seed,
-                    "u_px": self.rows / (self.H * self.ss)}
+        middle, rows = window(self.view, self.W / self.H, TALL) if self.view is not None else ((0.0, 0.0), self.rows)
+        self._tex, self._fbo = self._flat
+        uniforms = {**uniforms, "u_aspect": self.W / self.H, "u_rows": rows, "u_seed": self.seed, "u_at": tuple(map(float, middle)),
+                    "u_unit": 2.0 / self.rows, "u_px": rows / (self.H * self.ss)}
         form, normal, colour, gloss = self._form
         self._pass(self._form_pass, self._form_fbo, uniforms)
         self._pass(self._light_pass, self._lit_fbo, uniforms, [("u_form", form), ("u_normal", normal), ("u_gloss", gloss)])
@@ -323,3 +346,6 @@ class SkinWall(ShaderPass):
         for unit, name in enumerate(inputs, start=1):
             uniforms[name] = unit
         super()._render(dict(enumerate(inputs.values(), start=1)), uniforms)
+        if self.view is not None:
+            self._look(middle, rows)
+            self._tex, self._fbo = self._seen

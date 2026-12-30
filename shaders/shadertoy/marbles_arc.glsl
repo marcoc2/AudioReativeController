@@ -18,6 +18,7 @@
 //          u_orbit                  radians added to the camera's slow sway (rate: to drive it)
 //          u_video                  0..1: with channel0: frame, the clip is the backdrop and what the marbles reflect
 
+#include "fly.glsl"
 uniform float u_p0 = 60.0, u_p1 = 64.0, u_p2 = 67.0, u_p3 = 72.0;
 uniform float u_l0 = 0.0, u_l1 = 0.0, u_l2 = 0.0, u_l3 = 0.0;
 uniform float u_hop = 0.0;
@@ -217,9 +218,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float phi = 1.5707963 + 0.30 * sin(0.045 * iTime) + u_orbit;
     vec3 ro = vec3(5.8 * cos(phi), 3.3, 5.8 * sin(phi));
     vec3 ww = normalize(vec3(0.0, 0.3, 0.0) - ro);
+    vec2 on = uv;
+    if (flying()) { ro = flyEye(); ww = normalize(flyTo() - ro); on = flyUv((2.0 * fragCoord - iResolution.xy) / min(iResolution.x, iResolution.y), 1.7); }
     vec3 uu = normalize(cross(ww, vec3(0.0, 1.0, 0.0)));
     vec3 vv = cross(uu, ww);
-    vec3 rd = normalize(uv.x * uu + uv.y * vv + 1.7 * ww);
+    vec3 rd = normalize(on.x * uu + on.y * vv + 1.7 * ww);
 
     // tense chords split the glass's index per channel: rainbow edges
     float tens = clamp(u_tension, 0.0, 1.0);

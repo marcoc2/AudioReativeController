@@ -131,3 +131,34 @@ def test_a_scene_can_ask_for_it_and_is_told_what_is_wrong():
         _layer(inks=[{"note": 60, "from": "middle"}])
     with pytest.raises(ValueError, match="needs note: or chord:"):
         _layer(inks=[{"level": 1}])
+
+
+def test_a_palette_and_a_water_of_its_own():
+    gold, red = [255, 180, 40], [220, 20, 50]
+    l = _layer(water=[10, 12, 30], palette=[gold, red], drop_color=gold, key=0)
+    assert np.allclose(l.color(0) * 255, gold) and np.allclose(l.color(6) * 255, red)          # the far side of the circle of fifths
+    assert np.allclose(l.color(12), l.color(0))
+    assert l.frame_at(0.0).mean(axis=(0, 1)).max() < 60                                         # dark water, no ink
+    l = _layer(water=[10, 12, 30], palette=[gold], inks=[{"note": 60, "level": 1, "at": 0.5}])
+    for i in range(20):
+        f = l.frame_at(i / FPS)
+    r, g, b = f.reshape(-1, 3)[f.reshape(-1, 3).sum(1).argmax()].astype(int)
+    assert r > 150 and r > g > b                                                                # gold ink shines on it
+    plain = l.sys.render(l.water).astype(int)
+    gold_there = plain[..., 0] > 100
+    assert gold_there.sum() > 50
+    assert (l.sys.render(l.water, glow=1.0).astype(int) - plain)[gold_there].mean() > 10                                        # and more so when it glows
+    with pytest.raises(ValueError):
+        _layer(palette=[1, 2, 3])
+
+
+def test_a_draft_and_the_full_size_have_the_same_ink():
+    """Another size, frame rate and first frame: the fluid is chaotic, so its water has to be the very same."""
+    def last(k, fps, first):
+        l = InkLayer({"inks": [{"note": 60, "level": 1, "at": 0.4, "from": "top"}, {"note": 67, "level": 1, "at": 0.6, "from": "bottom"}], "since": 1.0},
+                     [], W * k, H * k, fps, grid=GRID)
+        for i in range(int(round((4.0 - first) * fps)) + 1):
+            f = l.frame_at(first + i / fps)
+        return f.reshape(H, k, W, k, 3).mean(axis=(1, 3))
+    a, b = last(1, 30, 1.5), last(2, 60, 1.55)
+    assert a.std() > 20 and np.abs(a - b).mean() < 0.12 * a.std()

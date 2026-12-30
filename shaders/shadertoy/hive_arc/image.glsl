@@ -28,6 +28,7 @@
 //          u_high       how far up the frame the middle of the picture sits, in half its short side
 //          u_fine       samples a pixel's side, 1 or 2
 
+#include "fly.glsl"
 uniform float u_chord = 12848.0;
 uniform float u_kick_t = 9.0;
 uniform float u_snare_t = 9.0;
@@ -239,6 +240,10 @@ vec3 scene(vec2 uv, float cam) {
     lean += 0.05 * sin(slow * 0.5); roll += 0.07 * sin(slow * 0.6 + 1.0); high -= 0.18 * after(u_kick_t, 6.0);
     vec3 at = vec3(look + vec2(0.0, 1.8), -0.2), ro = at + vec3(high * sin(lean) * sin(roll), -high * sin(lean) * cos(roll), high * cos(lean));
     vec3 fw = normalize(at - ro), rt = normalize(cross(fw, vec3(-sin(roll), cos(roll), 0.35))), up = cross(rt, fw), rd = normalize(fw * 1.75 + uv.x * rt + uv.y * up);
+    if (flying()) {                                     // from the point of the comb the song has come to
+        ro = vec3(look, 0.0) + flyEye(); fw = normalize(vec3(look, 0.0) + flyTo() - ro); rt = normalize(cross(fw, vec3(0.0, 0.0, 1.0))); up = cross(rt, fw);
+        vec2 at_ = flyUv(uv, 1.75); rd = normalize(fw * 1.75 + at_.x * rt + at_.y * up);
+    }
     if (rd.z > -0.02) return vec3(0.0);
 
     float t = max((0.62 - ro.z) / rd.z, 0.0), d = 0.0; bool hit = false; vec3 p;
@@ -307,7 +312,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     vec3 col = vec3(0.0); float short_ = min(iResolution.x, iResolution.y);
     for (int j = 0; j < aa; j++) for (int i = 0; i < aa; i++) {
         vec2 q = fragCoord + (vec2(float(i), float(j)) + 0.5) / float(aa) - 0.5;
-        vec3 one = scene((2.0 * q - iResolution.xy) / short_ - vec2(0.0, u_high), cam);
+        vec3 one = scene((2.0 * q - iResolution.xy) / short_ - vec2(0.0, flying() ? 0.0 : u_high), cam);
         col += one / (1.0 + 0.25 * max(one.r, max(one.g, one.b)));
     }
     col /= float(aa * aa);

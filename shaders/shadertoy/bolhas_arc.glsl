@@ -12,6 +12,7 @@
 //          u_hue     a cor da película, 0..1 (harmony:)
 //          u_travel  a viagem (rate: a câmera anda)
 
+#include "fly.glsl"
 uniform float u_s = 1.1;
 uniform float u_note = 0.0;
 uniform float u_light = 0.0;
@@ -46,6 +47,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float tt = 0.3 * u_travel + 0.02 * iTime;
     vec3 ro = vec3(0.7 * cos(tt * 0.7), 0.8 + 0.4 * sin(tt * 0.5), 0.6 * sin(tt));
     vec3 ta = ro + vec3(cos(tt * 0.9 + 1.0), 0.3 * sin(tt * 0.6), sin(tt * 0.8 + 2.0));
+    if (flying()) { ro = flyEye(); ta = flyTo(); uv = flyUv((2.0 * fragCoord - iResolution.xy) / min(iResolution.x, iResolution.y), 1.3); }
     vec3 fw = normalize(ta - ro), rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw)), up = cross(fw, rt);
     vec3 rd = normalize(fw * 1.3 + uv.x * rt + uv.y * up);
     float t = 0.002;

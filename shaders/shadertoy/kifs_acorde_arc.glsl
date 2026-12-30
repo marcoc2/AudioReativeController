@@ -25,6 +25,7 @@
 //                   (voice: {track: ...}, k: 0..3, part: pitch | level)
 //        Sem os uniforms: Mi menor parado, octaédrico.
 
+#include "fly.glsl"
 uniform float u_mode = 0.0;
 uniform float u_root = 4.0;
 uniform float u_third = 7.0;
@@ -150,7 +151,12 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float a = 6.2831853 * u_orbit + 0.05 * iTime;
     vec3 ro = vec3(5.0 * sin(a), 1.2 + 0.4 * sin(0.21 * iTime), 5.0 * cos(a));
     vec3 fw = normalize(-ro), rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw)), up = cross(fw, rt);
+    if (flying()) {
+        ro = flyEye(); fw = normalize(flyTo() - ro); rt = normalize(cross(vec3(0.0, 1.0, 0.0), fw)); up = cross(fw, rt);
+        uv = flyUv((2.0 * fragCoord - iResolution.xy) / min(iResolution.x, iResolution.y), 1.6);
+    }
     vec3 rd = normalize(fw * 1.6 + uv.x * rt + uv.y * up);
+    if (flying()) uv = (fragCoord - 0.5 * iResolution.xy) / iResolution.y;          // the backdrop stays with the picture
 
     // the notes' lights: round the crystal by their place on the wheel of fifths, up by octave
     float lp[4] = float[4](u_p0, u_p1, u_p2, u_p3);

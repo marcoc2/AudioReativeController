@@ -17,6 +17,7 @@
 //          u_hue      the colour, 0..1 round the colour wheel (harmony:)
 //          u_steps    quality, 0.25..3: 1 normal, 0.5 fast (the Live preview), 2 fine
 
+#include "fly.glsl"
 uniform float u_fly = 0.0;
 uniform float u_sectors = 5.0;
 uniform float u_power = 8.0;
@@ -85,6 +86,11 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     uv = mat2(cos(roll), -sin(roll), sin(roll), cos(roll)) * uv;
     vec3 ro = vec3(0.25 * sin(0.4 * iTime), 0.25 * cos(0.3 * iTime), u_fly * RING);   // a gentle sway
     vec3 rd = normalize(vec3(uv, 0.9));
+    if (flying()) {                                      // off the axis, and on from where u_fly has come to
+        vec3 f = normalize(flyTo() - flyEye()), r = normalize(cross(vec3(0.0, 1.0, 0.0), f));
+        ro = vec3(flyEye().xy, ro.z + u_eye_z);
+        uv = flyUv(2.0 * uv, 1.8); rd = normalize(f * 1.8 + r * uv.x + cross(f, r) * uv.y);
+    }
     float quality = clamp(u_steps, 0.25, 3.0);
     float pixel = 1.0 / (0.9 * min(iResolution.x, iResolution.y));
     int maxSteps = int(140.0 * quality);

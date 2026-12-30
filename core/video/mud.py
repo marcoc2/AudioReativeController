@@ -25,6 +25,7 @@ than a 5/4 one), the hits between them where they were played, and the river the
     lead: 0.45        # seconds a bubble swells before it bursts
     pen: 2.7          # how far ahead the river is drawn
     horizon: 0.7      # its place in the picture, from the bottom
+    camera: {from: 111, keys: [...]}      # core/flight.py: eye [beside the way, over it, 0], to [.., .., ahead]
     samples: 2        # a pixel's rays, across and down
 """
 from __future__ import annotations
@@ -32,6 +33,8 @@ from __future__ import annotations
 from typing import Sequence
 
 import numpy as np
+
+from core.flight import Flight
 
 KICK, SNARE, TICK, BUBBLE = 1.75, 2.35, 1.45, 2.0        # how far ahead of the camera each one lands
 SIDE = 0.52                                              # and how far to the side
@@ -76,6 +79,7 @@ class MudLayer:
         self.scale = sorted({int(v) % 12 for v in spec.get("scale") or range(12)})
         self.pace, self.lead = max(0.05, float(spec.get("pace", 0.85))), max(0.05, float(spec.get("lead", 0.45)))
         self.pen, self.horizon = max(0.8, float(spec.get("pen", 2.7))), float(spec.get("horizon", 0.7))
+        self.flight = Flight(spec["camera"], grid) if spec.get("camera") else None
         self._drawn: dict = {}
 
     # ------------------------------------------------------------------ the song on the ground
@@ -184,6 +188,12 @@ class MudLayer:
         punch = kicks[-1][3] * float(np.exp(-kicks[-1][2] / 0.12)) if kicks else 0.0
         river, dyes = self.river(t)
         x, y, z = self.eye(t)
+        seen = dict(horizon=self.horizon, turn=0.05 * np.sin(t * 0.29 + 0.5))
+        if self.flight:                                    # beside the way and over it; it looks ahead, off to a side, up or down
+            v = self.flight(t)
+            x, y, ahead = v.eye[0], v.eye[1], max(v.to[2] - v.eye[2], 0.1)
+            short = self.sys.H / min(self.sys.W, self.sys.H)
+            seen = dict(turn=np.arctan2(v.to[0] - v.eye[0], ahead), horizon=0.5 + 0.5 * v.lens * (v.eye[1] - v.to[1]) / ahead / short, lens=v.lens, lean=v.roll)
         return self.sys.render((x, y - 0.022 * punch, z), t, self.dry(t), kicks=kicks, jolts=self.snares(t), ticks=self.ticks(t), bubbles=self.bubbles(t),
                                marks=self.bars(t), river=river, dyes=dyes, pen=self.pen, chord=self._chord(t), glow=0.25 + 0.85 * one(self.glow),
-                               haze=one(self.haze), shine=one(self.level), punch=punch, horizon=self.horizon, turn=0.05 * np.sin(t * 0.29 + 0.5))
+                               haze=one(self.haze), shine=one(self.level), punch=punch, **seen)

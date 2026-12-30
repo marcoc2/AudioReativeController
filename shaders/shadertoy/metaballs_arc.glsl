@@ -22,6 +22,7 @@
 //          u_orbit          radians added to the camera's sway (rate: to drive it)
 //          u_video          0..1: with channel0: frame, the clip is the backdrop, seen through the glass
 
+#include "fly.glsl"
 uniform float u_n0 = 0.0, u_n1 = 0.0, u_n2 = 0.0, u_n3 = 0.0, u_n4 = 0.0, u_n5 = 0.0;
 uniform float u_n6 = 0.0, u_n7 = 0.0, u_n8 = 0.0, u_n9 = 0.0, u_n10 = 0.0, u_n11 = 0.0;
 uniform float u_tension = 0.0;
@@ -187,6 +188,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     float dist = 4.8 + 0.35 * sin(0.17 * iTime);
     vec3 target = vec3(0.0, -0.45, 0.0) + 0.8 * centre;
     vec3 ro = target + dist * vec3(cos(az) * cos(el), sin(el), sin(az) * cos(el));
+    if (flying()) { ro = flyEye(); target = flyTo(); uv = flyUv((2.0 * fragCoord - iResolution.xy) / min(iResolution.x, iResolution.y), 1.9); }
     vec3 fw = normalize(target - ro);
     vec3 rt = normalize(cross(fw, vec3(0.0, 1.0, 0.0)));
     vec3 up = cross(rt, fw);

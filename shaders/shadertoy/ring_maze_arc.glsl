@@ -37,6 +37,7 @@
 //          u_spin     how far the camera circles round the eye while it crosses one maze, in
 //                     turns
 
+#include "fly.glsl"
 uniform float u_travel = 0.0;
 uniform float u_fifths = 0.0;
 uniform float u_turn = 0.0;
@@ -373,7 +374,9 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
     phase = fract(u_travel);
     float sc = pow(Q, phase), az = spinA * phase;
     vec3 ro = sc * vec3(CAM_R * cos(az), CAM_R * sin(az), CAM_Z);
-    vec3 ww = normalize(-ro);
+    vec3 at_ = vec3(0.0);
+    if (flying()) { ro = sc * vec3(rot(az) * flyEye().xy, u_eye_z); at_ = sc * vec3(rot(az) * flyTo().xy, u_to_z); }      // in the maze's own size, turning with it
+    vec3 ww = normalize(at_ - ro);
     vec3 uu = normalize(cross(ww, vec3(0.0, 0.0, 1.0)));
     vec3 vv = cross(uu, ww);
     vec3 ldir = normalize(vec3(rot(az) * vec2(0.6, 0.45), 0.8));   // from behind the camera, turning with it
@@ -383,6 +386,7 @@ void mainImage(out vec4 fragColor, in vec2 fragCoord) {
         for (int sx = 0; sx < AA; sx++) {
             vec2 o = (vec2(float(sx), float(sy)) + 0.5) / float(AA) - 0.5;
             vec2 uv = (fragCoord + o - 0.5 * iResolution.xy) / unit;
+            uv = flyUv(uv, LENS);
             col += render(ro, normalize(uv.x * uu + uv.y * vv + LENS * ww), sc, ldir, 1.0 / (unit * LENS));
         }
     }
