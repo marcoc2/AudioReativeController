@@ -3406,6 +3406,11 @@ def build_compositor(base, video_cfg: dict, notes: Sequence,
             comp.add(Datamosh(spec, notes, width, height, fps, onset_loader=onset_loader, grid=grid,
                               cuts=getattr(base, "cut_times", None)), "normal", None)
             continue
+        if src_name == "liquid":                      # whatever moves, in liquid chrome (core/video/liquid.py)
+            from core.video.liquid import LiquidLayer
+            comp.add(LiquidLayer(spec, notes, width, height, fps, features_at=features_at,
+                                 onset_loader=onset_loader, grid=grid), "normal", None)
+            continue
         if src_name == "flame_lens":
             from core.video.flame_lens import FlameLens
             comp.add(FlameLens(spec, notes, width, height, fps, features_at=features_at,

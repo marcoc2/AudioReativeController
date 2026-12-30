@@ -1,0 +1,34 @@
+# Uni (Dilacerante): the two capybaras burn as they play (core/video/liquid.py, material: fire). The same reading of the
+# picture and the same fluid as examples/uni_liquid_chrome.yaml, with heat in place of metal: the figures are embers, what
+# moves feeds the flames.
+#
+#   kick     everything flares up
+#   snare    a shower of sparks, and the flames are torn
+#   bass     how fiercely they burn
+#   chord    red on the tonic (C#), towards gold the further its root is from it on the circle of fifths
+#   voice    lets the capybaras' own colours through
+#   hi-hat   the glow round it all flickers
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_liquid_fire.yaml --start-time 34.035 --bars 4 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_liquid_fire.mp4
+video:
+  layers:
+    - source: footage
+      file: render_output/uni/uni_capivaras_on_black.mp4
+      cues: [[33.0333, 0.0, 8.7]]     # a frame early: the cut falls on the bar
+
+    - source: liquid
+      material: fire
+      burn: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.03, release: 0.3, gain: 0.8, bias: 0.75, clip: [0.75, 1.5]}
+      rise: 1.0
+      trail: 0.95
+      flare: {track: drums (arc), notes: [36]}
+      sparks: {track: drums (arc), notes: [38]}
+      splash: {track: drums (arc), notes: [38]}
+      harmony: {score: input/uni/harmony, snap: "off"}
+      key: 1                        # C#
+      hue: 0.0
+      span: 0.09
+      own: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.45, gain: 0.7, clip: [0, 0.5]}
+      shine: {hits: {track: drums (arc), notes: [42]}, envelope: 0.12, gain: 0.7, bias: 0.9}

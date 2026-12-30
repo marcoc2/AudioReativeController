@@ -1,0 +1,34 @@
+# Uni (Dilacerante): the two capybaras turned into liquid chrome as they play (core/video/liquid.py). An FX: it takes the
+# picture below it, whatever that is, and what moves there drags the metal along.
+#
+#   kick     throws the metal outwards from the figure
+#   snare    tears it every way at once
+#   bass     makes it thicker: it flows less far
+#   chord    its root is the metal's colour (red is C#, the key; a fifth up, a twelfth of the wheel further)
+#   voice    lets the capybaras' own colours through
+#   hi-hat   a flash on the grooves
+#
+# The clip is the band alone on black (the frames of scenes/uni_capivaras_led_stage.yaml, from song second 33.067).
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_liquid_chrome.yaml --start-time 34.035 --bars 4 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_liquid_chrome.mp4
+video:
+  layers:
+    - source: footage
+      file: render_output/uni/uni_capivaras_on_black.mp4
+      cues: [[33.0333, 0.0, 8.7]]     # a frame early: the cut falls on the bar
+
+    - source: liquid
+      push: 2.4
+      thick: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.03, release: 0.25, gain: 0.55, clip: [0, 0.6]}
+      whirl: 1.0
+      trail: 0.8
+      burst: {track: drums (arc), notes: [36]}
+      splash: {track: drums (arc), notes: [38]}
+      harmony: {score: input/uni/harmony, snap: "off"}
+      key: 1                        # C#
+      hue: 0.0
+      own: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.45, gain: 0.9, clip: [0, 0.65]}
+      shine: {hits: {track: drums (arc), notes: [42]}, envelope: 0.10, gain: 0.45, bias: 0.85}
+      grooves: 70

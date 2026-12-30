@@ -1,0 +1,33 @@
+# Uni (Dilacerante): the two capybaras as a cloud of dots (core/video/liquid.py, material: dots). The same reading of the
+# picture and the same fluid as examples/uni_liquid_chrome.yaml; each dot has a home on the figure and a spring to it.
+#
+#   kick     blows the cloud outwards, and it comes back
+#   snare    scatters it every way
+#   bass     the size of the dots
+#   chord    its root colours the middle tones, the light and the shade go a hue further each way
+#   voice    lets the capybaras' own colours through
+#   hi-hat   some of the dots flash
+#   the cut  the dots of the drummer fly over and make the guitarist
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_liquid_dots.yaml --start-time 34.035 --bars 4 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_liquid_dots.mp4
+video:
+  layers:
+    - source: footage
+      file: render_output/uni/uni_capivaras_on_black.mp4
+      cues: [[33.0333, 0.0, 8.7]]     # a frame early: the cut falls on the bar
+
+    - source: liquid
+      material: dots
+      dots: 400000
+      push: 2.0
+      loose: 0.2
+      size: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.03, release: 0.25, gain: 0.6, bias: 0.85, clip: [0.85, 1.25]}
+      burst: {track: drums (arc), notes: [36]}
+      splash: {track: drums (arc), notes: [38]}
+      harmony: {score: input/uni/harmony, snap: "off"}
+      key: 1                        # C#
+      hue: 0.0
+      own: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.45, gain: 0.9, clip: [0, 0.65]}
+      twinkle: {hits: {track: drums (arc), notes: [42]}, envelope: 0.10, gain: 1.0}

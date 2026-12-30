@@ -92,6 +92,7 @@ NATIVE = {
     "pixel_sort":  ("core.video.pixel_sort", "PixelSort", "Matter", ()),
     "sandlines":   ("core.video.layers", "SandLinesLayer", "Matter", ()),
     "drops":       ("core.video.layers", "DropsLayer", "Matter", ()),
+    "liquid":      ("core.video.liquid", "LiquidLayer", "Matter", ()),
     "transition":  ("core.video.transition", "Transition", "Cuts", ("cuts",)),
     "datamosh":    ("core.video.datamosh", "Datamosh", "Cuts", ("cuts",)),
     "cast":        ("core.video.cast", "CastLayer", "Figures", ("masks",)),
