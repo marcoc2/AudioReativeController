@@ -27,7 +27,7 @@ video:
       burst: {track: drums (arc), notes: [36]}
       splash: {track: drums (arc), notes: [38]}
       harmony: {score: input/uni/harmony, snap: "off"}
-      key: 1                        # C#
+      key: 1
       hue: 0.0
       own: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.45, gain: 0.9, clip: [0, 0.65]}
       shine: {hits: {track: drums (arc), notes: [42]}, envelope: 0.10, gain: 0.45, bias: 0.85}

@@ -38,7 +38,7 @@ LAYER_SOURCES = (
     "shockwave", "slitscan", "grain", "echoes", "rgb_split", "mandelbox", "mandelbulb",
     "julia", "cubes", "chord_color", "transition", "flame_lens", "datamosh",
     "time_map", "kaleido_canon", "pixel_sort", "nebulabrot", "deep_zoom", "flythrough", "meters", "footage",
-    "blender", "glyph_ticker", "ink", "murmuration", "mud", "refracta", "jellyfish", "spinor", "flight", "group",
+    "blender", "glyph_ticker", "ink", "murmuration", "mud", "refracta", "jellyfish", "spinor", "flight", "liquid", "group",
 )
 
 
