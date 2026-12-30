@@ -1,0 +1,42 @@
+# Uni (Dilacerante), the crystal heaven (shaders/shadertoy/crystal_heaven_arc) alone, full frame: a flight over pale dunes
+# covered in flakes that flash in every colour, through gates of crystal lace, among clouds, to a sun whose rays break into
+# the spectrum. The voice is the sun and the length of its rays, a snare deals them anew, a kick is a wave of light that runs
+# over the dunes, a hat a flash of the flakes. The chord's notes colour a part of the flakes and its root tints the crystal;
+# the guitar runs up the ribs of the gates, the bass is how high the dunes are, a crash fills the air with sparks.
+#
+# Bars 95-102 of the song, where the voice comes back: under a gate at bars 97 and 101.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_crystal_heaven.yaml --start-time 177.657 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_crystal_heaven.mp4
+video:
+  layers:                           # no clips: the place makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/crystal_heaven_arc
+      subframes: 3                  # what is near is a streak, as one flies over it
+      shutter: 0.5
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_pace: 0.25                # a gate every four bars
+        u_last: 25                  # the one at bar 101 is the last: it ends under the open sky
+        u_chord: {struck: {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
+        u_level: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.45, gain: 1.7, clip: [0, 1]}
+        u_play: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_swell: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.25, release: 0.8, gain: 0.6, clip: [0, 1]}
+        u_kick_t: {since: {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+      camera:                       # from where the flight is: x across, y above the ground, z ahead
+        from: 95
+        keys:
+          - {at: 0, eye: [-2.6, 1.3, 0], to: [-0.6, 3.8, 9], lens: 1.15, roll: -8}
+          - {at: 1, eye: [-1.6, 1.9, 0], to: [-0.4, 5.4, 9], lens: 1.10, roll: -3}
+          - {at: 2, eye: [0.6, 2.4, 0], to: [-0.6, 6.4, 9], lens: 1.05, roll: 5}
+          - {at: 3, eye: [2.8, 3.6, 0], to: [0.4, 6.2, 9], lens: 1.10, roll: 10}
+          - {at: 4, eye: [2.2, 6.2, 0], to: [0.0, 6.6, 9], lens: 1.20, roll: 4}
+          - {at: 5, eye: [-0.6, 4.4, 0], to: [-0.4, 7.4, 9], lens: 1.12, roll: -6}
+          - {at: 6, eye: [-2.4, 2.0, 0], to: [-1.0, 6.4, 9], lens: 1.05, roll: -10}
+          - {at: 7, eye: [-0.8, 1.4, 0], to: [-1.0, 5.6, 9], lens: 1.12, roll: -2}
+          - {at: 8, eye: [0.8, 3.0, 0], to: [-0.4, 7.0, 9], lens: 1.35, roll: 6}
