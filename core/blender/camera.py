@@ -47,8 +47,8 @@ def _bar_and_phase(db: np.ndarray, t: float):
     if i < 0:
         return 1, 0.0
     if i >= len(db) - 1:
-        span = db[-1] - db[-2]
-        return i + 1, min((t - db[i]) / span, 1.0)
+        more, phase = divmod((t - db[i]) / (db[-1] - db[-2]), 1.0)          # the song goes on after its MIDI: so do its bars
+        return i + 1 + int(more), phase
     return i + 1, (t - db[i]) / (db[i + 1] - db[i])
 
 

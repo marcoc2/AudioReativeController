@@ -74,3 +74,10 @@ def test_a_shader_films_from_the_same_place():
 def test_a_shot_can_travel_nearer():
     shot = {"target": [0, 0, 1], "distance": [6, 4], "elevation": 0}
     assert [round(float(-camera.place(shot, 0.0, k)[0][1]), 6) for k in (0.0, 0.5, 1.0)] == [6.0, 5.0, 4.0]
+
+
+def test_a_shot_goes_on_after_the_midi_ends():
+    db = np.arange(0.0, 9.0, 2.0)                                   # five bars known, the song longer
+    spec = {"every": 3, "from": 4, "list": [{"target": [0, 0, 1], "distance": [4, 10], "turn": 0}]}
+    far = lambda t: float(np.linalg.norm(np.subtract(camera.shot_at(spec, db, t)[0], [0, 0, 1])))         # noqa: E731
+    assert [far(t) for t in (6.0, 8.0, 10.0, 11.0)] == pytest.approx([4.0, 6.0, 8.0, 9.0])
