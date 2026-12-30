@@ -1,0 +1,439 @@
+# Uni (Dilacerante), the guitar solo: bars 117-167, an effect every two bars, each flown by a camera of its own, faster and
+# nearer than in the sung part. The solo leads and the drums do not: every effect, every camera and the picture's own
+# texture follow the solo guitar's own recording (input/uni/uni_solo_guitar.wav, from the song's project: the guitar stem has the
+# rhythm guitar in it, whose pulse is the beat): its notes, bends, vibrato, how long it holds, and its wah pedal.
+#
+#   python -m core.lead input/uni/uni_solo_guitar.wav --midi input/uni/uni_arc.mid --midi-offset 0.019 --output input/uni/uni_solo_arc.mid
+#
+#   python tools/effect_reel.py scenes/uni_reel_solo.yaml --output render_output/uni/uni_reel_solo.mp4
+song: input/uni/uni_mix.wav
+midi: input/uni/uni_solo_arc.mid         # uni_arc.mid and the solo's notes (core/lead.py)
+midi_offset: 0.019
+knobs:
+  - &score {score: input/uni/harmony}
+  - &note {lead: input/uni/uni_solo_guitar.wav, part: note}
+  - &solo {lead: input/uni/uni_solo_guitar.wav, part: level}
+  - &pick {lead: input/uni/uni_solo_guitar.wav, part: pick}
+  - &bend {lead: input/uni/uni_solo_guitar.wav, part: bend}
+  - &shake {lead: input/uni/uni_solo_guitar.wav, part: shake}
+  - &wah {lead: input/uni/uni_solo_guitar.wav, part: wah}
+  - &quack {lead: input/uni/uni_solo_guitar.wav, part: quack}
+  - &hold {lead: input/uni/uni_solo_guitar.wav, part: hold}
+  - &swell {lead: input/uni/uni_solo_guitar.wav, part: swell}
+  - &hue {harmony: *score, glide: 1.5}
+  - &tension {chord: *score, part: tension, glide: 0.6}
+follow: {lead: input/uni/uni_solo_guitar.wav}
+conduct:                                        # what the shared scenes give to the band, the solo takes
+  - {from: {track: drums (arc), notes: [36]}, to: {track: solo}}
+  - {from: {track: drums (arc), notes: [38]}, to: {track: solo peaks}}
+  - {from: {track: drums (arc), notes: [42]}, to: {track: solo soft}}
+  - {from: {track: drums (arc), notes: [49]}, to: {track: solo phrases}}
+  - {from: {track: drums (arc), notes: [36, 38]}, to: {track: solo}}
+  - {from: {track: drums (arc), notes: [42, 49]}, to: {track: solo soft}}
+  - {from: {tune: input/uni/dilacerante-001-voices.mp3, part: note}, to: *note}
+  - {from: {tune: input/uni/dilacerante-001-voices.mp3, part: level}, to: *solo}
+  - {from: {feature: level, audio: input/uni/dilacerante-001-voices.mp3}, to: *solo}
+  - {from: {mouth: input/uni/dilacerante-001-voices.mp3}, to: *wah}
+  - {from: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3}, to: *wah}
+  - {from: {audio: input/uni/dilacerante-002-guitar.mp3}, to: {track: solo}}
+  - {from: {tune: input/uni/dilacerante-003-bass.mp3, part: level}, to: *swell}
+  - {from: {feature: level, audio: input/uni/dilacerante-003-bass.mp3}, to: *swell}
+  - {from: {audio: input/uni/dilacerante-003-bass.mp3}, to: {track: solo soft}}
+  - {from: {feature: level, audio: input/uni/dilacerante-004-organ.mp3}, to: *hold}
+over:
+  - source: shadertoy                           # the picture's detail opens and closes with the pedal
+    file: shaders/shadertoy/wah_lens_arc.glsl
+    channel0: frame
+    uniforms: {u_wah: *wah, u_quack: *quack, u_note: *note, u_bend: *bend, u_shake: *shake, u_hold: *hold, u_level: *solo}
+number_from: 31                                 # after the sung reel's 30
+blocks:
+  - bars: [117, 118]                            # ink like embers, falling through the night
+    name: ink embers
+    scene: examples/uni_ink.yaml
+    lead: 4
+    set:
+      since: 209.64829066666667
+      floor: 0.0
+      ceiling: 0.0
+      water: [14, 20, 58]
+      palette: [[255, 190, 40], [255, 110, 20], [235, 30, 40], [255, 60, 130]]
+      drop_color: [255, 150, 30]
+      glow: {lead: input/uni/uni_solo_guitar.wav, part: wah, gain: 0.8, bias: 0.5}
+      drop:                                     # (no drops: they look like eyes)
+      tint: {lead: input/uni/uni_solo_guitar.wav, part: hold, gain: 0.5}
+      turbulence: {lead: input/uni/uni_solo_guitar.wav, part: shake, gain: 1.6, bias: 1.0}
+      inks:
+        - {note: *note, level: *solo, from: top, force: 2.0, amount: 2.2, width: 2.2, low: 40, high: 68}
+        - {chord: {struck: *score}, level: *solo, from: bottom, force: 1.7, amount: 1.9, width: 1.5}
+    flat: {relief: 0.0, blur: 0.0, size: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [-0.2, -0.65, 0.75], to: [-0.1, -0.5, 0.0], lens: 1.3, roll: -24}
+        - {at: 1, eye: [0.0, 0.0, 0.85], to: [0.0, 0.0, 0.0], lens: 1.35, roll: -2}
+        - {at: 2, eye: [0.3, 0.05, 1.0], to: [0.2, -0.1, 0.0], lens: 1.35, roll: 22}
+  - bars: [119, 120]                            # over the strings the solo is played on
+    scene: examples/uni_strings.yaml
+    set: {uniforms: {u_note1: *note, u_level1: *solo, u_guitar: *solo, u_level3: 0}}
+    camera:
+      keys:
+        - {at: 0, eye: [0.60, 0.80, 1.15], to: [0.2, 0.35, 0.0], lens: 1.7, roll: 60}
+        - {at: 1, eye: [0.05, 0.10, 0.85], to: [0.0, 0.0, 0.0], lens: 1.4, roll: 35}
+        - {at: 2, eye: [-0.50, -0.70, 1.2], to: [-0.1, -0.2, 0.0], lens: 1.6, roll: 5}
+  - bars: [121, 122]                            # through the city rolled into a tube
+    scene: examples/uni_hex_city.yaml
+    lead: 2
+    set: {uniforms: {u_form: 2, u_low: 49, u_top: 71, u_rings: *wah}}
+    camera:
+      keys:
+        - {at: 0, eye: [-1.6, -4.0, 4.4], to: [0.0, 0.0, 4.0], lens: 1.0, roll: -15}
+        - {at: 1, eye: [0.8, -1.0, 4.0], to: [0.0, 4.0, 4.4], lens: 0.95, roll: 15}
+        - {at: 2, eye: [1.4, 3.5, 5.0], to: [0.0, 8.5, 4.6], lens: 0.9, roll: 50}
+  - bars: [123, 124]                            # up against the glass
+    scene: examples/uni_refracta.yaml
+    lead: 1
+    set: {low: 49, high: 71, strings: *shake, film_bands: 1.6}
+    camera:
+      keys:
+        - {at: 0, eye: [2.4, -1.1, 2.6], to: [0.0, 0.1, 0.0], lens: 1.9, roll: -12}
+        - {at: 1, eye: [0.2, 0.5, 2.3], to: [0.0, 0.0, 0.0], lens: 1.4, roll: 6}
+        - {at: 2, eye: [-2.2, 1.8, 1.6], to: [0.0, 0.0, 0.0], lens: 1.6, roll: 26}
+  - bars: [125, 126]                            # in through the sponge's hole
+    layer:
+      source: shadertoy
+      file: shaders/shadertoy/menger_arc.glsl
+      uniforms:
+        u_level: 3.0
+        u_twist: {lead: input/uni/uni_solo_guitar.wav, part: bend, gain: 0.035, bias: 0.0, smooth: 0.05}
+        u_hole: {lead: input/uni/uni_solo_guitar.wav, part: wah, gain: 0.42, bias: 0.82, smooth: 0.06}
+        u_kick: *pick
+        u_hue: *hue
+    camera:
+      keys:
+        - {at: 0, eye: [0.9, 0.7, 2.6], to: [0.0, 0.0, 0.6], lens: 1.3, roll: 10}
+        - {at: 1, eye: [0.05, 0.05, 1.25], to: [0.0, 0.0, -0.4], lens: 1.0, roll: 0}
+        - {at: 2, eye: [-0.05, 0.0, 0.1], to: [-0.35, 0.05, -1.4], lens: 0.85, roll: -30}
+  - bars: [127, 128]                            # coral and navy across a lagoon
+    name: ink coral
+    scene: examples/uni_ink.yaml
+    lead: 4
+    set:
+      since: 228.54829066666667
+      floor: 0.0
+      ceiling: 0.0
+      water: [140, 222, 212]
+      palette: [[255, 95, 80], [200, 20, 70], [20, 40, 120], [255, 150, 60]]
+      drop_color: [15, 25, 80]
+      glow: 0.25
+      drop:                                     # (no drops: they look like eyes)
+      tint: {lead: input/uni/uni_solo_guitar.wav, part: hold, gain: 0.5}
+      turbulence: {lead: input/uni/uni_solo_guitar.wav, part: shake, gain: 1.6, bias: 1.0}
+      inks:
+        - {note: *note, level: *solo, from: left, force: 2.0, amount: 2.0, width: 2.0, low: 52, high: 71}
+        - {note: *note, level: *wah, from: right, force: 1.7, amount: 1.8, width: 1.7, low: 52, high: 71}
+        - {chord: {struck: *score}, level: *solo, from: bottom, force: 1.9, amount: 1.8, width: 1.4}
+    flat: {relief: 0.0, blur: 0.0, size: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [-0.35, 0.35, 0.95], to: [-0.15, 0.25, 0.0], lens: 1.4, roll: -24}
+        - {at: 1, eye: [0.0, 0.15, 0.75], to: [0.05, 0.1, 0.0], lens: 1.3, roll: 0}
+        - {at: 2, eye: [0.35, -0.3, 1.0], to: [0.15, -0.2, 0.0], lens: 1.4, roll: 26}
+  - bars: [129, 130]                            # down the tube of LEDs
+    layer:
+      source: shadertoy
+      file: shaders/shadertoy/moire_led_arc.glsl
+      uniforms:
+        u_p0: {struck: *score, part: pitch, k: 0}
+        u_l0: *hold
+        u_p1: *note
+        u_l1: *solo
+        u_since: {since: {track: solo}}
+        u_tension: *wah
+        u_root: {lead: input/uni/uni_solo_guitar.wav, part: note, gain: 1.0, bias: -48, smooth: 0.12}
+        u_kick: {lead: input/uni/uni_solo_guitar.wav, part: pick, gain: 0.45}
+        u_fly: {lead: input/uni/uni_solo_guitar.wav, part: flow, gain: 1.3, bias: 0}
+        u_video: 0.0
+    camera:
+      keys:
+        - {at: 0, eye: [0.55, 0.4, 0], to: [0, 0, 2.0], lens: 1.2, roll: -10}
+        - {at: 1, eye: [-0.2, -0.55, 0], to: [0.2, 0.2, 2.0], lens: 1.0, roll: 25}
+        - {at: 2, eye: [-0.6, 0.35, 0], to: [0.1, -0.1, 2.0], lens: 1.0, roll: 80}
+  - bars: [131, 132]                            # round the crystal, close
+    layer:
+      source: shadertoy
+      file: shaders/shadertoy/kifs_acorde_arc.glsl
+      uniforms:
+        u_mode: {chord: *score, part: mode, glide: 0.4}
+        u_root: {lead: input/uni/uni_solo_guitar.wav, part: note, gain: 1.0, bias: -48, smooth: 0.15}
+        u_third: {chord: *score, part: tone, tone: 1}
+        u_fifth: {chord: *score, part: tone, tone: 2}
+        u_kick: *pick
+        u_snare: *shake
+        u_glow: *wah
+        u_p0: *note
+        u_l0: *solo
+    camera:
+      keys:
+        - {at: 0, eye: [1.0, 0.8, -1.1], to: [0, 0, 0], lens: 1.2, roll: 25}
+        - {at: 1, eye: [1.3, -0.2, 0.3], to: [0, 0, 0], lens: 1.1, roll: 0}
+        - {at: 2, eye: [0.4, -0.9, 1.1], to: [0, 0, 0], lens: 1.05, roll: -25}
+  - bars: [133, 134]                            # the line drawn in paint, wide when the pedal opens, combed at its peaks
+    scene: examples/uni_comb_marbling.yaml
+    lead: 4
+    set: {uniforms: {u_note1: *note, u_level1: *solo, u_level3: 0, u_guitar: *wah, u_clear: 0, u_high: 0}}
+    flat: {relief: 0.10}
+    camera:
+      keys:
+        - {at: 0, eye: [-0.6, 0.8, 0.95], to: [-0.2, 0.4, 0.0], lens: 1.3, roll: 18}
+        - {at: 1, eye: [0.0, 0.05, 0.70], to: [0.0, 0.0, 0.0], lens: 1.25, roll: 0}
+        - {at: 2, eye: [0.6, -0.8, 0.95], to: [0.3, -0.5, 0.0], lens: 1.3, roll: -20}
+  - bars: [135, 136]                            # blue and violet rising through yellow
+    name: ink on yellow
+    scene: examples/uni_ink.yaml
+    lead: 4
+    set:
+      since: 243.681624
+      floor: 0.0
+      ceiling: 0.0
+      water: [255, 205, 60]
+      palette: [[25, 40, 190], [110, 20, 150], [215, 20, 60], [0, 120, 130]]
+      drop_color: [20, 10, 60]
+      glow: 0.25
+      drop:                                     # (no drops: they look like eyes)
+      tint: {lead: input/uni/uni_solo_guitar.wav, part: hold, gain: 0.5}
+      turbulence: {lead: input/uni/uni_solo_guitar.wav, part: shake, gain: 1.6, bias: 1.0}
+      inks:
+        - {note: *note, level: *solo, from: bottom, force: 2.0, amount: 2.0, width: 2.1, low: 48, high: 67}
+        - {note: *note, level: *wah, from: top, force: 1.7, amount: 1.8, width: 1.7, low: 48, high: 67}
+    flat: {relief: 0.0, blur: 0.0, size: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [0.3, -0.7, 1.0], to: [0.1, -0.45, 0.0], lens: 1.4, roll: 30}
+        - {at: 1, eye: [0.1, -0.1, 0.8], to: [0.0, 0.0, 0.0], lens: 1.35, roll: 8}
+        - {at: 2, eye: [-0.25, 0.55, 1.05], to: [-0.05, 0.4, 0.0], lens: 1.45, roll: -16}
+  - bars: [137, 138]                            # from right under the bell
+    scene: examples/uni_jellyfish.yaml
+    lead: 1
+    set: {low: 49, high: 71, tremor: *shake, force: *swell, film_bands: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [-1.6, -4.8, 2.6], to: [0.0, -0.2, 0.0], lens: 2.2, roll: -20}
+        - {at: 1, eye: [0.9, -3.4, 2.2], to: [0.0, -0.1, 0.0], lens: 1.7, roll: 10}
+        - {at: 2, eye: [3.0, -0.9, 2.2], to: [0.0, -0.2, 0.0], lens: 1.8, roll: 35}
+  - bars: [139, 140]                            # a corridor taken at a roll
+    layer:
+      source: shadertoy
+      file: shaders/shadertoy/opart_corridor_arc.glsl
+      uniforms:
+        u_travel: {lead: input/uni/uni_solo_guitar.wav, part: flow, gain: 0.36, bias: 0}
+        u_steps: {groove: {track: solo}, part: steps}
+        u_kicks: {groove: {track: solo}}
+        u_kicks_next: {groove: {track: solo}, ago: -1}
+        u_snares: {groove: {track: solo peaks}}
+        u_snares_next: {groove: {track: solo peaks}, ago: -1}
+        u_hats: {groove: {track: solo soft}}
+        u_hats_next: {groove: {track: solo soft}, ago: -1}
+        u_kick: *pick
+        u_snare: *quack
+        u_hat: *hold
+        u_hue: *hue
+        u_spread: {lead: input/uni/uni_solo_guitar.wav, part: wah, gain: 0.42, bias: 0.08}
+        u_tension: *shake
+        u_size: {chord: *score, part: size}
+        u_sides: 6
+        u_corner: 0
+    camera:
+      keys:
+        - {at: 0, eye: [-0.45, -0.4, 0.0], to: [0.0, 0.1, 2.5], lens: 0.95, roll: 10}
+        - {at: 1, eye: [0.3, 0.45, 0.0], to: [0.0, 0.0, 2.5], lens: 0.8, roll: 60}
+        - {at: 2, eye: [0.5, -0.3, 0.0], to: [-0.1, 0.1, 2.5], lens: 0.7, roll: 150}
+  - bars: [141, 142]                            # neon in black water
+    name: ink neon
+    scene: examples/uni_ink.yaml
+    lead: 4
+    set:
+      since: 255.01495733333334
+      floor: 0.0
+      ceiling: 0.0
+      water: [8, 8, 22]
+      palette: [[30, 240, 220], [80, 255, 90], [150, 60, 255], [255, 40, 200]]
+      drop_color: [60, 200, 255]
+      glow: {lead: input/uni/uni_solo_guitar.wav, part: wah, gain: 1.0, bias: 0.7}
+      drop:                                     # (no drops: they look like eyes)
+      tint: {lead: input/uni/uni_solo_guitar.wav, part: hold, gain: 0.5}
+      turbulence: {lead: input/uni/uni_solo_guitar.wav, part: shake, gain: 1.6, bias: 1.0}
+      inks:
+        - {note: *note, level: *solo, from: right, force: 2.0, amount: 2.2, width: 2.0, low: 48, high: 67}
+        - {note: *note, level: *wah, from: left, force: 1.8, amount: 2.0, width: 1.8, low: 48, high: 67}
+        - {chord: {struck: *score}, level: *solo, from: bottom, force: 2.0, amount: 1.8, width: 1.4}
+    flat: {relief: 0.0, blur: 0.0, size: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [0.35, 0.0, 0.75], to: [0.15, 0.0, 0.0], lens: 1.2, roll: -34}
+        - {at: 1, eye: [0.0, 0.2, 1.0], to: [0.0, 0.1, 0.0], lens: 1.5, roll: -6}
+        - {at: 2, eye: [-0.3, 0.45, 0.8], to: [-0.1, 0.3, 0.0], lens: 1.3, roll: 24}
+  - bars: [143, 144]                            # in between the cables
+    scene: examples/uni_spinor.yaml
+    set: {note: *note, level: *solo, cables: [*solo, *swell, *wah, *hold, *shake, *pick], parts: [note, root, note, third, fifth, white]}
+    camera:
+      keys:
+        - {at: 0, eye: [3.4, -2.2, 3.0], to: [0.0, 0.0, 0.0], lens: 3.0, roll: -20}
+        - {at: 1, eye: [0.6, -0.9, 3.4], to: [0.0, 0.0, 0.0], lens: 2.2, roll: 6}
+        - {at: 2, eye: [-2.4, 1.6, 2.2], to: [0.0, 0.0, 0.0], lens: 2.0, roll: 34}
+  - bars: [145, 146]                            # the maze, dropping into its middle
+    layer:
+      source: shadertoy
+      file: shaders/shadertoy/ring_maze_arc.glsl
+      uniforms:
+        u_travel: {lead: input/uni/uni_solo_guitar.wav, part: flow, gain: 0.42, bias: 0}
+        u_fifths: {chord: *score, part: fifths, glide: 0.35, ahead: 0.4}
+        u_light: *wah
+        u_turn: {lead: input/uni/uni_solo_guitar.wav, part: bend, gain: 0.05, bias: 0, smooth: 0.05}
+        u_arrive: *hold
+        u_kick: *pick
+        u_tension: *shake
+        u_hue: *hue
+    camera:
+      keys:
+        - {at: 0, eye: [0.9, -0.6, 0.7], to: [0.0, 0.0, 0.0], lens: 1.2, roll: 20}
+        - {at: 1, eye: [-0.3, -0.75, 0.6], to: [0.0, 0.0, 0.0], lens: 1.05, roll: -15}
+        - {at: 2, eye: [-0.35, 0.1, 0.6], to: [0.0, 0.0, 0.0], lens: 0.95, roll: -70}
+  - bars: [147, 148]                            # gold and turquoise through red
+    name: ink on red
+    scene: examples/uni_ink.yaml
+    lead: 4
+    set:
+      since: 266.3482906666667
+      floor: 0.0
+      ceiling: 0.0
+      water: [178, 18, 42]
+      palette: [[255, 200, 50], [20, 215, 200], [255, 130, 30], [30, 20, 70]]
+      drop_color: [25, 8, 40]
+      glow: 0.55
+      drop:                                     # (no drops: they look like eyes)
+      tint: {lead: input/uni/uni_solo_guitar.wav, part: hold, gain: 0.5}
+      turbulence: {lead: input/uni/uni_solo_guitar.wav, part: shake, gain: 1.6, bias: 1.0}
+      inks:
+        - {note: *note, level: *solo, from: top, force: 2.0, amount: 2.2, width: 2.1, low: 56, high: 71}
+        - {note: *note, level: *wah, from: right, force: 1.8, amount: 2.0, width: 1.7, low: 56, high: 71}
+    flat: {relief: 0.0, blur: 0.0, size: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [-0.3, -0.2, 0.7], to: [-0.1, -0.1, 0.0], lens: 1.15, roll: 18}
+        - {at: 1, eye: [0.0, 0.35, 0.9], to: [0.0, 0.25, 0.0], lens: 1.4, roll: -10}
+        - {at: 2, eye: [0.3, 0.65, 1.1], to: [0.1, 0.45, 0.0], lens: 1.55, roll: -34}
+  - bars: [149, 150]                            # in and out of the foam
+    layer:
+      source: shadertoy
+      file: shaders/shadertoy/bolhas_arc.glsl
+      uniforms:
+        u_s: {lead: input/uni/uni_solo_guitar.wav, part: wah, gain: 0.17, bias: 1.04, smooth: 0.06}
+        u_note: *note
+        u_light: *solo
+        u_hue: *hue
+        u_travel: 0.0
+    camera:
+      keys:
+        - {at: 0, eye: [-0.62, 1.10, -0.35], to: [0.30, 0.85, -0.70], lens: 1.0, roll: 25}
+        - {at: 1, eye: [0.05, 0.75, -0.55], to: [0.90, 0.95, -0.10], lens: 0.8, roll: 0}
+        - {at: 2, eye: [0.60, 0.80, 0.05], to: [0.45, 1.05, 1.00], lens: 0.8, roll: -30}
+  - bars: [151, 152]                            # out of the spiral, turning
+    scene: examples/uni_doyle_spiral.yaml
+    lead: 2
+    set: {uniforms: {u_high: 0, u_note1: *note, u_level1: *solo, u_level3: 0, u_play: *wah}}
+    flat: {relief: 0.14}
+    camera:
+      keys:
+        - {at: 0, eye: [0.25, 0.3, 0.55], to: [0.0, 0.0, 0.0], lens: 1.1, roll: 80}
+        - {at: 1, eye: [-0.55, 0.3, 0.9], to: [0.0, 0.0, 0.0], lens: 1.1, roll: 20}
+        - {at: 2, eye: [-0.6, -0.8, 1.3], to: [0.0, 0.0, 0.0], lens: 1.3, roll: -50}
+  - bars: [153, 154]                            # low among the marbles
+    layer:
+      source: shadertoy
+      file: shaders/shadertoy/marbles_arc.glsl
+      uniforms:
+        u_p0: {struck: *score, part: pitch, k: 0}
+        u_l0: *hold
+        u_p1: {struck: *score, part: pitch, k: 1}
+        u_l1: *swell
+        u_p2: {struck: *score, part: pitch, k: 2}
+        u_l2: *wah
+        u_p3: *note
+        u_l3: *solo
+        u_hop: {before: {track: solo peaks}, window: 0.3}
+        u_kick: *pick
+        u_root: {chord: *score, part: root, glide: 0.5}
+        u_mode: *wah
+        u_tension: *quack
+    camera:
+      keys:
+        - {at: 0, eye: [-2.7, 0.8, 2.2], to: [0, 0.2, 0], lens: 1.5, roll: 10}
+        - {at: 1, eye: [-0.4, 0.75, 2.9], to: [0, 0.2, 0], lens: 1.35, roll: 0}
+        - {at: 2, eye: [2.3, 2.1, 2.0], to: [0, 0.1, 0], lens: 1.4, roll: -14}
+  - bars: [155, 156]                            # rising through the ink
+    scene: examples/uni_ink.yaml
+    lead: 4
+    set:
+      since: 281.481624
+      floor: 0.0
+      ceiling: 0.0
+      inks:                                     # one ink, the line itself: wide when the pedal is open
+        - {note: *note, level: *solo, from: top, force: 2.0, amount: 2.0, low: 49, high: 71}
+        - {note: *note, level: *wah, from: bottom, force: 1.6, amount: 1.5, low: 49, high: 71}
+    flat: {relief: 0.0, blur: 0.0, size: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [-0.3, -0.6, 1.05], to: [-0.1, -0.4, 0.0], lens: 1.5, roll: -16}
+        - {at: 1, eye: [0.2, 0.0, 0.85], to: [0.0, 0.1, 0.0], lens: 1.5, roll: 6}
+        - {at: 2, eye: [0.25, 0.6, 1.05], to: [0.05, 0.4, 0.0], lens: 1.5, roll: 24}
+  - bars: [157, 158]                            # over the crowd and onto the stage
+    scene: examples/uni_led_stage.yaml
+    set: {uniforms: {u_voice: *solo, u_play: *wah}}
+    camera:
+      keys:
+        - {at: 0, eye: [1.7, 1.9, -4.4], to: [0.0, 0.9, 0.0], lens: 1.6, roll: -14}
+        - {at: 1, eye: [0.3, 0.8, -3.0], to: [0.0, 1.2, 0.0], lens: 1.2, roll: 4}
+        - {at: 2, eye: [-0.9, 0.35, -2.1], to: [0.1, 1.4, -0.1], lens: 1.0, roll: 18}
+  - bars: [159, 160]                            # pulled along the ribbons
+    scene: examples/uni_fractal_ribbons.yaml
+    lead: 2
+    set: {uniforms: {u_high: 0, u_note1: *note, u_level1: *solo, u_level3: 0, u_guitar: *wah}}
+    flat: {relief: 0.14}
+    camera:
+      keys:
+        - {at: 0, eye: [0.7, 0.9, 0.9], to: [0.3, 0.5, 0.0], lens: 1.2, roll: 40}
+        - {at: 1, eye: [0.0, 0.1, 0.7], to: [0.0, 0.0, 0.0], lens: 1.1, roll: 0}
+        - {at: 2, eye: [-0.7, -0.8, 1.1], to: [-0.2, -0.5, 0.0], lens: 1.2, roll: -45}
+  - bars: [161, 162]                            # black ink and vermilion settling on paper, as the last note dies
+    name: ink on paper
+    scene: examples/uni_ink.yaml
+    lead: 4
+    plain: true                                 # the solo ends in here: the band's own ink fills the paper
+    set:
+      since: 292.8149573333334
+      floor: 0.0
+      ceiling: 0.0
+      water: [244, 234, 212]
+      palette: [[25, 22, 28], [45, 40, 60], [215, 45, 25]]
+      drop_color: [20, 18, 24]
+      glow: 0
+      drop:                                     # (no drops: they look like eyes)
+      tint: {lead: input/uni/uni_solo_guitar.wav, part: hold, gain: 0.5}
+      turbulence: {lead: input/uni/uni_solo_guitar.wav, part: shake, gain: 1.6, bias: 1.0}
+      fade: 0.12
+      cut:
+      sprinkle:
+      stir:
+      inks:
+        - {note: *note, level: *solo, from: left, force: 1.8, amount: 2.0, width: 1.5, low: 55, high: 71}
+        - {chord: {struck: *score}, level: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}, from: right, force: 1.5, amount: 1.9, width: 1.6}
+        - {chord: {struck: *score}, level: {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}, from: bottom, force: 1.4, amount: 1.8, width: 1.5}
+    flat: {relief: 0.0, blur: 0.0, size: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [0.0, -0.35, 0.7], to: [0.0, -0.2, 0.0], lens: 1.2, roll: -20}
+        - {at: 1, eye: [0.05, 0.0, 0.95], to: [0.0, 0.0, 0.0], lens: 1.4, roll: -4}
+        - {at: 2, eye: [0.0, 0.1, 1.3], to: [0.0, 0.0, 0.0], lens: 1.6, roll: 10}
+  - bars: [163, 167]                            # the band itself, on the last chord (its cameras are in the scene: Blender's too)
+    scene: scenes/uni_reel_capivaras.yaml
+    plain: true                                 # the solo is over: the band again
+    lead: 0

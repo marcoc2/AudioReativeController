@@ -1,0 +1,132 @@
+# Uni (Dilacerante): the KHAPIWARA band plays on the LED stage. Three layers, one camera:
+#
+#   1. the stage behind the band (shaders/shadertoy/led_stage_arc.glsl, u_band: 1): the screens are the bar, sixteen steps
+#      climbing from the front of the stage to the ceiling, each lit by the drum hit on its step
+#   2. the two capybaras (core/video/blender_layer.py), alone: the forest, the ground and the panel of their Blender scene
+#      are left out (hide:), and the screens behind light them (lit:). Every drum note is a stroke, the guitar strums where the
+#      guitar stem strikes, the mouths follow the voice
+#   3. the stage before the band (u_band: 2): lasers on the kick, beams on the snare, smoke on the crash, the crowd
+#
+# (Bars 163-167: the end of scenes/uni_reel_solo.yaml.) ``shots`` moves Blender's camera and the shader's ({shot: ..}): one cut, at bar 165.
+#
+video:
+  layers:                           # no clips: the stage and the band make the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/led_stage_arc.glsl
+      uniforms: &stage
+        u_band: 1
+        u_bar: {bar: {steady: true}}
+        u_steps: {groove: &kicks {track: drums (arc), notes: [36]}, part: steps}
+        u_kicks: {groove: *kicks}
+        u_snares: {groove: &snares {track: drums (arc), notes: [38]}}
+        u_hats: {groove: &hats {track: drums (arc), notes: [42]}}
+        u_kicks_was: {groove: *kicks, ago: 1}
+        u_snares_was: {groove: *snares, ago: 1}
+        u_hats_was: {groove: *hats, ago: 1}
+        u_kick_t: {since: *kicks}
+        u_kick_n: {count: *kicks, per: song}
+        u_snare_t: {since: *snares}
+        u_hat_t: {since: *hats}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_chord: {struck: {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
+        u_voice: {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+        u_play: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_bass: {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+        u_haze: {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}
+        u_phrase: 4
+        u_lens: &lens 28
+        u_eye_x:
+          shot: &shots              # metres of the Blender scene; azimuth 0 is the front, positive to the picture's right
+            every: 3                # bars 163-164, then 165-167
+            from: 162
+            turn: 10
+            list:
+              - {target: [1.35, -0.45, 1.35], azimuth: -34, elevation: 3, distance: [4.6, 3.2], turn: 44}   # round the guitarist, coming in
+              - {target: [0.65, 0.00, 1.85], azimuth: 14, elevation: 2, distance: [4.2, 8.2], turn: -22}     # away over the crowd, on the last chord
+          part: x
+        u_eye_y: {shot: *shots, part: y}
+        u_eye_z: {shot: *shots, part: z}
+        u_to_x: {shot: *shots, part: to_x}
+        u_to_y: {shot: *shots, part: to_y}
+        u_to_z: {shot: *shots, part: to_z}
+
+    - source: blender
+      file: F:/workspace/labs/capybara-drummer/capybara_drummer.blend
+      camera: Camera_9x16
+      hide: [Forest, Mountains, ARC_screen, Ground]
+      lens: *lens
+      shift: [0, 0]
+      transparent: true
+      lit:                          # the stage's own screens and lamps light them, and the floor mirrors them
+        file: shaders/shadertoy/led_stage_arc.glsl
+        mirror: 0.5
+        uniforms: {<<: *stage, u_band: 3}
+        surfaces:
+          Carpincho.Material: {skin: true, gloss: 0.22, metal: 0, thin: [ARC_ear_L, ARC_ear_R]}
+          lambert2: {gloss: 0.9, metal: 1}          # cymbals
+          BassDrumHead_front: {gloss: 0.45, metal: 0}
+          Drumstick_wood: {gloss: 0.4, metal: 0}
+          Face_sclera: &eye {gloss: 0.95, metal: 0}
+          Face_iris: *eye
+          Face_lid: {skin: true, gloss: 0.22, metal: 0}
+          Face_teeth: {gloss: 0.7, metal: 0}
+          Face_tongue: {gloss: 0.7, metal: 0}
+          Guitar_body1: &varnish {gloss: 0.85, metal: 0}
+          Guitar_body2: *varnish
+          Guitar_body3: *varnish
+          Guitar_body_facets_guitar: *varnish
+          Guitar_neck-head: *varnish
+          Guitar_neck2: *varnish
+          Guitar_pattern: *varnish
+          Guitar_bridge: {gloss: 0.5, metal: 0}
+          Guitar_tuning: {gloss: 0.9, metal: 1}
+          Guitar_frets: {gloss: 0.9, metal: 1}
+          Guitar_string5-6: {gloss: 0.8, metal: 1}
+          Guitar_string1-2-3-4: {gloss: 0.8, metal: 1}
+      worker: false                 # a Blender of its own a render (the GPU lease ends with it)
+      parallel: 4
+      performers:
+        - kind: drummer
+          rig: Capybara_rig
+          sing: {audio: input/uni/dilacerante-001-voices.mp3, open: 0.85, late: 0.03}   # the backing voice
+          handed: left              # the mascot plays a mirrored kit: hi-hat in the left hand, kick left foot
+          reach: {R: [snare, tom1], L: [snare, hihat, crash, ride, tom2, floor_tom]}
+          hands:
+            L: {bone: hand_ik.L, stick: Drumstick.L, home: hihat}
+            R: {bone: hand_ik.R, stick: Drumstick.R, home: snare, aim: {side: 0.10, turn: 0}}
+          height: 0.14
+          angle: 52
+          rest: 0.45
+          aim: {pair: null, clear: 0.1}
+          notes: {track: drums (arc)}
+          beater: {object: ARC_kick_beater, axis: X, degrees: 59.8}
+          life:                     # the body gives with the beat, the head looks round (core/blender/life.py)
+            bounce: 0.028
+            shift: 0.035
+            rock: 5
+            lean: 3.5
+            nod: 10
+            look:
+              at: {out: [0, 0], hands: [-8, 11], up: [6, -7]}
+              partner: [18, 0]
+              accent: [-4, -4]
+            ears: {}
+        - kind: guitarist
+          rig: Capybara_guitar_rig
+          sing: {audio: input/uni/dilacerante-001-voices.mp3}
+          strums: {audio: input/uni/dilacerante-002-guitar.mp3, threshold: 0.3, min_gap: 0.12}
+          strum: {bone: hand_ik.L, up: Guitar}
+          fret: {bone: hand_ik.R, up: Guitar, wrist: false}
+          life:
+            nod: 8
+            look:
+              at: {out: [0, 0], hands: [-11, 10], up: [6, -8]}
+              partner: [-14, -4]
+            ears: {}
+      shots: *shots
+
+    - source: shadertoy
+      file: shaders/shadertoy/led_stage_arc.glsl
+      channel0: frame
+      uniforms: {<<: *stage, u_band: 2}

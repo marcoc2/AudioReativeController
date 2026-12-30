@@ -1,0 +1,384 @@
+# Uni (Dilacerante), the sung part: bars 55-116, an effect every two bars, each flown by a camera of its own; where one
+# leaves the picture going, the next comes in going the same way.
+#
+#   python tools/effect_reel.py scenes/uni_reel_sung.yaml --output render_output/uni/uni_reel_sung.mp4
+song: input/uni/uni_mix.wav
+midi: input/uni/uni_arc.mid
+midi_offset: 0.019
+knobs:                                          # for the effects written here (the others have scenes of their own)
+  - &score {score: input/uni/harmony}
+  - &voice {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.04, release: 0.25, gain: 1.7, clip: [0, 1]}
+  - &kick {hits: {track: drums (arc), notes: [36]}, envelope: 0.3}
+  - &snare {hits: {track: drums (arc), notes: [38]}, envelope: 0.45}
+  - &hat {hits: {track: drums (arc), notes: [42]}, envelope: 0.15}
+  - &hue {harmony: *score, glide: 0.6}
+  - &tension {chord: *score, part: tension, glide: 0.3}
+blocks:
+  - bars: [55, 57]                              # out of the dark, then down the nave as it is built, and a rush into it
+    scene: examples/uni_vocal_cathedral.yaml
+    lead: 2
+    camera:
+      keys:
+        - {at: 0, eye: [0.75, -0.80, -1.2], to: [-0.1, 0.1, 5.0], lens: 1.9, roll: -6}
+        - {at: 1, eye: [-0.45, -0.35, 0.6], to: [0.1, 0.1, 6.0], lens: 1.6, roll: 4}
+        - {at: 2, eye: [0.35, 0.25, 3.0], to: [-0.2, 0.1, 9.0], lens: 1.2, roll: 6}
+        - {at: 2.5, eye: [-0.3, -0.2, 5.5], to: [0.1, 0.2, 12.0], lens: 1.15, roll: -4}
+        - {at: 3, eye: [0.1, 0.4, 18.0], to: [0.0, 0.5, 26.0], lens: 1.0, roll: -8}
+  - bars: [58, 59]                              # from under the bell, round it and up over it
+    scene: examples/uni_jellyfish.yaml
+    lead: 1
+    camera:
+      keys:
+        - {at: 0, eye: [3.2, -4.2, 4.8], to: [0.0, -0.4, 0.0], lens: 2.9, roll: 10}
+        - {at: 1, eye: [-1.2, -1.2, 3.9], to: [0.0, -0.4, 0.0], lens: 2.3, roll: 0}
+        - {at: 2, eye: [-4.0, 2.6, 3.0], to: [0.0, -0.3, 0.0], lens: 2.6, roll: -10}
+  - bars: [60, 61]                              # through the foam, turning as it goes
+    layer:
+      source: shadertoy
+      file: shaders/shadertoy/bolhas_arc.glsl
+      uniforms:
+        u_s: {hits: {track: drums (arc), notes: [36]}, envelope: 0.4, gain: 0.14, bias: 1.06}
+        u_note: {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+        u_light: *voice
+        u_hue: *hue
+    camera:
+      keys:
+        - {at: 0, eye: [0.62, 0.95, 0.30], to: [0.20, 1.15, 1.15], lens: 1.1, roll: -10}
+        - {at: 1, eye: [0.10, 1.18, 0.50], to: [-0.85, 1.25, 0.70], lens: 1.0, roll: 0}
+        - {at: 2, eye: [-0.50, 1.20, 0.10], to: [-0.80, 0.95, -0.80], lens: 1.1, roll: 12}
+  - bars: [62, 63]                              # from the floor up to the rose
+    scene: examples/uni_stained_glass.yaml
+    set: {uniforms: {u_play: {gain: 11.0, clip: [0, 2.2]}, u_voice: {gain: 3.4, clip: [0, 2.0]}}}
+    camera:
+      keys:
+        - {at: 0, eye: [-1.7, -0.85, -1.5], to: [-0.15, -0.15, 0.0], lens: 1.5, roll: 12}
+        - {at: 1, eye: [0.75, -0.8, -1.35], to: [0.0, 0.0, 0.0], lens: 1.3, roll: -4}
+        - {at: 2, eye: [0.95, 0.85, -0.75], to: [0.05, 0.12, 0.0], lens: 1.1, roll: -20}
+  - bars: [64, 65]                              # down over the roofs and on between them
+    scene: examples/uni_hex_city.yaml
+    lead: 2
+    set: {uniforms: {u_form: 0}}
+    camera:
+      keys:
+        - {at: 0, eye: [-2.5, -5.0, 7.0], to: [0.0, -1.0, 0.0], lens: 1.0, roll: 12}
+        - {at: 1, eye: [1.2, -2.0, 4.4], to: [0.2, 0.8, 0.5], lens: 1.0, roll: -4}
+        - {at: 2, eye: [2.6, 1.5, 3.8], to: [0.2, 4.6, 0.5], lens: 0.95, roll: -18}
+  - bars: [66, 67]                              # low over the floor, under the glass, and up the other side
+    scene: examples/uni_refracta.yaml
+    lead: 1
+    camera:
+      keys:
+        - {at: 0, eye: [-4.2, -1.4, 4.6], to: [0.0, -0.2, 0.0], lens: 3.0, roll: 10}
+        - {at: 1, eye: [0.3, -1.45, 3.0], to: [0.0, 0.1, 0.0], lens: 1.9, roll: 0}
+        - {at: 2, eye: [4.0, 1.5, 3.2], to: [0.0, 0.0, 0.0], lens: 2.8, roll: -10}
+  - bars: [68, 69]                              # coral and navy across a lagoon
+    name: ink coral
+    scene: examples/uni_ink.yaml
+    lead: 4
+    set:
+      since: 117.08292266666668
+      floor: 0.0
+      ceiling: 0.0
+      water: [140, 222, 212]
+      palette: [[255, 95, 80], [200, 20, 70], [20, 40, 120], [255, 150, 60]]
+      glow: 0.25
+      drop:                                     # (no drops: they look like eyes)
+      sprinkle:
+      cut:                                      # (nor clean water across: it empties the picture)
+      stir:
+      tint: 0
+      inks:
+        - {note: {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}, level: {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}, from: left, force: 1.7, amount: 1.9, width: 1.8, low: 52, high: 66}
+        - {note: {tune: input/uni/dilacerante-003-bass.mp3, part: note, low: 24, high: 48}, level: {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}, from: right, force: 1.6, amount: 1.7, width: 1.8, low: 26, high: 46}
+        - {chord: {struck: *score}, level: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}, from: bottom, force: 1.7, amount: 1.9, width: 1.5}
+        - {chord: {struck: *score}, level: {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}, from: top, force: 1.7, amount: 1.9, width: 1.5}
+    flat: {relief: 0.0, blur: 0.0, size: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [0.35, -0.45, 1.0], to: [0.15, -0.3, 0.0], lens: 1.45, roll: 18}
+        - {at: 1, eye: [0.0, 0.0, 0.8], to: [0.0, 0.05, 0.0], lens: 1.3, roll: -4}
+        - {at: 2, eye: [-0.35, 0.4, 1.0], to: [-0.15, 0.3, 0.0], lens: 1.4, roll: -24}
+  - bars: [70, 71]                              # low among them, then up
+    scene: examples/uni_squiggles.yaml
+    lead: 2
+    camera:
+      keys:
+        - {at: 0, eye: [-2.6, 1.3, -2.8], to: [0.2, -0.3, 1.6], lens: 1.8, roll: 8}
+        - {at: 1, eye: [0.4, 1.2, -2.2], to: [0.2, -0.4, 2.2], lens: 1.4, roll: 0}
+        - {at: 2, eye: [2.8, 3.4, -1.6], to: [0, -0.6, 2.2], lens: 1.6, roll: -8}
+  - bars: [72, 73]                              # the nave again, in emerald and gold: from inside, down it
+    name: cathedral emerald
+    scene: examples/uni_vocal_cathedral.yaml
+    lead: 4
+    set: {uniforms: {u_ink0: 0x10D070, u_ink1: 0xFFC020, u_ink2: 0x00B8C8, u_stone: 0x4F7058}}
+    camera:
+      keys:
+        - {at: 0, eye: [0.1, 0.05, 2.9], to: [-0.15, -0.05, 8.0], lens: 1.15, roll: -14}
+        - {at: 1, eye: [-0.28, -0.15, 4.2], to: [0.15, 0.15, 10.0], lens: 0.95, roll: 8}
+        - {at: 2, eye: [0.1, -0.45, 6.0], to: [-0.05, 0.15, 12.0], lens: 0.85, roll: 26}
+  - bars: [74, 75]                              # on down it from there, and its colour has turned: amber, orange, pink
+    name: cathedral sunset
+    scene: examples/uni_vocal_cathedral.yaml
+    lead: 4
+    set: {uniforms: {u_ink0: 0xFF8A10, u_ink1: 0xFF2F70, u_ink2: 0xFFD23A, u_stone: 0x85563F}}
+    camera:
+      keys:
+        - {at: 0, eye: [0.1, -0.45, 6.0], to: [-0.05, 0.15, 12.0], lens: 0.85, roll: 26}
+        - {at: 1, eye: [-0.25, 0.1, 4.6], to: [0.2, 0.25, 10.0], lens: 0.9, roll: 0}
+        - {at: 2, eye: [0.28, 0.35, 3.0], to: [-0.2, -0.25, 8.5], lens: 1.1, roll: -24}
+  - bars: [76, 77]                              # the city rolled into a tube, in greens and golds
+    name: hex city tube
+    scene: examples/uni_hex_city.yaml
+    lead: 2
+    set: {uniforms: {u_form: 2, u_hue: 0.28}}
+    camera:
+      keys:
+        - {at: 0, eye: [1.5, -4.2, 4.6], to: [0.0, 0.0, 4.2], lens: 1, roll: 18}
+        - {at: 1, eye: [-0.9, -0.8, 4.0], to: [0.0, 4.2, 4.4], lens: 0.95, roll: -12}
+        - {at: 2, eye: [-1.4, 3.6, 5.0], to: [0.1, 8.5, 4.5], lens: 0.9, roll: -48}
+  - bars: [78, 79]                              # sinking with it
+    scene: examples/uni_ink.yaml
+    lead: 4
+    set: {floor: 0.0, ceiling: 0.0, since: 135.94958933333334}
+    flat: {relief: 0.0, blur: 0.0, size: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [0.3, 0.55, 1.1], to: [0.1, 0.4, 0], lens: 1.5, roll: 10}
+        - {at: 1, eye: [-0.15, 0.1, 0.95], to: [0.05, 0, 0], lens: 1.5, roll: -2}
+        - {at: 2, eye: [-0.3, -0.55, 1.1], to: [-0.1, -0.4, 0], lens: 1.5, roll: -12}
+  - bars: [80, 81]                              # out of the spiral's middle, unwinding, in other colours
+    name: doyle spiral green
+    scene: examples/uni_doyle_spiral.yaml
+    lead: 2
+    set: {uniforms: {u_high: 0, u_hue: 0.42}}
+    flat: {relief: 0.12}
+    camera:
+      keys:
+        - {at: 0, eye: [0.2, -0.3, 0.55], to: [0.0, 0.0, 0.0], lens: 1.1, roll: -70}
+        - {at: 1, eye: [0.6, 0.2, 0.95], to: [0.0, 0.0, 0.0], lens: 1.15, roll: -10}
+        - {at: 2, eye: [0.5, 1.0, 1.35], to: [0.0, 0.1, 0.0], lens: 1.3, roll: 40}
+  - bars: [82, 83]                              # round the core
+    scene: examples/uni_spinor.yaml
+    camera:
+      keys:
+        - {at: 0, eye: [-3.6, 3.6, 3.9], to: [0.0, 0.0, 0.0], lens: 5.6, roll: 10}
+        - {at: 1, eye: [0.8, 1.6, 4.6], to: [0.0, 0.0, 0.0], lens: 4.2, roll: 0}
+        - {at: 2, eye: [4.2, -0.6, 2.4], to: [0.0, 0.0, 0.0], lens: 3.8, roll: -10}
+  - bars: [84, 86]                              # into the room, round the ring, out to the ceiling
+    scene: examples/uni_opart_room.yaml
+    camera:
+      keys:
+        - {at: 0, eye: [-0.65, -0.6, -2.5], to: [0.1, 0.0, 0.5], lens: 1.7, roll: 10}
+        - {at: 1, eye: [0.5, -0.45, -1.7], to: [0.0, 0.1, 0.5], lens: 1.4, roll: -4}
+        - {at: 2, eye: [0.45, 0.6, -1.4], to: [-0.1, 0.0, 0.5], lens: 1.2, roll: -14}
+        - {at: 3, eye: [-0.3, 0.2, -0.75], to: [0.0, 0.0, 1.0], lens: 1.1, roll: 10}
+  - bars: [87, 88]                              # nobody sings: bare ribs of ice under the stars, taken at a roll
+    name: cathedral ice
+    scene: examples/uni_vocal_cathedral.yaml
+    lead: 4
+    set: {uniforms: {u_ink0: 0x40D8FF, u_ink1: 0x8A5CFF, u_ink2: 0xE8F6FF, u_stone: 0x5F7F9C}}
+    camera:
+      keys:
+        - {at: 0, eye: [-0.25, -0.4, 2.7], to: [0.1, 0.2, 8.0], lens: 1.1, roll: -20}
+        - {at: 1, eye: [0.05, 0.15, 4.4], to: [0.0, 0.1, 10.0], lens: 0.9, roll: 15}
+        - {at: 2, eye: [0.25, 0.25, 6.2], to: [-0.1, 0.0, 12.0], lens: 0.85, roll: 60}
+  - bars: [89, 90]                              # down the shaft of the chip, along its walls
+    scene: examples/uni_die_shot.yaml
+    lead: 2
+    camera:
+      keys:
+        - {at: 0, eye: [0.45, 0.35, 0.0], to: [0.0, 0.0, 2.6], lens: 1.2, roll: -20}
+        - {at: 1, eye: [-0.2, 0.5, 0.0], to: [0.15, -0.15, 2.2], lens: 1.0, roll: 20}
+        - {at: 2, eye: [-0.55, -0.25, 0.0], to: [0.1, 0.1, 2.4], lens: 0.95, roll: 65}
+  - bars: [91, 92]                              # along the strings
+    scene: examples/uni_strings.yaml
+    camera:
+      keys:
+        - {at: 0, eye: [-0.55, -0.9, 1.35], to: [-0.15, -0.25, 0], lens: 1.9, roll: -8}
+        - {at: 1, eye: [0, -0.1, 1.25], to: [0.05, 0.1, 0], lens: 1.6, roll: 4}
+        - {at: 2, eye: [0.55, 0.65, 1.4], to: [0.15, 0.3, 0], lens: 1.8, roll: 14}
+  - bars: [93, 94]                              # down the corridor, from wall to wall
+    layer: &corridor
+      source: shadertoy
+      file: shaders/shadertoy/opart_corridor_arc.glsl
+      uniforms:
+        u_travel: {bar: {steady: true}}
+        u_steps: {groove: &kicks {track: drums (arc), notes: [36]}, part: steps}
+        u_kicks: {groove: *kicks}
+        u_kicks_next: {groove: *kicks, ago: -1}
+        u_snares: {groove: &snares {track: drums (arc), notes: [38]}}
+        u_snares_next: {groove: *snares, ago: -1}
+        u_hats: {groove: &hats {track: drums (arc), notes: [42]}}
+        u_hats_next: {groove: *hats, ago: -1}
+        u_kick: *kick
+        u_snare: *snare
+        u_hat: *hat
+        u_hue: *hue
+        u_tension: *tension
+        u_size: {chord: *score, part: size}
+        u_corner: 0
+    camera:
+      keys:
+        - {at: 0, eye: [0.5, 0.45, 0.0], to: [0.1, 0.0, 2.5], lens: 1.1, roll: 15}
+        - {at: 1, eye: [-0.1, -0.5, 0.0], to: [0.0, 0.1, 2.5], lens: 0.9, roll: -10}
+        - {at: 2, eye: [-0.55, 0.1, 0.0], to: [0.1, 0.0, 2.5], lens: 0.85, roll: -45}
+  - bars: [95, 96]                              # another jellyfish, gold and green, from right under it
+    name: jellyfish gold
+    scene: examples/uni_jellyfish.yaml
+    lead: 1
+    set: {hue: 0.12, film_thickness: 430, film_bands: 1.8}
+    camera:
+      keys:
+        - {at: 0, eye: [1.4, -4.9, 2.4], to: [0.0, -0.3, 0.0], lens: 2.2, roll: 24}
+        - {at: 1, eye: [-1.4, -3.2, 2.4], to: [0.0, -0.1, 0.0], lens: 1.7, roll: -6}
+        - {at: 2, eye: [-3.1, -0.4, 2.3], to: [0.0, -0.2, 0.0], lens: 1.8, roll: -30}
+  - bars: [97, 98]                              # into the molecule
+    layer: &molecule
+      source: shadertoy
+      file: shaders/shadertoy/chord_molecule_arc.glsl
+      uniforms:
+        u_now: {struck: *score}
+        u_was1: {struck: *score, ago: 1}
+        u_was2: {struck: *score, ago: 2}
+        u_was3: {struck: *score, ago: 3}
+        u_was4: {struck: *score, ago: 4}
+        u_since: {struck: *score, part: since}
+        u_count: {struck: *score, part: count}
+        u_level: *voice
+        u_root: {chord: *score, part: root}
+        u_tension: *tension
+        u_kick: {hits: {track: drums (arc), notes: [36]}, envelope: 0.5}
+        u_snare: *snare
+        u_hat: *hat
+        u_spin: {bar: {steady: true}}
+        u_hue: *hue
+    camera:
+      keys:
+        - {at: 0, eye: [-5.0, 2.4, -5.0], to: [0.0, 0.0, 0.0], lens: 1.8, roll: -10}
+        - {at: 1, eye: [-0.8, 0.9, -4.6], to: [0.0, 0.0, 0.0], lens: 1.4, roll: 0}
+        - {at: 2, eye: [2.6, -1.0, -2.2], to: [0.0, 0.0, 0.0], lens: 1.1, roll: 14}
+  - bars: [99, 100]                             # turning into the spiral
+    scene: examples/uni_doyle_spiral.yaml
+    lead: 2
+    set: {uniforms: {u_high: 0}}
+    flat: {relief: 0.10}
+    camera:
+      keys:
+        - {at: 0, eye: [1.0, -1.3, 1.5], to: [0.1, -0.1, 0.0], lens: 1.4, roll: 20}
+        - {at: 1, eye: [-0.5, -0.7, 1.05], to: [0.0, 0.0, 0.0], lens: 1.3, roll: -15}
+        - {at: 2, eye: [-0.35, 0.45, 0.6], to: [0.0, 0.0, 0.0], lens: 1.2, roll: -60}
+  - bars: [101, 102]                            # low over the water, round the dome
+    scene: examples/uni_sphere_stage.yaml
+    set: {uniforms: {u_video: 1}}
+    below: {cues: [[188.9, 0, 60.4]]}
+    camera:
+      keys:
+        - {at: 0, eye: [-4.6, 0.16, -3.6], to: [0, 0.9, 0], lens: 3.3, roll: 6}
+        - {at: 1, eye: [-0.8, 0.45, -4.4], to: [0, 0.8, 0], lens: 2.6, roll: 0}
+        - {at: 2, eye: [3.0, 1.9, -3.6], to: [0, 0.55, 0], lens: 2.7, roll: -8}
+  - bars: [103, 104]                            # blue, violet and crimson through yellow
+    name: ink on yellow
+    scene: examples/uni_ink.yaml
+    lead: 4
+    set:
+      since: 183.21625600000002
+      floor: 0.0
+      ceiling: 0.0
+      water: [255, 205, 60]
+      palette: [[25, 40, 190], [110, 20, 150], [215, 20, 60], [0, 120, 130]]
+      glow: 0.25
+      drop:                                     # (no drops: they look like eyes)
+      sprinkle:
+      cut:                                      # (nor clean water across: it empties the picture)
+      stir:
+      tint: 0
+      inks:
+        - {note: {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}, level: {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}, from: top, force: 1.7, amount: 1.9, width: 1.8, low: 52, high: 66}
+        - {note: {tune: input/uni/dilacerante-003-bass.mp3, part: note, low: 24, high: 48}, level: {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}, from: bottom, force: 1.6, amount: 1.7, width: 1.8, low: 26, high: 46}
+        - {chord: {struck: *score}, level: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}, from: left, force: 1.7, amount: 1.9, width: 1.5}
+        - {chord: {struck: *score}, level: {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}, from: right, force: 1.7, amount: 1.9, width: 1.5}
+    flat: {relief: 0.0, blur: 0.0, size: 1.5}
+    camera:
+      keys:
+        - {at: 0, eye: [-0.35, -0.4, 0.8], to: [-0.15, -0.25, 0.0], lens: 1.25, roll: -22}
+        - {at: 1, eye: [0.0, 0.1, 1.0], to: [0.0, 0.1, 0.0], lens: 1.45, roll: 2}
+        - {at: 2, eye: [0.35, 0.5, 0.8], to: [0.15, 0.35, 0.0], lens: 1.3, roll: 26}
+  - bars: [105, 106]                            # between the screens
+    scene: examples/uni_stem_totems.yaml
+    set: {uniforms: {u_tour: 0}}
+    camera:
+      keys:
+        - {at: 0, eye: [-1.0, 0.75, -1.0], to: [0.7, 1.1, 2.0], lens: 1.7, roll: 8}
+        - {at: 1, eye: [0, 0.95, 0.05], to: [0.1, 1.05, 2.2], lens: 1.4, roll: 0}
+        - {at: 2, eye: [0.6, 1.35, 0.6], to: [-1.2, 0.95, 2.0], lens: 1.35, roll: -10}
+  - bars: [107, 108]                            # after the comb, low over the paint
+    scene: examples/uni_comb_marbling.yaml
+    lead: 4
+    set: {uniforms: {u_high: 0}}
+    flat: {relief: 0.08}
+    camera:
+      keys:
+        - {at: 0, eye: [0.7, -0.9, 1.1], to: [0.3, -0.4, 0], lens: 1.4, roll: -10}
+        - {at: 1, eye: [0.1, -0.2, 0.75], to: [0, 0.1, 0], lens: 1.3, roll: 4}
+        - {at: 2, eye: [-0.5, 0.7, 1.0], to: [-0.4, 0.95, 0], lens: 1.3, roll: 18}
+  - bars: [109, 110]                            # along the ribbon
+    scene: examples/uni_fractal_ribbons.yaml
+    lead: 2
+    set: {uniforms: {u_high: 0}}
+    flat: {relief: 0.10}
+    camera:
+      keys:
+        - {at: 0, eye: [-0.8, 1.1, 1.1], to: [-0.3, 0.6, 0], lens: 1.4, roll: 14}
+        - {at: 1, eye: [0, 0.3, 0.85], to: [0.1, 0, 0], lens: 1.3, roll: 0}
+        - {at: 2, eye: [0.6, -0.7, 1.05], to: [0.2, -0.7, 0], lens: 1.3, roll: -20}
+  - bars: [111, 112]                            # low over the wet plain, then up
+    layer:
+      source: mud
+      kick: *kicks
+      snare: *snares
+      tick: *hats
+      bass: {audio: input/uni/dilacerante-003-bass.mp3, threshold: 0.2, min_gap: 0.12}
+      glow: {tune: input/uni/dilacerante-003-bass.mp3, part: level, low: 24, high: 48}
+      haze: {feature: level, audio: input/uni/dilacerante-004-organ.mp3, attack: 0.05, release: 0.3, gain: 6, clip: [0, 1]}
+      harmony: *score
+      note: {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+      level: {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+      low: 50
+      high: 68
+      dries: [108, 118]
+      key: 1
+      hue: 0.5
+      horizon: 0.74
+    lead: 4
+    camera:
+      keys:
+        - {at: 0, eye: [-0.5, 0.6, 0], to: [-0.2, -0.15, 3.0], lens: 1.8, roll: -8}
+        - {at: 1, eye: [0.1, 0.85, 0], to: [0.3, -0.4, 3.0], lens: 1.5, roll: 0}
+        - {at: 2, eye: [0.6, 1.7, 0], to: [0, -1.0, 3.0], lens: 1.35, roll: 10}
+  - bars: [113, 114]                            # sliding over the film and turning
+    scene: examples/uni_magnetic_domains.yaml
+    lead: 4
+    set: {uniforms: {u_high: 0}}
+    flat: {relief: 0.10}
+    camera:
+      keys:
+        - {at: 0, eye: [1.0, 0.8, 1.4], to: [0.5, 0.4, 0], lens: 1.4, roll: 20}
+        - {at: 1, eye: [0.2, -0.1, 0.85], to: [0, 0.15, 0], lens: 1.3, roll: -5}
+        - {at: 2, eye: [-0.7, -0.6, 1.0], to: [-0.3, -0.1, 0], lens: 1.3, roll: -35}
+  - bars: [115, 116]                            # diving into the maze
+    layer: &maze
+      source: shadertoy
+      file: shaders/shadertoy/ring_maze_arc.glsl
+      uniforms:
+        u_travel: {rate: 0.4}
+        u_fifths: {chord: *score, part: fifths, glide: 0.35, ahead: 0.4}
+        u_light: *voice
+        u_arrive: {hits: {track: drums (arc), notes: [49]}, envelope: 1.2}
+        u_kick: *kick
+        u_tension: *tension
+        u_hue: *hue
+    camera:
+      keys:
+        - {at: 0, eye: [-1.3, 0.6, 1.3], to: [0.0, 0.0, 0.0], lens: 1.5, roll: 10}
+        - {at: 1, eye: [0.2, 1.1, 0.95], to: [0.0, 0.0, 0.0], lens: 1.3, roll: 0}
+        - {at: 2, eye: [0.5, 0.35, 0.75], to: [0.0, 0.0, 0.0], lens: 1.1, roll: -25}
