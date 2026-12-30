@@ -1,0 +1,58 @@
+# Uni (Dilacerante), the lotus (shaders/shadertoy/lotus_arc) alone, full frame: a flower that never stops opening. It
+# starts from a spark; every beat a ring of eight petals is born in the middle, turned half a petal, and pushes the others
+# outwards. The colours of the edges are the chord's notes. What fills a ring is the drum it was born with: a kick, petals
+# in petals; a snare, a tuft of blades; none, scales or a veined leaf. The snare is also a wave of light that runs outwards,
+# a hat a glint on the tips, a crash four rings let out at once. The guitar is how brightly a ring burns, the voice lights
+# the middle, and the bass opens the cups flat. The camera goes round it and ends in the spark.
+# The strip at the bottom (source: meters) shows the drivers.
+#
+# Bars 95-102 of the song, where the voice comes back.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_lotus.yaml --start-time 177.657 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_lotus.mp4
+video:
+  layers:                           # no clips: the flower makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/lotus_arc
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_rings: 4                  # one a beat
+        u_begin: 1                  # from a spark
+        u_chord: {struck: &score {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
+        u_play: &guitar {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_level: &voice {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.45, gain: 1.7, clip: [0, 1]}
+        u_open: &bass {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.12, release: 0.5, gain: 0.8, bias: 0.2, clip: [0, 1]}
+        u_kick_t: {since: &kicks {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: &snares {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: &hats {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: &crashes {track: drums (arc), notes: [49]}}
+        u_rush_n: {count: *crashes, per: song}
+        u_rush_t: {since: *crashes}
+      camera:
+        from: 95
+        keys:
+          - {at: 0, eye: [0.0, 0.01, 0.20], to: [0, 0, 0], lens: 3.0, roll: -20}
+          - {at: 1, eye: [0.05, -0.06, 0.26], to: [0, 0, 0], lens: 2.8, roll: -12}
+          - {at: 1.5, eye: [0.02, -0.12, 0.37], to: [0, 0, 0], lens: 2.7, roll: -7}
+          - {at: 2, eye: [-0.35, -0.50, 0.90], to: [0, 0, 0], lens: 2.5, roll: 0}
+          - {at: 3, eye: [-1.7, -0.5, 1.95], to: [0.05, 0, 0], lens: 2.2, roll: 10}
+          - {at: 4, eye: [-1.0, 1.45, 1.9], to: [0, 0.05, 0], lens: 2.1, roll: 16}
+          - {at: 5, eye: [1.2, 1.3, 1.75], to: [0, 0, 0], lens: 2.1, roll: 28}
+          - {at: 6, eye: [1.4, -0.65, 1.55], to: [0, 0, 0], lens: 2.1, roll: 38}
+          - {at: 7, eye: [0.25, -0.50, 0.95], to: [0, 0, 0], lens: 2.3, roll: 52}
+          - {at: 7.6, eye: [0.05, -0.10, 0.33], to: [0, 0, 0], lens: 2.5, roll: 68}
+          - {at: 8, eye: [0.0, 0.0, 0.018], to: [0, 0, 0], lens: 2.6, roll: 80}
+    - source: meters
+      title: Lotus
+      subtitle: a ring of petals a beat · its edges are the chord
+      lanes:
+        - {label: chord -> edges, chords: *score}
+        - {label: guitar -> how bright, knob: *guitar, range: [0, 1]}
+        - {label: voice -> the middle, knob: *voice, range: [0, 1]}
+        - {label: bass -> cups open, knob: *bass, range: [0, 1]}
+        - {label: kick -> petals in petals, knob: {hits: *kicks, envelope: 0.25}, range: [0, 1]}
+        - {label: snare -> wave + blades, knob: {hits: *snares, envelope: 0.3}, range: [0, 1]}
+        - {label: hat -> tips, knob: {hits: *hats, envelope: 0.12}, range: [0, 1]}
+        - {label: crash -> four rings at once, knob: {hits: *crashes, envelope: 0.9}, range: [0, 1]}
