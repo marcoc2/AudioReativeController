@@ -1,0 +1,43 @@
+# Uni (Dilacerante), the cosmic tube (shaders/shadertoy/cosmic_tube_arc) alone, full frame: a flight down a tube that winds
+# through space, with mandalas of the lotus's petals (examples/uni_lotus.yaml), galaxies and planets on its wall, crowns of
+# petals round it, rivers of light and comets along it, mist and stars behind it. The chord colours the stretch that comes in
+# sight; the guitar lights the rivers, the bass widens them and the mist; a kick is a ring of light that runs down the tube, a
+# snare a flash of the petals, a hat of pearls and stars; the voice lights the mandalas' hearts and the end of the tube, a crash hurls one ahead with comets.
+#
+# Bars 103-110 of the song.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_cosmic_tube.yaml --start-time 192.775 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_cosmic_tube.mp4
+video:
+  layers:                           # no clips: the tube makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/cosmic_tube_arc
+      subframes: 6                  # what goes by is a streak
+      shutter: 0.5
+      camera:                       # from the middle of the tube, whose radius is 1: x and y across, z ahead
+        from: 103
+        keys:
+          - {at: 0, eye: [0.10, 0.35, 0], to: [-0.20, -0.10, 2.4], lens: 0.95, roll: -10}
+          - {at: 1, eye: [-0.40, 0.10, 0], to: [0.25, 0.10, 2.6], lens: 1.05, roll: 4}
+          - {at: 2, eye: [-0.25, -0.42, 0], to: [0.10, 0.40, 2.4], lens: 1.00, roll: 18}
+          - {at: 3, eye: [0.38, -0.25, 0], to: [-0.30, 0.10, 2.5], lens: 1.10, roll: 6}
+          - {at: 4, eye: [0.35, 0.32, 0], to: [-0.10, -0.30, 2.4], lens: 0.95, roll: -14}
+          - {at: 5, eye: [-0.15, 0.45, 0], to: [0.20, -0.20, 2.6], lens: 1.05, roll: -24}
+          - {at: 6, eye: [-0.45, -0.10, 0], to: [0.30, 0.15, 2.4], lens: 1.00, roll: -6}
+          - {at: 7, eye: [0.05, -0.40, 0], to: [0.00, 0.30, 2.6], lens: 1.10, roll: 10}
+          - {at: 8, eye: [0.00, 0.00, 0], to: [0.00, 0.00, 2.8], lens: 1.45, roll: 0}
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_pace: 4                   # a crown of petals a bar
+        u_chord: {struck: {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
+        u_level: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.45, gain: 1.7, clip: [0, 1]}
+        u_play: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_low: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.10, release: 0.4, gain: 0.9, clip: [0, 1]}
+        u_kick_t: {since: {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_rush_n: {count: {track: drums (arc), notes: [49]}, per: song}
+        u_rush_t: {since: {track: drums (arc), notes: [49]}}

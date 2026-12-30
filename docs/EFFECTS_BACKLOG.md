@@ -135,6 +135,10 @@ Pedido do Marco (29/12/2026), a partir de um reel feito com IA; aqui é 3D de ve
 ### 6i. [x] `mandala_dive_arc`: mergulho sem fim por mundos emoldurados pelas pétalas do lótus → `shaders/shadertoy/mandala_dive_arc/`, `examples/uni_mandala_dive.yaml` (Uni)
 Pedido do Marco (29/12/2026), a partir de um reel ("Infinite Zoom Nebula"). Cada mundo é um disco com uma porta redonda, e atrás dela está o próximo; as pétalas são as mesmas do `lotus_arc`, agora em `shaders/lib/petals.glsl`. Os rios de luz são as linhas de um escoamento com algumas nascentes (potencial complexo), com pérolas que correm por elas. Cada mundo guarda o acorde de quando apareceu no fundo, e o traz para a frente.
 
+### 6j. [x] `cosmic_tube_arc`: voo por um tubo de estrelas, linhas e rastros, com mandalas coladas na parede → `shaders/shadertoy/cosmic_tube_arc/`, `examples/uni_cosmic_tube.yaml` (Uni)
+
+É a leitura certa da referência do 6i (correção do Marco): não são portas dentro de portas, é a parede de um tubo curvo vista de dentro. Os anéis de pétalas são os mesmos do mergulho, em `shaders/lib/mandala.glsl`.
+
 ### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
 Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.
