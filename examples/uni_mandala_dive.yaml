@@ -1,0 +1,31 @@
+# Uni (Dilacerante), the mandala dive (shaders/shadertoy/mandala_dive_arc) alone, full frame: a fall that never ends, a door
+# a bar, through worlds framed by the petals of the lotus (examples/uni_lotus.yaml). The chord colours the world that comes in
+# sight, deep down, and that world brings its colours to the front. The guitar lights the rivers, the bass gives them more
+# threads; a kick is a ring of light out of every door, a snare a flash of the petals' edges, a hat of the pearls; the voice is
+# the light at the end of the fall, and a crash throws one through a door at once.
+#
+# Bars 103-110 of the song.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_mandala_dive.yaml --start-time 192.775 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_mandala_dive.mp4
+video:
+  layers:                           # no clips: the worlds make the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/mandala_dive_arc
+      subframes: 6                  # what goes by is a streak, also when a crash hurls one in
+      shutter: 0.5
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_dives: 1                  # a door a bar
+        u_chord: {struck: {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
+        u_level: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.45, gain: 1.7, clip: [0, 1]}
+        u_play: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.2, gain: 4.5, clip: [0, 1]}
+        u_low: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.10, release: 0.4, gain: 0.9, clip: [0, 1]}
+        u_kick_t: {since: {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_rush_n: {count: {track: drums (arc), notes: [49]}, per: song}
+        u_rush_t: {since: {track: drums (arc), notes: [49]}}

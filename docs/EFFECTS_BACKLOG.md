@@ -132,6 +132,9 @@ Pedido do Marco (29/12/2026), a partir da demo do Photism ("Limitless Motion"). 
 ### 6h. [x] `crystal_heaven_arc`: voo por portais de cristal sobre dunas de lantejoulas → `shaders/shadertoy/crystal_heaven_arc/`, `examples/uni_crystal_heaven.yaml` (Uni)
 Pedido do Marco (29/12/2026), a partir de um reel feito com IA; aqui é 3D de verdade (raymarching). Cada portal são duas trombetas de renda que se encontram em arco e nascem das dunas quando a câmera chega; as lantejoulas têm lugar fixo no chão e piscam conforme se passa por elas; as nuvens são volume; os raios do sol se abrem no espectro e somem quando algo passa na frente dele. A voz é o sol, a caixa redistribui os raios, o bumbo é uma onda de luz no chão, o acorde tinge o cristal.
 
+### 6i. [x] `mandala_dive_arc`: mergulho sem fim por mundos emoldurados pelas pétalas do lótus → `shaders/shadertoy/mandala_dive_arc/`, `examples/uni_mandala_dive.yaml` (Uni)
+Pedido do Marco (29/12/2026), a partir de um reel ("Infinite Zoom Nebula"). Cada mundo é um disco com uma porta redonda, e atrás dela está o próximo; as pétalas são as mesmas do `lotus_arc`, agora em `shaders/lib/petals.glsl`. Os rios de luz são as linhas de um escoamento com algumas nascentes (potencial complexo), com pérolas que correm por elas. Cada mundo guarda o acorde de quando apareceu no fundo, e o traz para a frente.
+
 ### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
 Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.
