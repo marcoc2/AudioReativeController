@@ -33,7 +33,7 @@ from core.video.matte import LayerMatte, apply_matte
 BLENDS = {"normal", "add", "screen", "multiply"}
 # every ``source:`` build_compositor knows (the GUI's layer menu reads this)
 LAYER_SOURCES = (
-    "clips", "solid", "cells", "veils", "flame", "eyes", "mouths", "ferrofluid", "chladni",
+    "clips", "solid", "cells", "veils", "flame", "eyes", "mouths", "ossicone", "ferrofluid", "chladni",
     "orbiters", "particles", "feedback", "rgb_noise", "drops", "cast", "shadertoy", "sandlines",
     "shockwave", "slitscan", "grain", "echoes", "rgb_split", "mandelbox", "mandelbulb",
     "julia", "cubes", "chord_color", "transition", "flame_lens", "datamosh",
@@ -1192,6 +1192,91 @@ class MouthsLayer:
         self.sys.pores, self.sys.scatter = float(self._pores(t)), float(self._scatter(t))
         return self.sys.render(t, jaw=max(jaw, 0.9 * gasp), spread=spread * (1.0 - gasp), clench=clench,
                                tremble=tremble, tint=self.tint, light=float(self._light(t)))
+
+
+class OssiconeLayer:
+    """A biomechanical vertebral column and ribcage erupting through a Voronoi wall of flesh (``core/ossicone``, GPU).
+
+        - source: ossicone
+          rows: 5
+          seed: 2
+          supersample: 2
+          groove: 43690          # 0..65535: 16-step bitmask setting which vertebrae grow ribs and dorsal horns
+          breath: subbands.bass  # 0..1: how wide the ribcage opens and the spine sways
+          arch: 0.0              # 0..1: dorsal arch tension before a strike (e.g. before: {track: snare})
+          marrow: 0.0            # 0..1: hue of the bioluminescent spinal cord; a ``harmony:`` block lets the chord choose it
+          light: 1.0             # how lit the wall is (0..2)
+          harmony: {score: input/song/sheetsage, snap: auto}   # the chord colours the spinal marrow
+          hits:                  # gestures: strike (ribs lash) | pulse (cord shockwave) | shiver (bone tremor)
+            - {track: snare, gesture: strike, envelope: 0.22}
+            - {track: kick, gesture: pulse, envelope: 0.25}
+
+    groove, breath, arch, marrow and light are knobs (``_knob``): a number, or something in the
+    music that moves them; rows, seed and supersample are fixed.
+    """
+
+    GESTURES = ("strike", "pulse", "shiver")
+
+    def __init__(self, spec: dict, notes: Sequence, width: int, height: int,
+                 fps: int, features_at=None, onset_loader=None, grid=None):
+        from core.ossicone import OssiconeSystem
+        self.fps = fps
+        self.features_at = features_at
+        self.sys = OssiconeSystem(width, height, rows=float(spec.get("rows", 5)), seed=int(spec.get("seed", 0)),
+                                  supersample=int(spec.get("supersample", 2)))
+        knob = lambda key, default: _music_knob(key, spec.get(key, default), notes, features_at,  # noqa: E731
+                                                onset_loader, grid)
+        self._groove = knob("groove", 43690.0)
+        self._breath = knob("breath", "subbands.bass")
+        self._arch = knob("arch", 0.0)
+        self._marrow = knob("marrow", 0.0)
+        self._light = knob("light", 1.0)
+        hspec = spec.get("harmony")
+        self._chords = _layer_events(hspec, notes, onset_loader, grid) if hspec else []
+        self._chord_times = np.array([e.time for e in self._chords], dtype=float)
+        self._gestures = []
+        for g in spec.get("hits") or []:
+            if g.get("gesture") not in self.GESTURES:
+                raise ValueError(f"ossicone: unknown gesture {g.get('gesture')!r} (use one of {self.GESTURES})")
+            self._gestures.append((g["gesture"], np.array(_layer_hits(g, notes, onset_loader, grid), dtype=float),
+                                   max(1e-3, float(g.get("envelope", 0.22)))))
+        self._smooth: dict = {}
+        self._last_t: Optional[float] = None
+        self.marrow = None
+
+    def _lowpass(self, name, value, dt, tau):
+        prev = self._smooth.get(name, value)
+        prev += (value - prev) * (1 - math.exp(-dt / tau)) if dt > 0 else 0.0
+        self._smooth[name] = prev
+        return prev
+
+    def frame_at(self, t: float) -> np.ndarray:
+        dt = 1.0 / self.fps if self._last_t is None else min(0.1, max(0.0, t - self._last_t))
+        self._last_t = t
+        breath = self._lowpass("breath", float(self._breath(t)), dt, 0.045)
+        arch = self._lowpass("arch", float(self._arch(t)), dt, 0.035)
+        strike = pulse = shiver = 0.0
+        for gesture, times, dur in self._gestures:
+            i = int(np.searchsorted(times, t, side="right")) - 1
+            if i < 0:
+                continue
+            k = max(0.0, 1.0 - (t - times[i]) / dur)
+            if gesture == "strike":
+                strike = max(strike, k)
+            elif gesture == "pulse":
+                pulse = max(pulse, k)
+            else:
+                shiver = max(shiver, k)
+        marrow = float(self._marrow(t))
+        if self.marrow is None or not len(self._chords):
+            self.marrow = marrow
+        i = int(np.searchsorted(self._chord_times, t, side="right")) - 1 if len(self._chords) else -1
+        if i >= 0:
+            target = VeilsLayer.hue_of_root(self._chords[i].pitch)
+            self.marrow += (target - self.marrow) * (1 - math.exp(-dt / 1.0))
+        return self.sys.render(t, groove=float(self._groove(t)), breath=breath, arch=arch,
+                               strike=strike, pulse=pulse, shiver=shiver, marrow=self.marrow,
+                               light=float(self._light(t)))
 
 
 class FerrofluidLayer:
@@ -3242,6 +3327,12 @@ def build_compositor(base, video_cfg: dict, notes: Sequence,
             comp.add(MouthsLayer(spec, notes, width, height, fps,
                                  features_at=features_at,
                                  onset_loader=onset_loader, grid=grid),
+                     blend if len(comp) else "normal", op_fn)
+            continue
+        if src_name == "ossicone":
+            comp.add(OssiconeLayer(spec, notes, width, height, fps,
+                                   features_at=features_at,
+                                   onset_loader=onset_loader, grid=grid),
                      blend if len(comp) else "normal", op_fn)
             continue
         if src_name == "ferrofluid":

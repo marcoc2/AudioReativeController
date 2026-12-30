@@ -1,0 +1,41 @@
+# Me diz, kinetic origami tessellation (shaders/shadertoy/origami_arc.glsl) alone, full
+# frame: a cinema crane camera glides across an endless sheet of Japanese washi paper creased
+# in 3D under raking sidelight, periodically swooping down close to skim the horizon with a
+# gentle bank and pulling back into wide overhead vistas (u_cam). Across each bar (lfo: sine),
+# the sheet breathes by expanding and contracting its dihedral fold angle; the chord switches
+# the tessellation between Ron Resch hexagonal/triangular star domes (minor) and Miura-ori
+# quadrilateral herringbone (major), unfolds secondary reverse-fold channels on seventh chords
+# (size: 4), and twists the creases asymmetrically on tense chords; kicks trigger bistable
+# pop-through shockwaves that flip mountains and valleys. Setting u_video above 0 prints the
+# underlying clip directly into the folded paper. Commands: see me_diz_acorde.yaml.
+video:
+  clip_per_bar: true
+  bars_per_clip: 2
+  clip_order: shuffle
+  clip_end: loop
+  layers:
+    - source: clips
+    - source: shadertoy
+      file: shaders/shadertoy/origami_arc.glsl
+      channel0: frame
+      uniforms:
+        u_breath: &breath {lfo: sine, period: 1/1}
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.32}
+        u_flip: {count: {track: drums (midi), notes: [36]}, per: bar}
+        u_bar: {bar: {morph: 0.55}}
+        u_cam: 1.0
+        u_mode: &mode {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: mode, glide: 0.35}
+        u_size: &size {chord: *score, part: size, glide: 0.25}
+        u_tension: &tension {chord: *score, part: tension, glide: 0.30}
+        u_root: {chord: *score, part: root, glide: 0.45}
+        u_video: 0.0
+    - source: meters
+      title: kinetic origami tessellation
+      subtitle: crane flight & horizon tilt · bar lfo = dihedral breathing · kick = bistable pop-through · chord = Ron Resch / Miura-ori
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: bar breathing -> dihedral fold angle, knob: *breath, range: [0, 1]}
+        - {label: kick -> bistable pop-through snap, knob: *kick, range: [0, 1]}
+        - {label: chord mode -> Ron Resch / Miura-ori, knob: *mode, range: [0, 1]}
+        - {label: chord size -> triad / reverse-fold tetrad, knob: *size, range: [3, 4]}
+        - {label: chord tension -> chiral fold skew, knob: *tension, range: [0, 1]}

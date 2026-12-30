@@ -1103,6 +1103,21 @@ def test_subframes_blur_what_moves():
     assert lit(b) > 2 * lit(a)                                   # the moving bar smeared along its path
 
 
+def test_cymatic_caustics_responds_to_voices_and_chord_mode():
+    knobs = ("u_root", "u_third", "u_mode", "u_tension", "u_kick", "u_depth",
+             "u_p0", "u_p1", "u_p2", "u_p3", "u_l0", "u_l1", "u_l2", "u_l3", "u_video")
+    toy = _toy(load("shaders/shadertoy/cymatic_caustics_arc.glsl")["image"], extra=knobs)
+    calm_min = toy.render(2.0, u_mode=0.0, u_l0=0.0, u_kick=0.0)
+    calm_maj = toy.render(2.0, u_mode=1.0, u_l0=0.0, u_kick=0.0)
+    voiced = toy.render(2.0, u_mode=0.0, u_p0=60.0, u_l0=1.0, u_p1=64.0, u_l1=1.0, u_kick=0.0)
+    kicked = toy.render(2.0, u_mode=0.0, u_l0=0.0, u_kick=0.9)
+    assert calm_min.std() > 12                                   # distinct caustic filaments, not flat
+    assert np.abs(calm_min.astype(int) - calm_maj).mean() > 3    # minor (4-fold) vs major (6-fold)
+    assert np.abs(voiced.astype(int) - calm_min).mean() > 5      # sounding notes add wave interference & glow
+    assert np.abs(kicked.astype(int) - calm_min).mean() > 4      # kick sends a shock wave and deepens focus
+
+
+
 def test_marbles_light_hop_and_glass_follow_the_music():
     knobs = ("u_p0", "u_p1", "u_p2", "u_p3", "u_l0", "u_l1", "u_l2", "u_l3",
              "u_hop", "u_kick", "u_root", "u_mode", "u_tension", "u_orbit", "u_video")
@@ -1118,6 +1133,114 @@ def test_marbles_light_hop_and_glass_follow_the_music():
     assert np.abs(minor.astype(int) - calm).mean() > 0.5          # smoky glass in minor
     assert np.abs(tense.astype(int) - calm).mean() > 0.2          # dispersion splits the glass's edges
 
+
+
+def test_orrery_gears_escapement_and_chord_lenses_follow_the_music():
+    knobs = ("u_steps", "u_turn", "u_tick", "u_escape", "u_kick",
+             "u_t0", "u_t1", "u_t2", "u_t3", "u_size", "u_mode", "u_video")
+    toy = _toy(load("shaders/shadertoy/orrery_arc.glsl")["image"], extra=knobs)
+    base = toy.render(1.0, u_steps=16.0, u_turn=1.0, u_tick=0.0, u_size=3.0)
+    five_four = toy.render(1.0, u_steps=20.0, u_turn=1.0, u_tick=0.0, u_size=3.0)
+    ticked = toy.render(1.0, u_steps=16.0, u_turn=2.0, u_tick=1.0, u_escape=0.8, u_size=3.0)
+    kicked = toy.render(1.0, u_steps=16.0, u_turn=1.0, u_tick=0.0, u_kick=1.0, u_size=3.0)
+    seventh = toy.render(1.0, u_steps=16.0, u_turn=1.0, u_tick=0.0, u_t0=0.0, u_t1=4.0, u_t2=7.0, u_t3=10.0, u_size=4.0)
+    assert base.std() > 15                                        # detailed brass gears and beams on obsidian
+    assert np.abs(five_four.astype(int) - base).mean() > 1.5      # 5/4 changes sun-wheel tooth count & bezel
+    assert np.abs(ticked.astype(int) - base).mean() > 1.5         # hi-hat rocks the anchor & steps the gears
+    assert kicked.mean() > base.mean()                            # kick lights the central hairspring & beams
+    assert np.abs(seventh.astype(int) - base).mean() > 4          # chord tones move the astrolabe arms & lenses
+
+
+def test_mycelium_physarum_connects_chords_pulses_on_kick_and_laces_on_snare():
+    from core.shadertoy import BUFFERS
+    knobs = ("u_kick", "u_snare", "u_t0", "u_t1", "u_t2", "u_t3",
+             "u_size", "u_mode", "u_voice", "u_vlevel", "u_flow", "u_video")
+
+    def run_sim(frames=16, **kw):
+        sh = load("shaders/shadertoy/mycelium_arc")
+        toy = _toy(sh["image"], buffers={b: sh.get(b) for b in BUFFERS}, common=sh.get("common", ""),
+                   channels=sh["channels"], extra=knobs)
+        out = None
+        for i in range(frames):
+            out = toy.render(i / 30.0, **kw)
+        return out
+
+    arteries = run_sim(16, u_t0=0.0, u_t1=4.0, u_t2=7.0, u_size=3.0, u_mode=0.0, u_snare=0.0)
+    other_chord = run_sim(16, u_t0=2.0, u_t1=6.0, u_t2=9.0, u_t3=0.0, u_size=4.0, u_mode=0.0, u_snare=0.0)
+    laced = run_sim(16, u_t0=0.0, u_t1=4.0, u_t2=7.0, u_size=3.0, u_mode=0.0, u_snare=1.0)
+    pulsed = run_sim(16, u_t0=0.0, u_t1=4.0, u_t2=7.0, u_size=3.0, u_mode=0.0, u_kick=0.9)
+    major = run_sim(16, u_t0=0.0, u_t1=4.0, u_t2=7.0, u_size=3.0, u_mode=1.0, u_snare=0.0)
+    repeat = run_sim(16, u_t0=0.0, u_t1=4.0, u_t2=7.0, u_size=3.0, u_mode=0.0, u_snare=0.0)
+    assert arteries.std() > 15                                        # bright bioluminescent hyphae on dark agar
+    assert np.array_equal(arteries, repeat)                           # 100% deterministic multipass simulation
+    assert np.abs(other_chord.astype(int) - arteries).mean() > 2.0    # chord change reorganises colonies & veins
+    assert np.abs(laced.astype(int) - arteries).mean() > 1.5          # snare sensor_angle switches morphology
+    assert pulsed.mean() > arteries.mean() + 1.0                      # kick conducts bioluminescent wave along veins
+    assert major[..., 0].mean() > arteries[..., 0].mean() + 3.0       # major shifts palette to warm golden amber
+
+
+def test_lightning_cage_pitch_snare_and_faraday_mask_follow_the_music():
+    knobs = ("u_p0", "u_p1", "u_p2", "u_p3", "u_l0", "u_l1", "u_l2", "u_l3",
+             "u_snare", "u_kick", "u_flux", "u_mode", "u_tension",
+             "u_fx", "u_fy", "u_fsize", "u_mask", "u_video")
+    sh = load("shaders/shadertoy/lightning_cage_arc.glsl")
+    toy = _toy(sh["image"], extra=knobs)
+    calm = toy.render(1.5)
+    bass_arc = toy.render(1.5, u_p0=38.0, u_l0=1.0)               # D2: same electrode (2), thick plasma
+    treble_arc = toy.render(1.5, u_p0=86.0, u_l0=1.0)             # D6: same electrode (2), thin jagged filament
+    snare_burst = toy.render(1.5, u_p0=38.0, u_l0=1.0, u_snare=1.0)
+    assert calm.std() > 8                                         # cage, electrodes and St. Elmo corona
+    assert treble_arc.mean() > calm.mean() + 1.5                  # a sounding note fires an arc from its electrode
+    assert bass_arc.mean() > treble_arc.mean() + 0.4              # low octave = thicker plasma column than high octave
+    assert np.abs(bass_arc.astype(int) - treble_arc).mean() > 1.0 # octave changes spatial frequency & morphology
+    assert snare_burst.mean() > bass_arc.mean() + 3.0             # snare fires cross-cage disruptive flashover
+
+    # Faraday silhouette mode (channel1: mask_distance): interior of the figure stays shielded (E = 0)
+    mask = np.zeros((H, W), np.uint8)
+    mask[H // 4: 3 * H // 4, W // 3: 2 * W // 3] = 220            # well inside the figure (> 128)
+    toy_m = _toy(sh["image"], extra=knobs, channels={"image": {1: "mask_distance"}})
+    masked = toy_m.render(1.5, mask=mask, u_p0=45.0, u_l0=1.0, u_snare=1.0, u_mask=1.0, u_fx=0.5, u_fy=0.5)
+    assert masked[H // 2, W // 2].mean() < 15                     # center of figure is dark & Faraday-shielded
+    assert masked.max() > 180                                     # while bright arcs strike outside & on the contour
+
+
+def test_origami_tessellations_breathing_and_bistable_kick_follow_the_music():
+    from core.shadertoy import uniforms_of
+    path = "shaders/shadertoy/origami_arc.glsl"
+    us = uniforms_of(path)
+    assert all(u["about"] for u in us)
+    knobs = {u["name"]: u["default"] for u in us}
+    sh = load(path)
+    toy = _toy(sh["image"], extra=tuple(knobs), channels={"image": {0: "frame"}})
+
+    miura = toy.render(2.0, **{**knobs, "u_mode": 1.0, "u_size": 3.0, "u_tension": 0.0, "u_breath": 0.75})
+    resch = toy.render(2.0, **{**knobs, "u_mode": 0.0, "u_size": 3.0, "u_tension": 0.0, "u_breath": 0.75})
+    tetrad = toy.render(2.0, **{**knobs, "u_mode": 1.0, "u_size": 4.0, "u_tension": 0.0, "u_breath": 0.75})
+    tense = toy.render(2.0, **{**knobs, "u_mode": 0.0, "u_size": 3.0, "u_tension": 0.95, "u_breath": 0.75})
+    open_sheet = toy.render(2.0, **{**knobs, "u_mode": 1.0, "u_size": 3.0, "u_breath": 0.05})
+    popped = toy.render(2.0, **{**knobs, "u_mode": 1.0, "u_size": 3.0, "u_breath": 0.75, "u_kick": 0.9})
+    latched = toy.render(2.0, **{**knobs, "u_mode": 1.0, "u_size": 3.0, "u_breath": 0.75, "u_flip": 1.0})
+
+    assert miura.std() > 25 and resch.std() > 25                  # high-contrast raking relief on paper facets
+    assert np.abs(miura.astype(int) - resch).mean() > 15          # major (Miura-ori) vs minor (Ron Resch)
+    assert np.abs(tetrad.astype(int) - miura).mean() > 8          # 7th chord unfolds reverse-fold ridge channels
+    assert np.abs(tense.astype(int) - resch).mean() > 10          # tension twists creases chirally
+    assert np.abs(open_sheet.astype(int) - miura).mean() > 12     # dihedral breathing contracts & raises the folds
+    assert np.abs(popped.astype(int) - miura).mean() > 15         # kick pops mountains into valleys under grazing light
+    assert np.abs(latched.astype(int) - miura).mean() > 15        # latched flip holds the inverted bistable relief
+
+    # Camera crane choreography (u_cam): walks forward, zooms, and tilts the horizon across phrases
+    tripod = toy.render(2.0, **{**knobs, "u_cam": 0.0, "u_bar": 3.2, "u_mode": 1.0, "u_breath": 0.75})
+    horizon_skim = toy.render(2.0, **{**knobs, "u_cam": 1.0, "u_bar": 3.2, "u_mode": 1.0, "u_breath": 0.75})
+    birdseye = toy.render(4.0, **{**knobs, "u_cam": 1.0, "u_bar": 6.4, "u_mode": 1.0, "u_breath": 0.75})
+    assert np.abs(horizon_skim.astype(int) - tripod).mean() > 12  # active crane leaves fixed tripod pose
+    assert np.abs(birdseye.astype(int) - horizon_skim).mean() > 12  # zooms & changes horizon angle across stages
+
+    # u_video prints the underlying clip onto the folded paper facets
+    checker = np.zeros((H, W, 3), np.uint8)
+    checker[::2, :, 1] = 240
+    printed = toy.render(2.0, frame=checker, **{**knobs, "u_mode": 1.0, "u_breath": 0.75, "u_video": 0.85})
+    assert np.abs(printed.astype(int) - miura).mean() > 10
 
 
 def test_the_cubes_write_the_chord_before_it_sounds():

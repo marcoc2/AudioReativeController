@@ -1,0 +1,40 @@
+# Me diz, bioluminescent Physarum mycelium (shaders/shadertoy/mycelium_arc) alone,
+# full frame: a living network of slime-mold veins and fungal hyphae (Reintegration Tracking,
+# 2 substeps per frame). Active chord tones deposit chemoattractant nutrients on the Circle of
+# Fifths and the organ voice feeds an inner-ring relay colony so the mycelium reorganises its
+# pulsating highways to bridge the sounding notes; each kick launches a bioluminescent action
+# potential conducted outward along the veins from the central sporangium, and each snare hit
+# widens the agents' sensor angle from thick arterial trunks into fine reticulated lacework.
+# u_video above 0 refracts the clip through the wet hyphae. Commands: see me_diz_acorde.yaml.
+video:
+  clip_per_bar: true
+  bars_per_clip: 2
+  clip_order: shuffle
+  clip_end: loop
+  layers:
+    - source: clips
+    - source: shadertoy
+      file: shaders/shadertoy/mycelium_arc
+      channel2: frame
+      uniforms:
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.28}
+        u_snare: &snare {hits: {track: drums (midi), notes: [38]}, envelope: 0.65}
+        u_t0: &t0 {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: tone, tone: 0}
+        u_t1: {chord: *score, part: tone, tone: 1}
+        u_t2: {chord: *score, part: tone, tone: 2}
+        u_t3: {chord: *score, part: tone, tone: 3}
+        u_size: {chord: *score, part: size}
+        u_mode: &mode {chord: *score, part: mode, glide: 0.45}
+        u_voice: {voice: {track: organ}, k: 0, part: pitch}
+        u_vlevel: &vlevel {voice: {track: organ}, k: 0, part: level, release: 0.45}
+        u_flow: 0.6
+        u_video: 0.0
+    - source: meters
+      title: bioluminescent mycelium (physarum)
+      subtitle: chord & organ = circle-of-fifths colonies · kick = vein pulse · snare = arterial / lace morphology
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: kick -> vein action potential, knob: *kick, range: [0, 1]}
+        - {label: snare -> sensor angle (lacework), knob: *snare, range: [0, 1]}
+        - {label: organ voice -> inner colony, knob: *vlevel, range: [0, 1]}
+        - {label: chord mode -> abyssal / amber, knob: *mode, range: [0, 1]}

@@ -1,0 +1,38 @@
+# Me diz, mechanical harmonic orrery (shaders/shadertoy/orrery_arc.glsl) alone,
+# full frame: an astronomical clockwork in brushed brass, copper, blued steel and synthetic
+# rubies. The bar's step count (groove: part: steps) sets the central sun wheel's tooth
+# count, each hi-hat hit unlocks the ruby anchor escapement so the gear train advances in
+# crisp horological clicks, the kick pulses the central copper hairspring (balance wheel),
+# and the chord's notes align filigree astrolabe arms and crystal lenses that cast harmonic
+# light beams across the mechanism. Commands: see me_diz_acorde.yaml.
+video:
+  clip_per_bar: true
+  bars_per_clip: 2
+  clip_order: shuffle
+  clip_end: loop
+  layers:
+    - source: clips
+    - source: shadertoy
+      file: shaders/shadertoy/orrery_arc.glsl
+      channel0: frame
+      uniforms:
+        u_escape: &escape {hits: {track: drums (midi), notes: [42, 46]}, envelope: 0.09}
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.28}
+        u_t0: &t0 {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: tone, tone: 0, glide: 0.45}
+        u_t1: {chord: *score, part: tone, tone: 1, glide: 0.45}
+        u_t2: {chord: *score, part: tone, tone: 2, glide: 0.45}
+        u_t3: {chord: *score, part: tone, tone: 3, glide: 0.45}
+        u_size: &size {chord: *score, part: size}
+        u_mode: {chord: *score, part: mode, glide: 0.4}
+        u_steps: {groove: {track: drums (midi)}, part: steps}
+        u_tick: {count: {track: drums (midi), notes: [42, 46]}, per: bar}
+        u_turn: {rate: 22.0, base: 0.0, from: *escape}
+        u_video: 0.25
+    - source: meters
+      title: harmonic clockwork orrery
+      subtitle: hi-hat = escapement click · kick = balance hairspring · chord notes = astrolabe lenses · meter = teeth
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: hi-hat -> escapement unlock, knob: *escape, range: [0, 1]}
+        - {label: kick -> balance hairspring, knob: *kick, range: [0, 1]}
+        - {label: first chord note -> lens 0, knob: *t0, range: [0, 11]}

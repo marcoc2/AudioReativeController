@@ -13,11 +13,11 @@ Status: `[ ]` a fazer · `[~]` em andamento · `[x]` feito
 | # | Status | Key no Catálogo | Categoria | Seam / Tecnologia | Knobs Principais |
 |---|---|---|---|---|---|
 | 1 | `[x]` | `shadertoy:cymatic_caustics_arc` | `Colour` | `.glsl` (`takes_input=True`) | `voice:`, `chord:`, `hits:` |
-| 2 | `[ ]` | `ossicone` | `Faces` | Layer GPU (`core/flesh.py` inc.) | `groove:`, `adsr:`, `before:` |
-| 3 | `[ ]` | `shadertoy:orrery_arc` | `Stage` | `.glsl` 2.5D SDF metálico | `grid`, `hits:`, `chord: tone` |
-| 4 | `[ ]` | `mycelium` | `Organic & particles` | Multipass `.glsl` (Buffer A/B) | `chord:`, `voice:`, `mask` |
-| 5 | `[ ]` | `shadertoy:lightning_cage_arc` | `Organic & particles` | `.glsl` SDF + `mask_distance` | `voice:`, `adsr:`, `figure:` |
-| 6 | `[ ]` | `shadertoy:origami_arc` | `Patterns & tunnels` | `.glsl` (`takes_input=True`) | `bar:`, `chord: mode`, `hits:` |
+| 2 | `[x]` | `ossicone` | `Faces` | Layer GPU (`core/flesh.py` inc.) | `groove:`, `adsr:`, `before:` |
+| 3 | `[x]` | `shadertoy:orrery_arc` | `Stage` | `.glsl` 2.5D SDF metálico (`takes_input=True`) | `grid`, `hits:`, `chord: tone` |
+| 4 | `[x]` | `shadertoy:mycelium_arc` | `Organic & particles` | Multipass `.glsl` (Buffer A–D) | `chord:`, `voice:`, `hits:` |
+| 5 | `[x]` | `shadertoy:lightning_cage_arc` | `Organic & particles` | `.glsl` SDF + `mask_distance` | `voice:`, `hits:`, `figure:` |
+| 6 | `[x]` | `shadertoy:origami_arc` | `Patterns & tunnels` | `.glsl` (`takes_input=True`) | `bar:`, `chord: mode`, `hits:` |
 | 7 | `[x]` | `shadertoy:stained_glass_arc` | `Colour` | `.glsl` (`takes_input=True`) | `chord:`, `voice:`, `hits:` |
 | 8 | `[x]` | `shadertoy:harmonograph_arc` | `Fractals` | `.glsl` SDF 3D | `chord:`, `hits:`, `centroid` |
 | 9 | `[x]` | `shadertoy:ising_domains_arc` | `Organic & particles` | Multipass `.glsl` (Buffer A) | `subbands.bass`, `flux`, `harmony:` |
@@ -50,7 +50,8 @@ Simula o fundo de uma piscina iluminada pelo sol, onde ondas estacionárias do a
 
 ---
 
-## 2. [ ] `ossicone` (ou `spine`): Coluna Vertebral / Exoesqueleto Biomecânico
+## 2. [x] `ossicone` (ou `spine`): Coluna Vertebral / Exoesqueleto Biomecânico
+→ [`core/ossicone.py`](core/ossicone.py), [`OssiconeLayer`](core/video/layers.py), [`examples/me_diz_ossicone.yaml`](examples/me_diz_ossicone.yaml)
 * **Categoria:** `Faces` (GPU Raymarching, reaproveitando SSS e iluminação de [`core/flesh.py`](core/flesh.py))
 * **Conceito:** Uma estrutura óssea e cartilaginosa articulada (coluna vertebral infinita com costelas biomecânicas) que serpenteia pela tela, contraindo-se e abrindo as costelas como uma caixa torácica que respira.
 
@@ -63,7 +64,8 @@ Simula o fundo de uma piscina iluminada pelo sol, onde ondas estacionárias do a
 
 ---
 
-## 3. [ ] `orrery_arc`: Planetário Mecânico de Engrenagens Harmônicas
+## 3. [x] `orrery_arc`: Planetário Mecânico de Engrenagens Harmônicas
+→ [`shaders/shadertoy/orrery_arc.glsl`](shaders/shadertoy/orrery_arc.glsl), [`examples/me_diz_orrery.yaml`](examples/me_diz_orrery.yaml)
 * **Categoria:** `Stage` (`.glsl` 2.5D SDF com sombreamento metálico de latão, cobre e vidro)
 * **Conceito:** Evolução mecânica de `orbiters`: um mecanismo de relojoaria astronômica com engrenagens dentadas que se encaixam, escapamento de âncora e anéis armilares.
 
@@ -76,8 +78,9 @@ Simula o fundo de uma piscina iluminada pelo sol, onde ondas estacionárias do a
 
 ---
 
-## 4. [ ] `mycelium`: Rede de Micélio / Physarum Guiado por Acordes
-* **Categoria:** `Organic & particles` (Multipass `.glsl` com `buffer_a` e `buffer_b`)
+## 4. [x] `mycelium_arc`: Rede de Micélio / Physarum Guiado por Acordes
+→ [`shaders/shadertoy/mycelium_arc/`](shaders/shadertoy/mycelium_arc/image.glsl), [`examples/me_diz_mycelium.yaml`](examples/me_diz_mycelium.yaml)
+* **Categoria:** `Organic & particles` (Multipass `.glsl` com `buffer_a`..`buffer_d` por *Reintegration Tracking*, `takes_input=True`)
 * **Conceito:** Simulação de *Physarum polycephalum* (bolor limoso) ou hifas fúngicas bioluminescentes que crescem, ramificam e formam estradas pulsantes de nutrientes entre nós.
 
 | Papel musical | Gesto |
@@ -88,8 +91,9 @@ Simula o fundo de uma piscina iluminada pelo sol, onde ondas estacionárias do a
 
 ---
 
-## 5. [ ] `lightning_cage_arc`: Bobina de Tesla & Gaiola de Faraday Musical
-* **Categoria:** `Organic & particles` (`.glsl` SDF + ruído multi-oitava + `channel: mask_distance`)
+## 5. [x] `lightning_cage_arc`: Bobina de Tesla & Gaiola de Faraday Musical
+→ [`shaders/shadertoy/lightning_cage_arc.glsl`](shaders/shadertoy/lightning_cage_arc.glsl), [`examples/me_diz_lightning.yaml`](examples/me_diz_lightning.yaml)
+* **Categoria:** `Organic & particles` (`.glsl` SDF + FBM vincado + gaiola 3D / `channel1: mask_distance`, `takes_input=True`)
 * **Conceito:** Eletrodos metálicos nas bordas ou ao redor das figuras disparam arcos voltaicos de alta tensão que estalam, ramificam e ionizam o ar.
 
 | Papel musical | Gesto |
@@ -100,8 +104,9 @@ Simula o fundo de uma piscina iluminada pelo sol, onde ondas estacionárias do a
 
 ---
 
-## 6. [ ] `origami_arc`: Dobradura Cinética (Tesselações Miura-ori / Ron Resch)
-* **Categoria:** `Patterns & tunnels` (`.glsl` com `takes_input=True`)
+## 6. [x] `origami_arc`: Dobradura Cinética (Tesselações Miura-ori / Ron Resch)
+→ [`shaders/shadertoy/origami_arc.glsl`](shaders/shadertoy/origami_arc.glsl), [`examples/me_diz_origami.yaml`](examples/me_diz_origami.yaml)
+* **Categoria:** `Patterns & tunnels` (`.glsl` 3D ray-slab com sombras rasantes e papel *washi*, `takes_input=True`)
 * **Conceito:** Uma folha contínua de papel texturizado (ou o próprio clipe via `u_video`) vincada num padrão geométrico de origami que se dobra e desdobra em 3D sob iluminação rasante.
 
 | Papel musical | Gesto |

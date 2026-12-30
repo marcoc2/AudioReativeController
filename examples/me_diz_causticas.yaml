@@ -1,0 +1,42 @@
+# Me diz, cymatic pool caustics (shaders/shadertoy/cymatic_caustics_arc.glsl) alone,
+# full frame: the chord sets the water's palette and standing-wave symmetry (4-fold in minor,
+# 6-fold in major), chord tension splits the caustic cusps into rainbow dispersion, each
+# sounding organ note (voice: 0..3) is a wave source on the surface whose ripples interfere,
+# the kick sends a radial wave from the middle, and the clip refracts on the pool floor
+# (u_video). The strip at the bottom (source: meters) shows the drivers. Commands: see
+# me_diz_acorde.yaml.
+video:
+  clip_per_bar: true
+  bars_per_clip: 2
+  clip_order: shuffle
+  clip_end: loop
+  layers:
+    - source: clips
+    - source: shadertoy
+      file: shaders/shadertoy/cymatic_caustics_arc.glsl
+      channel0: frame
+      uniforms:
+        u_l0: &l0 {voice: {track: organ}, k: 0, part: level, release: 0.5}
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.35}
+        u_tension: &tension {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: tension, glide: 0.3, gain: 1.5, bias: 0.15}
+        u_root: &root {chord: *score, part: root, glide: 0.5}
+        u_third: {chord: *score, part: tone, tone: 1, glide: 0.5}
+        u_mode: &mode {chord: *score, part: mode, glide: 0.4}
+        u_depth: 1.15
+        u_p0: {voice: {track: organ}, k: 0, part: pitch}
+        u_p1: {voice: {track: organ}, k: 1, part: pitch}
+        u_l1: &l1 {voice: {track: organ}, k: 1, part: level, release: 0.5}
+        u_p2: {voice: {track: organ}, k: 2, part: pitch}
+        u_l2: &l2 {voice: {track: organ}, k: 2, part: level, release: 0.5}
+        u_p3: {voice: {track: organ}, k: 3, part: pitch}
+        u_l3: &l3 {voice: {track: organ}, k: 3, part: level, release: 0.5}
+        u_video: 0.35
+    - source: meters
+      title: cymatic pool caustics
+      subtitle: organ notes = wave sources · chord = symmetry & dispersion · kick = radial wave
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: organ, roll: {track: organ}}
+        - {label: lowest organ note -> wave 1, knob: *l0, range: [0, 1]}
+        - {label: chord tension -> rainbow dispersion, knob: *tension, range: [0, 1]}
+        - {label: kick -> radial wave & depth, knob: *kick, range: [0, 1]}

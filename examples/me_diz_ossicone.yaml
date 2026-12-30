@@ -1,0 +1,34 @@
+# Me diz, biomechanical spine & ribcage (core/ossicone.py, source: ossicone) alone,
+# full frame: a segmented vertebral column and articulated ribs erupting through a Voronoi
+# wall of flesh (core/flesh.py). The 16-step drum groove sets which vertebrae grow full ribs
+# and dorsal horns, the organ ADSR opens the ribcage, pre-snare anticipation arches the
+# spine, the chord colours the bioluminescent spinal marrow, the snare lashes the ribs
+# (strike) and the kick sends a peristaltic wave up the cord (pulse). The strip at the
+# bottom (source: meters) shows the drivers. Commands: see me_diz_acorde.yaml.
+video:
+  clip_per_bar: true
+  bars_per_clip: 2
+  clip_order: shuffle
+  clip_end: loop
+  layers:
+    - source: clips
+    - source: ossicone
+      rows: 5
+      seed: 2
+      supersample: 2
+      breath: &breath {adsr: {track: organ}, attack: 0.05, decay: 0.2, sustain: 0.75, release: 0.5}
+      arch: &arch {before: {track: drums (midi), notes: [38]}, window: 0.35}
+      marrow: &marrow {harmony: &score {score: input/me_diz/sheetsage, snap: beat}, glide: 0.8}
+      groove: &groove {groove: {track: drums (midi)}}
+      hits:
+        - {track: drums (midi), notes: [38], gesture: strike, envelope: 0.24}
+        - {track: drums (midi), notes: [36], gesture: pulse, envelope: 0.28}
+        - {track: drums (midi), notes: [42, 46], gesture: shiver, envelope: 0.12}
+    - source: meters
+      title: ossicone (biomechanical spine)
+      subtitle: drum groove = vertebrae & ribs · organ = ribcage breath · before snare = arch · chord = marrow
+      lanes:
+        - {label: drums, roll: {track: drums (midi)}}
+        - {label: organ -> ribcage breath, knob: *breath, range: [0, 1]}
+        - {label: before snare -> dorsal arch, knob: *arch, range: [0, 1]}
+        - {label: chord -> marrow hue, knob: *marrow, range: [0, 1]}

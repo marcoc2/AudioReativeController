@@ -89,6 +89,8 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `me_diz_mergulho` | `deep_zoom`: um mergulho de onze décadas no Mandelbrot (perturbação) |
 | `me_diz_voo` | `flythrough`: um voo pelos corredores do pseudo-kleiniano, um passo por compasso |
 | `me_diz_cenario` | As figuras em pé num salão fractal, com a sombra dele sobre elas |
+| `me_diz_causticas` | Cáusticas cimáticas de piscina: cada nota do órgão é uma fonte de onda na água, com dispersão pelo acorde |
+| `me_diz_ossicone` | Coluna vertebral e costelas biomecânicas na parede de carne: a levada define as vértebras e o órgão abre a caixa torácica |
 | `me_diz_marbles` | Pinball óptico: cada nota do órgão acende a sua bola de gude no anel, e as bolas pousam no kick |
 | `me_diz_canon` | Caleidoscópio em cânone: cada geração de ramos é o clipe uma colcheia depois; o acorde dá o número de ramos |
 | `me_diz_moire` | Túnel de LEDs em moiré: as duas vozes graves do órgão são duas grades; o intervalo entre elas faz o moiré parar ou bater |
@@ -98,6 +100,9 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `me_diz_menger` | Esponja de Menger: cada kick do compasso escava um nível novo, a tônica torce os níveis |
 | `me_diz_escape` | Um fractal 2D por compasso; o órgão segurando o acorde vira Julia, a tônica escolhe qual, a caixa acende os fios |
 | `me_diz_tunel` | Voo pelo túnel de Mandelbulbs: o kick empurra, o acorde dá os bulbs por anel e a potência, o órgão torce |
+| `me_diz_orrery` | Planetário mecânico: o chimbal destrava a âncora do escapamento, o kick pulsa a mola espiral e as notas do acorde alinham as lentes e feixes |
+| `me_diz_mycelium` | Micélio bioluminescente (*Physarum*): o acorde e o órgão alimentam colônias na roda das quintas, o kick dispara pulsos pelas veias e a caixa abre a malha rendada |
+| `me_diz_lightning` | Bobina de Tesla e gaiola de Faraday: cada voz do órgão aciona seu eletrodo (graves = plasma grosso, agudos = filamento fino), e a caixa dispara arcos disruptivos |
 | `me_diz_ring_maze` | Mergulho em labirintos de ouro: a cada volta ao Mi a câmera pousa no labirinto seguinte, o da pupila; a distância do acorde até Mi na roda das quintas desalinha as portas, e antes de cada chegada uma luz corre pelo caminho do labirinto à frente |
 | `me_diz_opart_corridor` | Corredor de op-art que é o próprio compasso: um portal por tempo e a bateria escrita no chão, cada laje acendendo na linha branca quando soa; o bumbo empurra as paredes, a caixa manda uma onda de negativo, o acorde dá a cor, a finura e o número de molduras; a cada 8 compassos, uma esquina |
 | `uni_iris_reactor` | Uni: um olho de engrenagens de op-art, uma por peça da bateria, que pula um dente por golpe; o acorde são arcos na roda das quintas (dó♯ no alto) e colore o campo em volta; o baixo abre a pupila, a voz acende o aro dela, o crash inverte preto e branco. Usa a harmonia lida dos stems (`input/uni/harmony`) |
@@ -138,6 +143,7 @@ começam no compasso 18.3 da DAW (35.993 s do master), onde só tocam `drums (mi
 | `me_diz_chord_molecule` | O acorde do órgão como molécula: cada nota é um átomo, cada intervalo é um bastão com a cor do seu tipo; ao trocar de acorde, as ligações se partem e a molécula antiga fica à deriva no fundo; o bumbo corre como luz da fundamental pelas ligações, a caixa troca preto e branco (começa em 48,564 s, onde o órgão toca) |
 | `me_diz_capivaras` | Cena do Blender (`source: blender`): a capivara baterista da KHAPIWARA toca a bateria do MIDI, cada nota um golpe com a baqueta descendo no quadro da nota; o bumbo pisa o pedal, o prato balança e assenta; o painel atrás da banda mostra o ring maze, pintado depois do render |
 | `me_diz_capivaras_trilhas` | A mesma cena em duas trilhas pelos view layers do Blender: a floresta (`fundo`) no BG e a banda (`personagens`, transparente) no FG; cada bumbo manda um anel pela floresta e pelo painel, e a banda toca na frente sem ser tocada pelo efeito |
+| `me_diz_origami` | Dobradura cinética (*Miura-ori* / *Ron Resch*): a folha de papel respira ao longo do compasso, troca de tesselação com o modo/tamanho/tensão do acorde e inverte o relevo bistável no kick |
 
 Opções de clipe usadas nessas cenas:
 - `bars_per_clip: N`: troca de clipe a cada N compassos;

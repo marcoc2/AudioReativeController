@@ -1,0 +1,43 @@
+# Me diz, Tesla coil & Faraday cage (shaders/shadertoy/lightning_cage_arc.glsl) alone,
+# full frame: twelve peripheral brass and tungsten high-voltage electrodes (one per pitch
+# class) fire branching dielectric-breakdown plasma arcs at a central 3D copper/steel wire
+# Faraday cage whose interior stays shielded (E = 0). Each sounding organ voice (voice: 0..3)
+# picks its electrode by pitch class while octave controls spatial frequency and arc thickness
+# (thick thermal plasma on bass notes, thin nervous streamers on high notes); snare hits
+# trigger disruptive cross-cage flashovers, kicks pulse the central toroid, and with
+# channel1: mask_distance + u_mask: 1.0 the arcs wrap around SAM2 figures instead.
+# Commands: see me_diz_acorde.yaml.
+video:
+  clip_per_bar: true
+  bars_per_clip: 2
+  clip_order: shuffle
+  clip_end: loop
+  layers:
+    - source: clips
+    - source: shadertoy
+      file: shaders/shadertoy/lightning_cage_arc.glsl
+      channel0: frame
+      uniforms:
+        u_l0: &l0 {voice: {track: organ}, k: 0, part: level, release: 0.35}
+        u_snare: &snare {hits: {track: drums (midi), notes: [38]}, envelope: 0.30}
+        u_kick: &kick {hits: {track: drums (midi), notes: [36]}, envelope: 0.28}
+        u_p0: {voice: {track: organ}, k: 0, part: pitch}
+        u_p1: {voice: {track: organ}, k: 1, part: pitch}
+        u_l1: {voice: {track: organ}, k: 1, part: level, release: 0.35}
+        u_p2: {voice: {track: organ}, k: 2, part: pitch}
+        u_l2: {voice: {track: organ}, k: 2, part: level, release: 0.35}
+        u_p3: {voice: {track: organ}, k: 3, part: pitch}
+        u_l3: {voice: {track: organ}, k: 3, part: level, release: 0.35}
+        u_flux: &flux flux
+        u_mode: &mode {chord: &score {score: input/me_diz/sheetsage, snap: beat}, part: mode, glide: 0.4}
+        u_tension: &tension {chord: *score, part: tension, glide: 0.3}
+        u_video: 0.0
+    - source: meters
+      title: tesla coil & faraday cage
+      subtitle: organ notes = active electrodes & arc thickness · snare = disruptive flashover · kick = cage pinch
+      lanes:
+        - {label: chord, chords: *score}
+        - {label: organ, roll: {track: organ}}
+        - {label: lowest organ voice -> arc 1, knob: *l0, range: [0, 1]}
+        - {label: snare -> cross-cage flashover, knob: *snare, range: [0, 1]}
+        - {label: kick -> toroid & skin surge, knob: *kick, range: [0, 1]}
