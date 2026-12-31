@@ -1,0 +1,30 @@
+# Uni (Dilacerante), the star dive (shaders/shadertoy/star_dive_arc) alone, full frame: an endless fall through rings of
+# eight-pointed stars filled with whirls, neon lines, chequerboards and running lights. A ring is born for every beat, with the
+# chord and the bass of its moment, and falls towards us; a snare sends a turn out from the middle, and the stars it passes
+# sharpen into a zigzag and lock again; a kick is a push into the picture; the voice is the light of the neon, the guitar the
+# speed of the whirls, a hat flashes the running lights; a crash takes the colour away, and it comes back from the middle.
+#
+# Bars 55-62 of the song, where the voice comes in: the picture opens from a point, in outlines, then black and white.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_star_dive.yaml --start-time 102.066 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_star_dive.mp4
+video:
+  layers:                           # no clips: the stars make the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/star_dive_arc
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_from: 54                  # bars since the first: the picture opens at bar 55
+        u_fine: 3                   # each point drawn 9 times: the middle is all fine lines
+        u_colour: 1.5               # with the crash of bar 56
+        u_chord: {struck: {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
+        u_level: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.30, gain: 1.35, clip: [0, 1]}
+        u_play: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.03, release: 0.25, gain: 4.5, clip: [0, 1]}
+        u_low: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.10, release: 0.4, gain: 0.9, clip: [0, 1]}
+        u_kick_t: {since: {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: {track: drums (arc), notes: [38]}}
+        u_snare_n: {count: {track: drums (arc), notes: [38]}, per: song}
+        u_hat_t: {since: {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}

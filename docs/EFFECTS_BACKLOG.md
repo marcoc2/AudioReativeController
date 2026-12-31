@@ -146,6 +146,9 @@ Pedido do Marco (31/12/2026), a partir de um reel feito no After Effects. A prim
 ### 6l. [x] `burn`: papel fotográfico que queima e mostra o que está atrás → `core/burn/`, `core/video/burn.py`, `examples/uni_burn.yaml` (Uni)
 Pedido do Marco (31/12/2026), a partir do site burn.nk412.com. O papel, as chamas, a fumaça e as cinzas são o código do autor (Nagarjuna Kumarappan, licença MIT), que roda num Chrome sem janela e fica intocado em `F:/workspace/vendor/burn`: as poucas linhas que mudam são trocadas ao servir (`PATCHES`). O ARC manda os passos de 1/60 s um a um, então nenhum quadro se perde e a mesma música queima sempre igual. O papel dura sempre `lasts` compassos: o fogo se apressa ou espera. Serve de transição (`repeat: false`), e pode queimar a própria imagem de baixo (`image: under`).
 
+### 6m. [x] `star_dive_arc`: mergulho sem fim por anéis de estrelas → `shaders/shadertoy/star_dive_arc/`, `examples/uni_star_dive.yaml` (Uni)
+Pedido do Marco (31/12/2026), a partir de um reel do planetzaza.art. Medido quadro a quadro: 8 pontas, cada anel 1,3 vez o de dentro, quatro recheios em sequência e três cores de moldura. Cada anel é uma estrela com a mesma forma em outro tamanho, girada meia peça, e o de fora cobre o de dentro. A onda gira um anel de cada vez, no intervalo em que passa de um ao outro: no meio dela dois anéis se alinham e viram zigue-zague. O Buffer A guarda 8 compassos do que tocou.
+
 ### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
 Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.
