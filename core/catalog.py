@@ -60,6 +60,7 @@ NATIVE = {
     "orbiters":    ("core.video.layers", "OrbitersLayer", "Organic & particles", ()),
     "particles":   ("core.video.layers", "ParticlesLayer", "Organic & particles", ()),
     "ink":         ("core.video.ink", "InkLayer", "Organic & particles", ()),
+    "foam":        ("core.video.foam", "FoamLayer", "Organic & particles", ()),
     "murmuration": ("core.video.murmuration", "MurmurationLayer", "Organic & particles", ()),
     "mud":         ("core.video.mud", "MudLayer", "Organic & particles", ()),
     "refracta":    ("core.video.refracta", "RefractaLayer", "Colour", ()),

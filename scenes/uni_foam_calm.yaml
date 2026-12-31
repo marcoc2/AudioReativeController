@@ -1,0 +1,17 @@
+# examples/uni_foam.yaml without the rings: kick, snare and hat send nothing out from the middle, so the foam only
+# folds, turns and takes the shape of the chord. The bass is the disc in the middle, the voice how far the foam reaches
+# and its light, the guitar turns it. A crash still blows it all to dust, and it grows again from the middle.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene scenes/uni_foam_calm.yaml --start-time 105.846 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_foam_v4.mp4
+video:
+  layers:                           # no clips: the foam makes the whole picture
+    - source: foam
+      burst: {track: drums (arc), notes: [49]}
+      glyph: {struck: {score: input/uni/harmony, snap: "off"}}
+      key: 1                        # C#
+      size: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.10, release: 0.60, gain: 1.35, clip: [0, 1]}
+      heart: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.08, release: 0.35, gain: 0.9, clip: [0, 1]}
+      whirl: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.05, release: 0.5, gain: 3.5, clip: [0, 1.2]}
+      light: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.05, release: 0.40, gain: 0.45, bias: 0.85, clip: [0.85, 1.25]}

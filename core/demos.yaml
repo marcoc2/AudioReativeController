@@ -121,6 +121,21 @@ mouths:
     - {label: mid -> the jaws open, knob: mid}
     - {label: snare -> clench · kick -> gasp, roll: {track: drums (midi), notes: [36, 38]}}
 
+foam:
+  note: rings and glyphs; the loop has no crash, so nothing blows it to dust here
+  backdrop: black
+  layer:
+    source: foam
+    kick: {track: drums (midi), notes: [36]}
+    snare: {track: drums (midi), notes: [38]}
+    hat: {track: drums (midi), notes: [42, 46]}
+    glyph: {struck: {score: render_output/demos/_loop/score, snap: "off"}}
+    whirl: 0.4
+  lanes:
+    - {label: kick -> a wide ring, roll: {track: drums (midi), notes: [36]}}
+    - {label: snare -> a thin quick one, roll: {track: drums (midi), notes: [38]}}
+    - {label: chord -> the glyph, chords: {score: render_output/demos/_loop/score, snap: beat}}
+
 burn:
   note: the clip is printed as it was when the paper was hung, and burns in front of itself
   backdrop: clip

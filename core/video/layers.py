@@ -38,7 +38,7 @@ LAYER_SOURCES = (
     "shockwave", "slitscan", "grain", "echoes", "rgb_split", "mandelbox", "mandelbulb",
     "julia", "cubes", "chord_color", "transition", "flame_lens", "datamosh",
     "time_map", "kaleido_canon", "pixel_sort", "nebulabrot", "deep_zoom", "flythrough", "meters", "footage",
-    "blender", "glyph_ticker", "ink", "murmuration", "mud", "refracta", "jellyfish", "spinor", "burn", "flight", "liquid", "group",
+    "blender", "glyph_ticker", "ink", "murmuration", "mud", "refracta", "jellyfish", "spinor", "burn", "foam", "flight", "liquid", "group",
 )
 
 
@@ -3420,6 +3420,11 @@ def build_compositor(base, video_cfg: dict, notes: Sequence,
             from core.video.ink import InkLayer
             comp.add(InkLayer(spec, notes, width, height, fps, features_at=features_at, onset_loader=onset_loader,
                               grid=grid), blend if len(comp) else "normal", op_fn)
+            continue
+        if src_name == "foam":                        # foam that unseen shapes push about (core/video/foam.py)
+            from core.video.foam import FoamLayer
+            comp.add(FoamLayer(spec, notes, width, height, fps, features_at=features_at, onset_loader=onset_loader,
+                               grid=grid), blend if len(comp) else "normal", op_fn)
             continue
         if src_name == "murmuration":                 # a flock of starlings at dusk (core/video/murmuration.py)
             from core.video.murmuration import MurmurationLayer
