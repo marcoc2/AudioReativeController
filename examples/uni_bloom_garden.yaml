@@ -1,0 +1,29 @@
+# Uni (Dilacerante), the bloom garden (shaders/shadertoy/bloom_garden_arc) alone, full frame: flowers made of flowers that lie
+# over each other like scales. The drawing stands still; all of it plays one film of colours, the dots and the small flowers'
+# middles ahead of the rest: points light up on black, open into petals, run together into ivory, cobalt eats them from within,
+# then ember, cream, teal, and black again. The film takes eight bars and starts at the crash of bar 64, so every crash (each
+# fourth bar) falls on black and sends out a front of light. Kicks swell the dots, a snare hurries them, the bass makes them
+# larger, the guitar lights the threads between them and draws them out, the voice sets the light, hats make some twinkle, and
+# the chords turn the colours a little. Everything sets out from the picture's middle.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_bloom_garden.yaml --start-time 117.184 --bars 16 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_bloom_garden.mp4
+video:
+  layers:                           # no clips: the garden makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/bloom_garden_arc
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_from: 64
+        u_bars: 8
+        u_memory: 0.7
+        u_chord: {struck: {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C sharp
+        u_level: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.30, gain: 1.35, clip: [0, 1]}
+        u_play: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.03, release: 0.25, gain: 4.5, clip: [0, 1]}
+        u_low: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.10, release: 0.4, gain: 0.9, clip: [0, 1]}
+        u_kick_t: {since: {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
