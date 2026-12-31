@@ -42,7 +42,8 @@ GENERATOR_CATEGORIES = ("Fractals", "Organic & particles", "Faces", "Patterns & 
 FX_CATEGORIES = ("Colour & light", "Time & trails", "Lens & distortion", "Matter", "Cuts", "Figures", "Tools")
 
 # numbers that set the work up rather than the look: not for the music to move
-SETUP_KEYS = {"seed", "supersample", "oversample", "resolution", "samples", "subframes", "rows", "variety"}
+SETUP_KEYS = {"seed", "supersample", "oversample", "resolution", "samples", "subframes", "rows", "variety",
+              "lasts", "from", "dark_after"}
 
 # keys every layer has: the GUI sets them itself (the layer row, the timeline's blocks)
 COMMON_KEYS = {"source", "enabled", "blend", "opacity", "bars", "fade_in", "fade_out", "mask", "role",
@@ -64,6 +65,7 @@ NATIVE = {
     "refracta":    ("core.video.refracta", "RefractaLayer", "Colour", ()),
     "jellyfish":   ("core.video.jellyfish", "JellyfishLayer", "Organic & particles", ()),
     "spinor":      ("core.video.spinor", "SpinorLayer", "Colour", ()),
+    "burn":        ("core.video.burn", "BurnLayer", "Organic & particles", ()),
     "ferrofluid":  ("core.video.layers", "FerrofluidLayer", "Organic & particles", ()),
     "sam_cutout":  ("core.video.sam_cutout", "SamCutout", "Figures", ()),
     "eyes":        ("core.video.layers", "EyesLayer", "Faces", ()),

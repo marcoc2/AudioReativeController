@@ -38,7 +38,7 @@ LAYER_SOURCES = (
     "shockwave", "slitscan", "grain", "echoes", "rgb_split", "mandelbox", "mandelbulb",
     "julia", "cubes", "chord_color", "transition", "flame_lens", "datamosh",
     "time_map", "kaleido_canon", "pixel_sort", "nebulabrot", "deep_zoom", "flythrough", "meters", "footage",
-    "blender", "glyph_ticker", "ink", "murmuration", "mud", "refracta", "jellyfish", "spinor", "flight", "liquid", "group",
+    "blender", "glyph_ticker", "ink", "murmuration", "mud", "refracta", "jellyfish", "spinor", "burn", "flight", "liquid", "group",
 )
 
 
@@ -3445,6 +3445,11 @@ def build_compositor(base, video_cfg: dict, notes: Sequence,
             from core.video.spinor import SpinorLayer
             comp.add(SpinorLayer(spec, notes, width, height, fps, features_at=features_at, onset_loader=onset_loader,
                                  grid=grid), blend if len(comp) else "normal", op_fn)
+            continue
+        if src_name == "burn":                        # a picture on paper that burns to the song (core/video/burn.py)
+            from core.video.burn import BurnLayer
+            comp.add(BurnLayer(spec, notes, width, height, fps, features_at=features_at, onset_loader=onset_loader,
+                               grid=grid), blend if len(comp) else "normal", op_fn)
             continue
         if src_name == "glyph_ticker":                # a poster's frame of letters over the picture (core/video/glyph_ticker.py)
             from core.video.glyph_ticker import GlyphTicker

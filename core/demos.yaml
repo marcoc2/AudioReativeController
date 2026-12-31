@@ -120,3 +120,20 @@ mouths:
   lanes:
     - {label: mid -> the jaws open, knob: mid}
     - {label: snare -> clench · kick -> gasp, roll: {track: drums (midi), notes: [36, 38]}}
+
+burn:
+  note: the clip is printed as it was when the paper was hung, and burns in front of itself
+  backdrop: clip
+  layer:
+    source: burn
+    image: under
+    behind: under
+    from: 16                         # where a demo starts
+    lasts: 4
+    repeat: false
+    light: {track: drums (midi), notes: [36]}
+    spark: {track: drums (midi), notes: [38]}
+    size: 1.1
+  lanes:
+    - {label: kick -> lights the paper, roll: {track: drums (midi), notes: [36]}}
+    - {label: snare -> embers, roll: {track: drums (midi), notes: [38]}}

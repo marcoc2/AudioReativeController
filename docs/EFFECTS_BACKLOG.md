@@ -143,6 +143,9 @@ Pedido do Marco (29/12/2026), a partir de um reel ("Infinite Zoom Nebula"). Cada
 
 Pedido do Marco (31/12/2026), a partir de um reel feito no After Effects. A primeira versão (câmera voando, anéis concêntricos) não parecia com a referência e foi refeita a partir de medidas dos quadros: flores numa malha escalonada, a de baixo por cima da de cima; em volta de cada uma, anéis de 6 rosetas (razão 1,38), e em volta de cada roseta, anéis de 8 pontos (razão 1,33). O desenho fica parado. Todos os pontos tocam o mesmo filme de cores de 16 s, adiantados ou atrasados: pontos antes do fundo, miolo da roseta antes da borda, centro da imagem antes dos cantos, miolo da flor grande por último.
 
+### 6l. [x] `burn`: papel fotográfico que queima e mostra o que está atrás → `core/burn/`, `core/video/burn.py`, `examples/uni_burn.yaml` (Uni)
+Pedido do Marco (31/12/2026), a partir do site burn.nk412.com. O papel, as chamas, a fumaça e as cinzas são o código do autor (Nagarjuna Kumarappan, licença MIT), que roda num Chrome sem janela e fica intocado em `F:/workspace/vendor/burn`: as poucas linhas que mudam são trocadas ao servir (`PATCHES`). O ARC manda os passos de 1/60 s um a um, então nenhum quadro se perde e a mesma música queima sempre igual. O papel dura sempre `lasts` compassos: o fogo se apressa ou espera. Serve de transição (`repeat: false`), e pode queimar a própria imagem de baixo (`image: under`).
+
 ### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
 Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.

@@ -1,0 +1,15 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>burn stage</title>
+<style>
+  html, body { margin: 0; background: #000; }
+  canvas { display: block; }
+  #loading { display: none; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js" } }
+</script>
+<canvas id="view"></canvas>
+<div id="loading"><svg><circle class="arc" r="1"></circle></svg></div>
+<script src="before.js"></script>
+<script type="module" src="stage.js"></script>
