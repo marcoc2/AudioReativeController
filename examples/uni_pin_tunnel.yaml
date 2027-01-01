@@ -1,0 +1,28 @@
+# Uni (Dilacerante), the pin tunnel (shaders/shadertoy/pin_tunnel_arc) alone, full frame: we stand still inside a tunnel that
+# closes on itself. Its wall of pins comes out of the mouth above, passes us, and goes into the one below, once round in four
+# bars, and carries the colours; each stretch keeps the chord and the bass of the moment it set out. A kick makes every pin
+# jump and the light beat, a snare runs a ring of long pins through the tunnel, a hat glints on their tops, the voice is the
+# light, the guitar the ripples; a crash takes the colour, and it comes back through the tunnel.
+#
+# Bars 72-79 of the song. For a wide picture (1920x1080) set u_roll to 0: from left to right, as in the video it was made after.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_pin_tunnel.yaml --start-time 134.192 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_pin_tunnel.mp4
+video:
+  layers:                           # no clips: the tunnel makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/pin_tunnel_arc
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_roll: 0.25                # upright: from top to bottom
+        u_fine: 2
+        u_chord: {struck: {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
+        u_level: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.30, gain: 1.35, clip: [0, 1]}
+        u_play: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.03, release: 0.25, gain: 4.5, clip: [0, 1]}
+        u_low: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.10, release: 0.4, gain: 0.9, clip: [0, 1]}
+        u_kick_t: {since: {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: {track: drums (arc), notes: [42]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
