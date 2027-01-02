@@ -1,0 +1,26 @@
+# Uni (Dilacerante), the still bloom (shaders/shadertoy/still_bloom_arc) alone, full frame: a woven rainbow flower that seems to
+# grow for ever and never moves. The colours go round twice in a bar; a chord pushes them a third of a turn. A kick runs a ring
+# of light out along the ribbons, a snare flashes the outlines; the voice is how strong the
+# colours are, the bass how wide the ribbons are. A crash turns the growing into shrinking, the next one turns it back.
+#
+# Bars 67-74 of the song: it grows, from the crash in bar 68 it shrinks, from the one in bar 72 it grows again.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_still_bloom.yaml --start-time 124.743 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_still_bloom_v2.mp4
+video:
+  layers:                           # no clips: the flower makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/still_bloom_arc.glsl
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_fine: 3
+        u_way: 1                    # the number of crashes before bar 67 is even: it grows there (-1 for an odd one)
+        u_flips: {count: {track: drums (arc), notes: [49]}, per: song}
+        u_flip_t: {since: {track: drums (arc), notes: [49]}}
+        u_chords: {struck: {score: input/uni/harmony, snap: "off", part: count}}
+        u_chord_t: {struck: {score: input/uni/harmony, snap: "off", part: since}}
+        u_level: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.30, gain: 1.35, clip: [0, 1]}
+        u_low: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.15, release: 0.5, gain: 0.9, clip: [0, 1]}
+        u_kick_t: {since: {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: {track: drums (arc), notes: [38]}}
