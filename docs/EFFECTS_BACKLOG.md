@@ -166,6 +166,10 @@ Pedido do Marco (01/01/2027), a partir de um vídeo enviado por ele. Medido no o
 
 Referência: joe_ryba, "Zonohedron" (Instagram DhpD7rBln_N), que traz também a versão em linhas. As placas da frente foram medidas nela; as de trás são as mesmas giradas meia volta.
 
+### 6s. [x] `filament_arc`: nuvem de fitas de luz, cada uma de uma parte da música → `shaders/shadertoy/filament_arc/`, `examples/uni_filament.yaml` (Uni)
+
+Referência: bryan_the_coleman, "Displacement XI — Filament" (Instagram DhqLqW1NT2Z): 76 fitas; a nota acende uma delas em um ou dois quadros, ela escorrega pelo trilho e a luz passa para as vizinhas; verde quando entra a voz.
+
 ### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
 Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.

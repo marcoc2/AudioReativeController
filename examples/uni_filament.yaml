@@ -1,0 +1,28 @@
+# Uni (Dilacerante), the filaments (shaders/shadertoy/filament_arc) alone, full frame: a cloud of 76 upright ribbons of light on
+# black, orange and blue. Each belongs to a part of the music, low parts below and high ones above: kick, bass, guitar, voice,
+# snare, hat. A note lights one of them up and slides it along its lane, and the light runs on to the ones round it. The voice
+# turns its own green, as high up as the note is high; the chord moves the border of the two colours; a crash lights them all.
+#
+# Bars 67-74 of the song: sung, with crashes in bars 68 and 72.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_filament.yaml --start-time 124.743 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_filament.mp4
+video:
+  layers:                           # no clips: the ribbons make the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/filament_arc
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_kick_t: {since: {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: {track: drums (arc), notes: [42, 44, 46]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_bass_t: {since: {audio: input/uni/dilacerante-003-bass.mp3, threshold: 0.15}}
+        u_strum_t: {since: {audio: input/uni/dilacerante-002-guitar.mp3, threshold: 0.15}}
+        u_low: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.03, release: 0.35, gain: 0.9, clip: [0, 1]}
+        u_play: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.02, release: 0.25, gain: 4.5, clip: [0, 1]}
+        u_note: {tune: input/uni/dilacerante-001-voices.mp3, part: note, low: 45, high: 81}
+        u_level: {tune: input/uni/dilacerante-001-voices.mp3, part: level, low: 45, high: 81}
+        u_chord: {struck: {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
