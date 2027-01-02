@@ -155,6 +155,10 @@ Pedido do Marco (31/12/2026), a partir de um reel do raul.visuals ("Spume", da s
 ### 6o. [x] `pin_tunnel_arc`: dentro de um túnel em anel feito de pinos → `shaders/shadertoy/pin_tunnel_arc/`, `examples/uni_pin_tunnel.yaml` (Uni)
 Pedido do Marco (31/12/2026), a partir de um vídeo do r/Fractalish. Medido no original: a câmera e as dobras ficam paradas (a média de todos os quadros mostra a forma), a parede escorre de um polo ao outro e a cor dá a volta em 7,5 s, ou 4 compassos da Uni. O risco colorido é a lateral do pino, de outra cor que o topo.
 
+### 6p. [x] `layer_dive_arc`: queda sem fim em poços de camadas finas em 3D → `shaders/shadertoy/layer_dive_arc/`, `examples/uni_layer_dive.yaml` (Uni)
+
+Referência: um vídeo de r/psychedelicartwork, chapado e com os anéis andando para dentro. Medidas dele, seguidas aqui: 39 ciclos de vermelho, azul e verde na largura, todos iguais; lados de 30 em 30 graus; ondas de 1,27 ciclo; poucos centros, a meia tela um do outro. A primeira versão era um fractal (poço dentro de poço, anéis largos na frente e minúsculos no fundo) e foi recusada pelas proporções.
+
 ### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
 Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.
