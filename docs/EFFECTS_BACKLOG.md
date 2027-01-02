@@ -162,6 +162,10 @@ Referência: um vídeo de r/psychedelicartwork, chapado e com os anéis andando 
 ### 6q. [x] `still_bloom_arc`: flor trançada que parece crescer e não sai do lugar → `shaders/shadertoy/still_bloom_arc.glsl`, `examples/uni_still_bloom.yaml` (Uni)
 Pedido do Marco (01/01/2027), a partir de um vídeo enviado por ele. Medido no original: a forma não se mexe; dez espirais logarítmicas para cada lado (0,552 rad por e-vez de raio), por cima e por baixo alternadas; uma volta de cor por segundo; as três cores são a mesma onda defasada em um terço; fundo 126. O perfil da fita (força, cor, contorno) foi copiado em 29 pontos. Diferença média para o original: 4,6 em 255.
 
+### 6r. [x] `zonohedron_arc`: cristal dentro de uma casca de placas de vidro → `shaders/shadertoy/zonohedron_arc.glsl`, `examples/uni_zonohedron.yaml` (Uni)
+
+Referência: joe_ryba, "Zonohedron" (Instagram DhpD7rBln_N), que traz também a versão em linhas. As placas da frente foram medidas nela; as de trás são as mesmas giradas meia volta.
+
 ### 7. [x] `murmuration`: revoada de estorninhos → `core/flock.py`, `core/video/murmuration.py`, `examples/uni_murmuration.yaml` (Uni)
 Feito com 110 mil pássaros: a vizinhança é uma grade 3D de densidade e direção média (campo médio), não pares. A caixa é um falcão que atravessa o bando. A mais: bumbo = onda escura de virada, chimbal = sol nas asas, crash = o bando estoura, céu com as cores do acorde, água embaixo. O lugar no céu muda a cada `place:` compassos, não por seção.
 Centenas de milhares de pássaros com comportamento de bando.

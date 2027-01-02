@@ -1,0 +1,23 @@
+# Uni (Dilacerante), the zonohedron (shaders/shadertoy/zonohedron_arc) alone, full frame: a glass crystal inside a turning shell
+# of 24 loose glass slabs and 6 thin blades, in a black studio. One whole turn in 4 bars. A kick makes the slabs jump outwards,
+# a snare flashes the lamps behind through the glass, a hi-hat catches the edges; the voice is how bright the lamps behind are,
+# the bass how big the crystal is. A crash bursts the shell open, and it closes again.
+#
+# Bars 67-74 of the song: two whole turns, crashes in bars 68 and 72.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_zonohedron.yaml --start-time 124.743 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_zonohedron.mp4
+video:
+  layers:                           # no clips: the glass makes the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/zonohedron_arc.glsl
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_fine: 4
+        u_level: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.30, gain: 1.35, clip: [0, 1]}
+        u_low: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.15, release: 0.5, gain: 0.9, clip: [0, 1]}
+        u_kick_t: {since: {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: {track: drums (arc), notes: [42, 44, 46]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
