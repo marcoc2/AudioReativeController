@@ -1,0 +1,26 @@
+# Uni (Dilacerante), the lamp tunnel (shaders/shadertoy/lamp_tunnel_arc) alone, full frame: a flight down a tube of narrow mirrors
+# with rings of coloured lamps, two rings a bar; the beads and half moons between the rings are the lamps' reflections. A kick
+# lights every other ring, a snare the ones between, a hi-hat the reflections; the voice is how bright the lamps stay, the bass how
+# big they are, the guitar tilts the mirrors, the chord turns the colours. A crash sends a white wave out of the depth.
+#
+# Bars 67-74 of the song: sung, with crashes in bars 68 and 72.
+#
+#   python clip_generator.py --file input/uni/uni_mix.wav --midi input/uni/uni_arc.mid \
+#       --midi-offset 0.019 --scene examples/uni_lamp_tunnel.yaml --start-time 124.743 --bars 8 \
+#       --resolution 1080x1920 --fps 60 --output render_output/uni/uni_lamp_tunnel.mp4
+video:
+  layers:                           # no clips: the lamps make the whole picture
+    - source: shadertoy
+      file: shaders/shadertoy/lamp_tunnel_arc.glsl
+      uniforms:
+        u_bar: {bar: {steady: true}}
+        u_fine: 4
+        u_kick_t: {since: {track: drums (arc), notes: [36]}}
+        u_snare_t: {since: {track: drums (arc), notes: [38]}}
+        u_hat_t: {since: {track: drums (arc), notes: [42, 44, 46]}}
+        u_crash_t: {since: {track: drums (arc), notes: [49]}}
+        u_level: {feature: level, audio: input/uni/dilacerante-001-voices.mp3, attack: 0.07, release: 0.30, gain: 1.35, clip: [0, 1]}
+        u_low: {feature: level, audio: input/uni/dilacerante-003-bass.mp3, attack: 0.10, release: 0.4, gain: 0.9, clip: [0, 1]}
+        u_play: {feature: level, audio: input/uni/dilacerante-002-guitar.mp3, attack: 0.08, release: 0.4, gain: 4.5, clip: [0, 1]}
+        u_chord: {struck: {score: input/uni/harmony, snap: "off"}}
+        u_key: 1                    # C#
